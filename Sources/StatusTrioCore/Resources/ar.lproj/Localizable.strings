@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "بطاقات عائمة";
 "settings.panel.liquidGlass.preset" = "إعداد مسبق لـ Liquid Glass";
 "settings.panel.liquidGlass.preset.description" = "بدّل مظهر الزجاج بنقرة واحدة؛ يؤدي تعديل الشفافية إلى التبديل إلى مخصص.";
+"settings.panel.liquidGlass.preset.system" = "النظام";
 "settings.panel.liquidGlass.preset.frosted" = "ضبابي";
 "settings.panel.liquidGlass.preset.standard" = "قياسي";
 "settings.panel.liquidGlass.preset.clear" = "صافي";
 "settings.panel.liquidGlass.preset.custom" = "مخصص";
 "settings.panel.liquidGlass.translucency" = "الشفافية";
 "settings.panel.liquidGlass.translucency.description" = "اسحب لليمين لزيادة صفاء الزجاج، أو لليسار لمظهر ضبابي أوضح للقراءة.";
+"settings.panel.liquidGlass.systemTranslucency.description" = "يتبع إعداد Liquid Glass في «المظهر» على macOS؛ اسحب شريط التمرير لاستخدام قيمة مخصصة.";
 "settings.panel.liquidGlass.accentTint" = "درجة لون التمييز للنظام";
 "settings.panel.liquidGlass.accentTint.description" = "يمزج لمسة خفيفة من لون تمييز macOS في الزجاج؛ ويبقى محايداً عند الإيقاف.";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "تم تفعيل تقليل الشفافية في إعدادات النظام، لذا تم إيقاف تعديلات Liquid Glass مؤقتاً.";

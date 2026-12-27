@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "플로팅 카드";
 "settings.panel.liquidGlass.preset" = "리퀴드 글래스 프리셋";
 "settings.panel.liquidGlass.preset.description" = "한 번의 클릭으로 유리 질감을 전환합니다. 투명도를 조절하면 사용자화로 바뀝니다.";
+"settings.panel.liquidGlass.preset.system" = "시스템";
 "settings.panel.liquidGlass.preset.frosted" = "서리";
 "settings.panel.liquidGlass.preset.standard" = "표준";
 "settings.panel.liquidGlass.preset.clear" = "투명";
 "settings.panel.liquidGlass.preset.custom" = "사용자화";
 "settings.panel.liquidGlass.translucency" = "투명도";
 "settings.panel.liquidGlass.translucency.description" = "오른쪽으로 끌면 더 투명해지고, 왼쪽으로 끌면 대비가 높은 부드러운 서리 효과가 됩니다.";
+"settings.panel.liquidGlass.systemTranslucency.description" = "macOS「모양」의 Liquid Glass 설정을 따릅니다. 슬라이더를 움직이면 사용자화로 전환됩니다.";
 "settings.panel.liquidGlass.accentTint" = "시스템 강조 색상 반영";
 "settings.panel.liquidGlass.accentTint.description" = "유리에 macOS 강조 색상을 은은하게 더합니다. 끄면 중립 색조를 유지합니다.";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "시스템 설정에서 투명도 줄이기가 켜져 있어 리퀴드 글래스 조절이 일시 중지됩니다.";

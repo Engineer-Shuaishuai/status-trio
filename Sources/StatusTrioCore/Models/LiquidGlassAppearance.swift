@@ -9,6 +9,7 @@ enum LiquidGlassLayout: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum LiquidGlassPreset: String, CaseIterable, Identifiable, Sendable {
+    case system
     case frosted
     case standard
     case clear
@@ -18,6 +19,7 @@ enum LiquidGlassPreset: String, CaseIterable, Identifiable, Sendable {
 
     var translucencyValue: Double? {
         switch self {
+        case .system: return nil
         case .frosted: return 25
         case .standard: return 50
         case .clear: return 85
@@ -35,6 +37,7 @@ enum LiquidGlassPreset: String, CaseIterable, Identifiable, Sendable {
 }
 
 struct LiquidGlassAppearance: Equatable, Sendable {
+    static let systemTintAmountDefaultsKey = "NSGlassTintAmount"
     static let translucencyRange: ClosedRange<Double> = 0...100
     static let defaultTranslucency: Double = 50
     static let defaultCustomTranslucency: Double = 70
@@ -77,6 +80,17 @@ struct LiquidGlassAppearance: Equatable, Sendable {
         guard value.isFinite else { return defaultTranslucency }
         let clamped = min(max(value, translucencyRange.lowerBound), translucencyRange.upperBound)
         return clamped.rounded()
+    }
+
+    static func systemTranslucency(defaults: UserDefaults = .standard) -> Double {
+        systemTranslucency(
+            tintAmount: defaults.object(forKey: systemTintAmountDefaultsKey) as? Double
+        )
+    }
+
+    static func systemTranslucency(tintAmount: Double?) -> Double {
+        guard let tintAmount, tintAmount.isFinite else { return defaultTranslucency }
+        return clampedTranslucency((1 - min(max(tintAmount, 0), 1)) * 100)
     }
 
     func resolvedRenderSpec() -> RenderSpec {

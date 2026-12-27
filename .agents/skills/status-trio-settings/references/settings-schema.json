@@ -4494,6 +4494,26 @@
         "uiAccessible" : true
       },
       "category" : "panel",
+      "description" : "使用 macOS 外观设置中的 Liquid Glass 通透度，并保留应用内自定义值。",
+      "id" : "panel.appearance.liquidGlassUsesSystemTranslucency",
+      "provider" : "core",
+      "storageKey" : "panelLiquidGlassUsesSystemTranslucency",
+      "title" : "跟随系统液态玻璃通透度",
+      "type" : "boolean",
+      "uiPath" : "设置 › 状态面板 › 液态玻璃预设 › 跟随系统"
+    },
+    {
+      "accessPolicy" : {
+        "containsSensitiveInfo" : false,
+        "developmentProfile" : true,
+        "externalRead" : true,
+        "externalWrite" : false,
+        "requiresConfirmation" : false,
+        "systemSideEffect" : false,
+        "transferable" : false,
+        "uiAccessible" : true
+      },
+      "category" : "panel",
       "description" : "详情页面在状态面板旁并排展开。",
       "id" : "panel.behavior.detailsAlongside",
       "provider" : "core",

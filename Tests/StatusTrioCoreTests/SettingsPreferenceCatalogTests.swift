@@ -138,7 +138,8 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
             let expected: Set<String> = [
                 "appIconPlacement", "showsDockIcon", "showsMenuBarIcons", "showsMenuBarTextInstances",
                 "dockIconBackgroundPreference", "panelBackgroundStyle",
-                "panelLiquidGlassTranslucency", "panelLiquidGlassUsesAccentTint", "panelLiquidGlassLayout",
+                "panelLiquidGlassTranslucency", "panelLiquidGlassUsesSystemTranslucency",
+                "panelLiquidGlassUsesAccentTint", "panelLiquidGlassLayout",
                 "statusTrioAppearance",
                 "panelLevelSliderColor", "panelLevelSliderMatchesBrightnessThickness",
                 "popupPanelScrollWheelAdjustsSliders", "popupPanelSliderScrollTrigger",
@@ -220,17 +221,21 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
         withStore { source, _ in
             source.statusTrioAppearance = .dark
             source.panelLiquidGlassTranslucency = 82
+            source.panelLiquidGlassUsesSystemTranslucency = true
             source.panelLiquidGlassUsesAccentTint = true
             source.panelLiquidGlassLayout = .floatingCards
             let snapshot = SettingsPreferenceCatalog.snapshot(source)
             XCTAssertEqual(snapshot["statusTrioAppearance"], .string("dark"))
             XCTAssertEqual(snapshot["panelLiquidGlassTranslucency"], .number(82))
+            XCTAssertEqual(snapshot["panelLiquidGlassUsesSystemTranslucency"], .bool(true))
             XCTAssertEqual(snapshot["panelLiquidGlassUsesAccentTint"], .bool(true))
             XCTAssertEqual(snapshot["panelLiquidGlassLayout"], .string("floatingCards"))
             withStore { target, targetDefaults in
                 SettingsPreferenceCatalog.apply(snapshot, to: target)
                 XCTAssertEqual(target.statusTrioAppearance, .dark)
                 XCTAssertEqual(target.panelLiquidGlassTranslucency, 82)
+                XCTAssertTrue(target.panelLiquidGlassUsesSystemTranslucency)
+                XCTAssertEqual(target.panelLiquidGlassPreset, .system)
                 XCTAssertTrue(target.panelLiquidGlassUsesAccentTint)
                 XCTAssertEqual(target.panelLiquidGlassLayout, .floatingCards)
                 let reloaded = SettingsStore(defaults: targetDefaults, systemChargeLimit: { nil })
@@ -239,6 +244,7 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                     .dark
                 )
                 XCTAssertEqual(reloaded.panelLiquidGlassTranslucency, 82)
+                XCTAssertTrue(reloaded.panelLiquidGlassUsesSystemTranslucency)
                 XCTAssertTrue(reloaded.panelLiquidGlassUsesAccentTint)
                 XCTAssertEqual(reloaded.panelLiquidGlassLayout, .floatingCards)
             }
@@ -249,11 +255,13 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
         let prepared = SettingsPreferenceCatalog.prepare([
             "statusTrioAppearance": .string("purple"),
             "panelLiquidGlassTranslucency": .number(120),
+            "panelLiquidGlassUsesSystemTranslucency": .string("yes"),
             "panelLiquidGlassUsesAccentTint": .string("yes"),
             "panelLiquidGlassLayout": .string("grid")
         ])
         XCTAssertEqual(prepared.values["statusTrioAppearance"], .string("system"))
         XCTAssertEqual(prepared.values["panelLiquidGlassTranslucency"], .number(LiquidGlassAppearance.defaultTranslucency))
+        XCTAssertEqual(prepared.values["panelLiquidGlassUsesSystemTranslucency"], .bool(false))
         XCTAssertEqual(prepared.values["panelLiquidGlassUsesAccentTint"], .bool(false))
         XCTAssertEqual(prepared.values["panelLiquidGlassLayout"], .string("unified"))
         XCTAssertFalse(prepared.warnings.isEmpty)

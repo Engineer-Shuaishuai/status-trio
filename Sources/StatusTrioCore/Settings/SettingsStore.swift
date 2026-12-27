@@ -582,6 +582,7 @@ final class SettingsStore: ObservableObject {
     /// background (issue #233).
     static let panelBackgroundStyleDefaultsKey = "panelBackgroundStyle"
     static let panelLiquidGlassTranslucencyDefaultsKey = "panelLiquidGlassTranslucency"
+    static let panelLiquidGlassUsesSystemTranslucencyDefaultsKey = "panelLiquidGlassUsesSystemTranslucency"
     static let panelLiquidGlassUsesAccentTintDefaultsKey = "panelLiquidGlassUsesAccentTint"
     static let panelLiquidGlassLayoutDefaultsKey = "panelLiquidGlassLayout"
 
@@ -1071,6 +1072,15 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var panelLiquidGlassUsesSystemTranslucency: Bool {
+        didSet {
+            defaults.set(
+                panelLiquidGlassUsesSystemTranslucency,
+                forKey: Self.panelLiquidGlassUsesSystemTranslucencyDefaultsKey
+            )
+        }
+    }
+
     @Published var panelLiquidGlassLayout: LiquidGlassLayout {
         didSet {
             defaults.set(
@@ -1084,17 +1094,25 @@ final class SettingsStore: ObservableObject {
 
     var panelLiquidGlassAppearance: LiquidGlassAppearance {
         LiquidGlassAppearance(
-            translucency: panelLiquidGlassTranslucency,
+            translucency: panelLiquidGlassUsesSystemTranslucency
+                ? LiquidGlassAppearance.defaultTranslucency
+                : panelLiquidGlassTranslucency,
             usesAccentTint: panelLiquidGlassUsesAccentTint,
             layout: panelLiquidGlassLayout
         )
     }
 
     var panelLiquidGlassPreset: LiquidGlassPreset {
-        LiquidGlassPreset.matching(translucency: panelLiquidGlassTranslucency)
+        if panelLiquidGlassUsesSystemTranslucency { return .system }
+        return LiquidGlassPreset.matching(translucency: panelLiquidGlassTranslucency)
     }
 
     func applyLiquidGlassPreset(_ preset: LiquidGlassPreset) {
+        if preset == .system {
+            panelLiquidGlassUsesSystemTranslucency = true
+            return
+        }
+        panelLiquidGlassUsesSystemTranslucency = false
         if let target = preset.translucencyValue {
             panelLiquidGlassTranslucency = target
         } else if panelLiquidGlassPreset != .custom {
@@ -1103,6 +1121,7 @@ final class SettingsStore: ObservableObject {
     }
 
     func setLiquidGlassTranslucencyFromSlider(_ value: Double) {
+        panelLiquidGlassUsesSystemTranslucency = false
         panelLiquidGlassTranslucency = LiquidGlassAppearance.clampedTranslucency(value)
     }
 
@@ -4270,6 +4289,9 @@ final class SettingsStore: ObservableObject {
         }
         self.panelLiquidGlassUsesAccentTint = defaults.bool(
             forKey: Self.panelLiquidGlassUsesAccentTintDefaultsKey
+        )
+        self.panelLiquidGlassUsesSystemTranslucency = defaults.bool(
+            forKey: Self.panelLiquidGlassUsesSystemTranslucencyDefaultsKey
         )
         let storedLiquidGlassLayout = defaults.string(
             forKey: Self.panelLiquidGlassLayoutDefaultsKey

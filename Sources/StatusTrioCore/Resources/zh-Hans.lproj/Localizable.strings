@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "悬浮分块";
 "settings.panel.liquidGlass.preset" = "液态玻璃预设";
 "settings.panel.liquidGlass.preset.description" = "快速切换液态玻璃的材质观感；拖动通透度时会自动切换为自定义。";
+"settings.panel.liquidGlass.preset.system" = "随系统";
 "settings.panel.liquidGlass.preset.frosted" = "柔雾";
 "settings.panel.liquidGlass.preset.standard" = "标准";
 "settings.panel.liquidGlass.preset.clear" = "清澈";
 "settings.panel.liquidGlass.preset.custom" = "自定义";
 "settings.panel.liquidGlass.translucency" = "通透度";
 "settings.panel.liquidGlass.translucency.description" = "向右拖动让面板背景更通透，向左更偏柔雾以增强对比度。";
+"settings.panel.liquidGlass.systemTranslucency.description" = "跟随 macOS「外观」中的 Liquid Glass 设置；拖动滑块可切换为自定义。";
 "settings.panel.liquidGlass.accentTint" = "跟随系统强调色";
 "settings.panel.liquidGlass.accentTint.description" = "在液态玻璃中融入淡淡的系统强调色；关闭时保持中性透明。";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "系统已开启“降低透明度”，液态玻璃调节暂不生效。";

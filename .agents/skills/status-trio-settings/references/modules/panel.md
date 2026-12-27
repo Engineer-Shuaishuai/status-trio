@@ -8,6 +8,7 @@ Generated from `SettingsSemanticCatalog`. Do not edit by hand.
 | `panel.appearance.boldText` | 面板粗体文字 | `boolean` | — | — |
 | `panel.appearance.boldText.mediumWeight` | 面板说明字重（底层） | `boolean` | — | statusPanelMediumTextEnabled.v2 |
 | `panel.appearance.boldText.titleWeight` | 面板标题字重（底层） | `boolean` | — | statusPanelBoldTextEnabled.v2 |
+| `panel.appearance.liquidGlassUsesSystemTranslucency` | 跟随系统液态玻璃通透度 | `boolean` | — | panelLiquidGlassUsesSystemTranslucency |
 | `panel.behavior.detailsAlongside` | 详情面板并排展开 | `boolean` | — | showsPanelDetailsAlongside |
 | `panel.behavior.keepOpenWhenOpeningSettings` | 打开设置时保持面板 | `boolean` | — | keepsStatusPanelOpenWhenOpeningSettings |
 | `panel.behavior.openAnimation` | 面板打开动画 | `enumeration` | — | panelOpenAnimation |

@@ -409,4 +409,37 @@ struct SettingsTransferSessionTests {
         #expect(targetStore.statusPanelAllTextWeight == .defaultWeight)
         #expect(targetStore.popupPanelSliderScrollTrigger == .hover)
     }
+
+    @Test func systemLiquidGlassPreferenceRoundTripsThroughExportImportAndUndo() throws {
+        let (sourceStore, sourceLoc, sourceDir, sourceDefaults, sourceName) = try fixture()
+        defer { sourceDefaults.removePersistentDomain(forName: sourceName) }
+        sourceStore.panelLiquidGlassTranslucency = 72
+        sourceStore.applyLiquidGlassPreset(.system)
+        let exporter = SettingsTransferSession(
+            store: sourceStore,
+            localization: sourceLoc,
+            backupDirectory: sourceDir
+        )
+        let exported = try exporter.exportData()
+        let decoded = try SettingsTransferDocument.decode(exported)
+        #expect(decoded.preferences["panelLiquidGlassUsesSystemTranslucency"] == .bool(true))
+
+        let (targetStore, targetLoc, targetDir, targetDefaults, targetName) = try fixture()
+        defer { targetDefaults.removePersistentDomain(forName: targetName) }
+        let importer = SettingsTransferSession(
+            store: targetStore,
+            localization: targetLoc,
+            backupDirectory: targetDir
+        )
+        _ = try importer.stageImport(exported)
+        _ = try importer.applyImport()
+
+        #expect(targetStore.panelLiquidGlassUsesSystemTranslucency)
+        #expect(targetStore.panelLiquidGlassPreset == .system)
+        #expect(targetStore.panelLiquidGlassTranslucency == 72)
+
+        try importer.undoImport()
+        #expect(!targetStore.panelLiquidGlassUsesSystemTranslucency)
+        #expect(targetStore.panelLiquidGlassTranslucency == LiquidGlassAppearance.defaultTranslucency)
+    }
 }

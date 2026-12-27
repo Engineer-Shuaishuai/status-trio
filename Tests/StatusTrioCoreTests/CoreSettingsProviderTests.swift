@@ -60,6 +60,16 @@ struct CoreSettingsProviderTests {
         #expect(provider.value(for: "panel.behavior.sliderScrollTrigger") == .string("clickToSelectOnly"))
     }
 
+    @Test("System Liquid Glass preference round-trips through the core provider")
+    func systemLiquidGlassRoundTrip() {
+        let (store, _) = makeStore()
+        let provider = CoreSettingsProvider(store: store)
+        #expect(provider.value(for: "panel.appearance.liquidGlassUsesSystemTranslucency") == .bool(false))
+        provider.setValue(.bool(true), for: "panel.appearance.liquidGlassUsesSystemTranslucency")
+        #expect(store.panelLiquidGlassUsesSystemTranslucency)
+        #expect(provider.value(for: "panel.appearance.liquidGlassUsesSystemTranslucency") == .bool(true))
+    }
+
     @Test("Power info bar preference reaches the store, so a dev profile can enable it")
     func powerInfoBarRoundTrip() {
         let (store, _) = makeStore()

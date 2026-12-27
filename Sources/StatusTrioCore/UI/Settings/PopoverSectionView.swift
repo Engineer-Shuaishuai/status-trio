@@ -6,6 +6,7 @@ struct PopoverSectionView: View {
     let statusStore: SystemStatusStore
     @EnvironmentObject private var localization: Localization
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var systemLiquidGlassTranslucency = LiquidGlassAppearance.systemTranslucency()
 
     var body: some View {
         SettingsPage {
@@ -17,6 +18,15 @@ struct PopoverSectionView: View {
             levelSliderGroup
             scrollDirectionGroup
             openBehaviorGroup
+        }
+        .onAppear {
+            refreshSystemLiquidGlassTranslucency()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            refreshSystemLiquidGlassTranslucency()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshSystemLiquidGlassTranslucency()
         }
     }
 
@@ -195,7 +205,7 @@ struct PopoverSectionView: View {
                 preview: { style in
                     PanelBackgroundStylePreview(
                         style: style,
-                        liquidGlassAppearance: store.panelLiquidGlassAppearance
+                        liquidGlassAppearance: liquidGlassPreviewAppearance
                     )
                 }
             )
@@ -242,12 +252,16 @@ struct PopoverSectionView: View {
                     SymbolFallback.name("drop.halffull", "aqi.medium"),
                     tint: .purple,
                     title: localization.string(.settingsPanelLiquidGlassTranslucency),
-                    subtitle: localization.string(.settingsPanelLiquidGlassTranslucencyDescription)
+                    subtitle: localization.string(
+                        store.panelLiquidGlassUsesSystemTranslucency
+                            ? .settingsPanelLiquidGlassSystemTranslucencyDescription
+                            : .settingsPanelLiquidGlassTranslucencyDescription
+                    )
                 ) {
                     HStack(spacing: 8) {
                         Slider(
                             value: Binding(
-                                get: { store.panelLiquidGlassTranslucency },
+                                get: { liquidGlassSliderValue },
                                 set: { store.setLiquidGlassTranslucencyFromSlider($0) }
                             ),
                             in: LiquidGlassAppearance.translucencyRange
@@ -359,6 +373,7 @@ struct PopoverSectionView: View {
 
     private func liquidGlassPresetLabel(_ preset: LiquidGlassPreset) -> String {
         switch preset {
+        case .system: return localization.string(.settingsPanelLiquidGlassPresetSystem)
         case .frosted: return localization.string(.settingsPanelLiquidGlassPresetFrosted)
         case .standard: return localization.string(.settingsPanelLiquidGlassPresetStandard)
         case .clear: return localization.string(.settingsPanelLiquidGlassPresetClear)
@@ -376,9 +391,29 @@ struct PopoverSectionView: View {
     }
 
     private var liquidGlassTranslucencyLabel: String {
-        (store.panelLiquidGlassTranslucency / 100).formatted(
+        (liquidGlassSliderValue / 100).formatted(
             .percent.precision(.fractionLength(0)).locale(localization.resolvedLanguage.locale)
         )
+    }
+
+    private var liquidGlassSliderValue: Double {
+        store.panelLiquidGlassUsesSystemTranslucency
+            ? systemLiquidGlassTranslucency
+            : store.panelLiquidGlassTranslucency
+    }
+
+    private var liquidGlassPreviewAppearance: LiquidGlassAppearance {
+        LiquidGlassAppearance(
+            translucency: liquidGlassSliderValue,
+            usesAccentTint: store.panelLiquidGlassUsesAccentTint,
+            layout: store.panelLiquidGlassLayout
+        )
+    }
+
+    private func refreshSystemLiquidGlassTranslucency() {
+        let next = LiquidGlassAppearance.systemTranslucency()
+        guard systemLiquidGlassTranslucency != next else { return }
+        systemLiquidGlassTranslucency = next
     }
 
     /// How the panel's level sliders are drawn. This is secondary to the

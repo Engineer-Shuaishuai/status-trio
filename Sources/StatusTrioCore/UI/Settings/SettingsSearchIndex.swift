@@ -355,7 +355,7 @@ enum SettingsSearchIndex {
         .init(
             .popover,
             .settingsPanelLiquidGlassPreset,
-            keywords: ["liquid glass", "preset", "frosted", "clear", "液态玻璃", "预设", "柔雾", "清澈"],
+            keywords: ["liquid glass", "preset", "frosted", "clear", "follow system", "液态玻璃", "预设", "柔雾", "清澈", "跟随系统"],
             reveal: "popover.group.background",
             prerequisite: .init(
                 parent: .settingsPanelBackgroundStyle,

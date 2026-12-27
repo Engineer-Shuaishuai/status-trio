@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "Tarjetas flotantes";
 "settings.panel.liquidGlass.preset" = "Preajuste de Liquid Glass";
 "settings.panel.liquidGlass.preset.description" = "Cambia el acabado del cristal con un clic; al ajustar la translucidez cambia a Personalizado.";
+"settings.panel.liquidGlass.preset.system" = "Sistema";
 "settings.panel.liquidGlass.preset.frosted" = "Esmerilado";
 "settings.panel.liquidGlass.preset.standard" = "Estándar";
 "settings.panel.liquidGlass.preset.clear" = "Claro";
 "settings.panel.liquidGlass.preset.custom" = "Personal.";
 "settings.panel.liquidGlass.translucency" = "Translucidez";
 "settings.panel.liquidGlass.translucency.description" = "Arrastra a la derecha para un cristal más claro, o a la izquierda para un acabado más esmerilado y legible.";
+"settings.panel.liquidGlass.systemTranslucency.description" = "Sigue el ajuste de Liquid Glass en Aspecto de macOS; arrastra el control para usar un valor personalizado.";
 "settings.panel.liquidGlass.accentTint" = "Tinte de color de acento";
 "settings.panel.liquidGlass.accentTint.description" = "Añade un toque sutil del color de acento de macOS al cristal; si se desactiva permanece neutro.";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "Reducir transparencia está activado en Ajustes del Sistema, por lo que los ajustes de Liquid Glass están en pausa.";

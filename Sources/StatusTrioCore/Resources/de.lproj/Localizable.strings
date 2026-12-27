@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "Glaskarten";
 "settings.panel.liquidGlass.preset" = "Liquid-Glass-Vorlage";
 "settings.panel.liquidGlass.preset.description" = "Glasoptik mit einem Klick wechseln; beim Anpassen der Transparenz wird „Eigene“ gewählt.";
+"settings.panel.liquidGlass.preset.system" = "System";
 "settings.panel.liquidGlass.preset.frosted" = "Matt";
 "settings.panel.liquidGlass.preset.standard" = "Standard";
 "settings.panel.liquidGlass.preset.clear" = "Klar";
 "settings.panel.liquidGlass.preset.custom" = "Eigene";
 "settings.panel.liquidGlass.translucency" = "Transparenz";
 "settings.panel.liquidGlass.translucency.description" = "Nach rechts für klareres Glas, nach links für eine mattere, kontrastreichere Fläche.";
+"settings.panel.liquidGlass.systemTranslucency.description" = "Folgt Liquid Glass in den macOS-Einstellungen unter „Darstellung“; Ziehen am Regler aktiviert einen eigenen Wert.";
 "settings.panel.liquidGlass.accentTint" = "System-Akzenttönung";
 "settings.panel.liquidGlass.accentTint.description" = "Mischt einen dezenten Hauch der macOS-Akzentfarbe ins Glas; deaktiviert bleibt es neutral.";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "„Transparenz reduzieren“ ist in den Systemeinstellungen aktiv, daher sind Liquid-Glass-Anpassungen pausiert.";

@@ -1103,6 +1103,10 @@ enum SettingsSemanticCatalog {
             d.defaultValue = s("hover")
             d.storageKey = "popupPanelSliderScrollTrigger"; d.accessPolicy = .profileSafe; d.provider = "core"
         },
+        pref("panel.appearance.liquidGlassUsesSystemTranslucency", "跟随系统液态玻璃通透度", "panel", .boolean, "使用 macOS 外观设置中的 Liquid Glass 通透度，并保留应用内自定义值。") { d in
+            d.uiPath = "设置 › 状态面板 › 液态玻璃预设 › 跟随系统"
+            d.storageKey = "panelLiquidGlassUsesSystemTranslucency"; d.accessPolicy = .profileSafe; d.provider = "core"
+        },
         pref("network.chart.fixedScale", "网络图表固定刻度", "network", .boolean, "网络速度图表使用固定刻度而非自适应。") { d in
             d.uiPath = "设置 › 网络 › 图表固定刻度"
             d.storageKey = "hardwareNetworkChartFixedScale"; d.accessPolicy = .profileSafe; d.provider = "core"

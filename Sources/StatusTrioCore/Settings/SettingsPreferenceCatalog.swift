@@ -176,6 +176,11 @@ enum SettingsPreferenceCatalog {
                 step: 1
             ),
             boolean(
+                "panelLiquidGlassUsesSystemTranslucency",
+                \.panelLiquidGlassUsesSystemTranslucency,
+                default: false
+            ),
+            boolean(
                 "panelLiquidGlassUsesAccentTint",
                 \.panelLiquidGlassUsesAccentTint,
                 default: false

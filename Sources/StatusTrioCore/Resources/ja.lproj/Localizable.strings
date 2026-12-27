@@ -557,12 +557,14 @@
 "settings.panel.liquidGlass.layout.floatingCards" = "フローティング";
 "settings.panel.liquidGlass.preset" = "リキッドグラスプリセット";
 "settings.panel.liquidGlass.preset.description" = "ガラスの質感をワンクリックで切り替えます。透過度を動かすとカスタムになります。";
+"settings.panel.liquidGlass.preset.system" = "システム";
 "settings.panel.liquidGlass.preset.frosted" = "フロスト";
 "settings.panel.liquidGlass.preset.standard" = "標準";
 "settings.panel.liquidGlass.preset.clear" = "クリア";
 "settings.panel.liquidGlass.preset.custom" = "カスタム";
 "settings.panel.liquidGlass.translucency" = "透過度";
 "settings.panel.liquidGlass.translucency.description" = "右に動かすとより透明に、左に動かすと読みやすいすりガラス調になります。";
+"settings.panel.liquidGlass.systemTranslucency.description" = "macOS の「外観」にある Liquid Glass 設定に従います。スライダーを動かすとカスタムに切り替わります。";
 "settings.panel.liquidGlass.accentTint" = "システムアクセント色合い";
 "settings.panel.liquidGlass.accentTint.description" = "ガラスに macOS のアクセントカラーをほのかに加えます。オフではニュートラルです。";
 "settings.panel.liquidGlass.reduceTransparencyHint" = "システム設定で「透明度を下げる」が有効なため、リキッドグラスの調整は一時停止しています。";
