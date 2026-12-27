@@ -65,7 +65,7 @@ final class XPCPrivilegedHelperClient: LowPowerModeClienting, @unchecked Sendabl
         try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 let connection = NSXPCConnection(
-                    machServiceName: PowerHelperConstants.machServiceName,
+                    machServiceName: PowerHelperEndpoint.currentMachServiceName,
                     options: .privileged
                 )
                 connection.remoteObjectInterface = NSXPCInterface(with: PowerHelperXPCProtocol.self)

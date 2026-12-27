@@ -170,6 +170,7 @@ final class CoreSettingsProvider: SettingsStateProvider {
         "panel.behavior.openAnimation",
         "panel.behavior.keepOpenWhenOpeningSettings",
         "panel.behavior.scrollWheelAdjustsSliders",
+        "panel.behavior.sliderScrollTrigger",
         "panel.behavior.scrollWheelStepPercent",
         "panel.behavior.showOnHover",
         "panel.modules.enabled",
@@ -519,6 +520,8 @@ final class CoreSettingsProvider: SettingsStateProvider {
             return .number(store.popupScrollWheelStepPercent)
         case "panel.behavior.scrollWheelAdjustsSliders":
             return .bool(store.popupPanelScrollWheelAdjustsSliders)
+        case "panel.behavior.sliderScrollTrigger":
+            return .string(store.popupPanelSliderScrollTrigger.rawValue)
         case "panel.modules.enabled":
             return .array(store.enabledPopupSections.map(\.rawValue).sorted().map { .string($0) })
         case "quickActions.columns":
@@ -904,6 +907,10 @@ final class CoreSettingsProvider: SettingsStateProvider {
             if let number = Self.number(value) { store.popupScrollWheelStepPercent = number }
         case "panel.behavior.scrollWheelAdjustsSliders":
             if case .bool(let flag) = value { store.popupPanelScrollWheelAdjustsSliders = flag }
+        case "panel.behavior.sliderScrollTrigger":
+            if case .string(let raw) = value, let trigger = PopupSliderScrollTrigger(rawValue: raw) {
+                store.popupPanelSliderScrollTrigger = trigger
+            }
         case "panel.modules.enabled":
             let desired = Set(Self.strings(value).compactMap { PopupSection(rawValue: $0) })
             for section in PopupSection.allCases { store.setPopupSection(section, enabled: desired.contains(section)) }

@@ -34,6 +34,31 @@ public enum PowerHelperConstants {
         "anchor apple generic and identifier \"\(bundleIdentifier)\" "
             + "and certificate leaf[subject.OU] = \"\(teamIdentifier)\""
     }
+
+    /// Mach service label for a locally self-signed build's LaunchDaemon.
+    /// Scoped to the build's bundle identifier so it never collides with an
+    /// installed production `Status Trio.app`.
+    public static func localMachServiceName(bundleIdentifier: String) -> String {
+        "\(bundleIdentifier).PowerHelper"
+    }
+
+    public static func localLaunchDaemonPlistPath(bundleIdentifier: String) -> String {
+        "/Library/LaunchDaemons/\(localMachServiceName(bundleIdentifier: bundleIdentifier)).plist"
+    }
+
+    public static func localHelperBinaryPath(bundleIdentifier: String) -> String {
+        "/Library/PrivilegedHelperTools/\(localMachServiceName(bundleIdentifier: bundleIdentifier))"
+    }
+
+    /// Code-signing requirement pinning a locally self-signed client to its
+    /// bundle identifier and leaf certificate SHA-1 fingerprint. Works on any
+    /// Mac without installing the self-signed certificate into System trust.
+    public static func localClientRequirementString(
+        bundleIdentifier: String,
+        certificateLeafSHA1: String
+    ) -> String {
+        "identifier \"\(bundleIdentifier)\" and certificate leaf = H\"\(certificateLeafSHA1.lowercased())\""
+    }
 }
 
 /// The version of the XPC surface the daemon implements.

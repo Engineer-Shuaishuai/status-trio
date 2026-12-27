@@ -180,7 +180,7 @@ final class XPCPrivilegedLegacyChargeClient: LegacyChargeLimitClienting, @unchec
         defer { lock.unlock() }
         if let connection { return connection }
         let new = NSXPCConnection(
-            machServiceName: PowerHelperConstants.machServiceName,
+            machServiceName: PowerHelperEndpoint.currentMachServiceName,
             options: .privileged
         )
         new.remoteObjectInterface = NSXPCInterface(with: PowerHelperCombinedXPCProtocol.self)

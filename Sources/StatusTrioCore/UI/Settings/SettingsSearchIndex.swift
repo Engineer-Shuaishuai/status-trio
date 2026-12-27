@@ -342,7 +342,63 @@ enum SettingsSearchIndex {
         .init(.collection, .collectionGroupHistory, reveal: "collection.group.history", isGroup: true),
         .init(.popover, .settingsPageAppearance, reveal: "popover.group.background"),
         .init(.popover, .settingsPanelBackgroundStyle, reveal: "popover.group.background"),
+        .init(
+            .popover,
+            .settingsPanelLiquidGlassLayout,
+            keywords: ["liquid glass", "layout", "floating", "cards", "control center", "液态玻璃", "布局", "悬浮", "分块", "控制中心"],
+            reveal: "popover.group.background",
+            prerequisite: .init(
+                parent: .settingsPanelBackgroundStyle,
+                option: .settingsPanelBackgroundStyleLiquidGlass
+            )
+        ),
+        .init(
+            .popover,
+            .settingsPanelLiquidGlassPreset,
+            keywords: ["liquid glass", "preset", "frosted", "clear", "液态玻璃", "预设", "柔雾", "清澈"],
+            reveal: "popover.group.background",
+            prerequisite: .init(
+                parent: .settingsPanelBackgroundStyle,
+                option: .settingsPanelBackgroundStyleLiquidGlass
+            )
+        ),
+        .init(
+            .popover,
+            .settingsPanelLiquidGlassTranslucency,
+            keywords: ["liquid glass", "translucency", "opacity", "transparency", "液态玻璃", "通透度", "透明度"],
+            reveal: "popover.group.background",
+            prerequisite: .init(
+                parent: .settingsPanelBackgroundStyle,
+                option: .settingsPanelBackgroundStyleLiquidGlass
+            )
+        ),
+        .init(
+            .popover,
+            .settingsPanelLiquidGlassAccentTint,
+            keywords: ["liquid glass", "tint", "accent", "液态玻璃", "强调色", "色调"],
+            reveal: "popover.group.background",
+            prerequisite: .init(
+                parent: .settingsPanelBackgroundStyle,
+                option: .settingsPanelBackgroundStyleLiquidGlass
+            )
+        ),
         .init(.popover, .settingsPanelBoldText, reveal: "popover.group.background"),
+        .init(
+            .popover,
+            .settingsPanelBoldAllText,
+            keywords: ["bold", "all", "font", "weight", "text", "加粗", "全部", "字体", "粗细"],
+            reveal: "popover.group.background"
+        ),
+        .init(
+            .popover,
+            .settingsPanelAllTextWeight,
+            keywords: ["bold", "weight", "font", "medium", "semibold", "heavy", "粗细", "字重", "中等", "偏粗", "粗体", "特粗"],
+            reveal: "popover.group.background",
+            prerequisite: .init(
+                parent: .settingsPanelBoldAllText,
+                option: .settingsPanelBoldAllText
+            )
+        ),
         .init(.popover, .settingsPanelShowsPanelOnHover, reveal: "popover.group.openBehavior"),
         .init(.popover, .settingsPanelOpenAnimationTitle, reveal: "popover.group.openAnimation", isGroup: true),
         .init(.popover, .settingsPanelLevelSliderColor, reveal: "popover.group.levelSlider"),
@@ -353,6 +409,7 @@ enum SettingsSearchIndex {
         .init(.popover, .settingsPopupScrollWheelStep, reveal: "popover.group.scroll"),
         .init(.popover, .settingsPopupWheelAdjustsSliders, reveal: "popover.group.scroll"),
         .init(.popover, .settingsPopupVolumeScrollNatural, reveal: "popover.group.scroll"),
+        .init(.popover, .settingsPopupSliderScrollTrigger, keywords: ["scroll", "wheel", "slider", "click", "hover", "滚轮", "滑杆", "点击选中", "悬停"], reveal: "popover.group.scroll"),
         .init(.popover, .settingsPopupVolumeScrollGroup, reveal: "popover.group.scroll", isGroup: true),
         .init(.popover, .settingsPanelOpenBehaviorTitle, reveal: "popover.group.openBehavior", isGroup: true),
         .init(.popover, .settingsPanelBackgroundTitle, reveal: "popover.group.background", isGroup: true),
@@ -361,6 +418,11 @@ enum SettingsSearchIndex {
         .init(.general, .menuBarRightClickAction, reveal: "general.group.system"),
         .init(.general, .settingsLanguage, reveal: "general.group.system"),
         .init(.general, .settingsLaunchAtLogin, keywords: ["开机启动", "開機啟動", "登录自启", "登入自啟", "startup", "autostart"], reveal: "general.group.system"),
+        .init(.general, .settingsPermissionsTitle, keywords: ["permission", "permissions", "privacy", "authorize", "location", "bluetooth", "accessibility access", "权限", "授權", "授权", "隐私", "辅助功能", "定位"], reveal: "general.group.permissions", isGroup: true),
+        .init(.general, .settingsPermissionsOverviewTitle, keywords: ["permission", "permissions", "authorize", "guide", "权限", "一键授权", "引导授权"], reveal: "general.group.permissions"),
+        .init(.general, .settingsPermissionsLocationTitle, keywords: ["location", "wifi", "ssid", "定位", "位置", "权限"], reveal: "general.group.permissions"),
+        .init(.general, .settingsPermissionsBluetoothTitle, keywords: ["bluetooth", "airpods", "蓝牙", "藍牙", "权限"], reveal: "general.group.permissions"),
+        .init(.general, .settingsPermissionsAccessibilityTitle, keywords: ["accessibility access", "keyboard", "辅助功能", "輔助使用", "权限"], reveal: "general.group.permissions"),
         .init(.general, .settingsResetWindowSize, keywords: ["window", "size", "width", "窗口", "尺寸", "宽度"], reveal: "general.group.window"),
         .init(.general, .settingsUpdatesAutomatic, reveal: "general.group.updates"),
         .init(.general, .onboardingAnalyticsToggle, reveal: "general.group.analytics"),

@@ -424,7 +424,9 @@ bash "$ROOT/scripts/verify-platform-version.sh" "$CONTENTS/Helpers/libAirPodsAud
 SIGNING_IDENTITY="${CODE_SIGN_IDENTITY:--}"
 SIGNING_ARGS=(--force --deep --sign "$SIGNING_IDENTITY")
 if [[ "$SIGNING_IDENTITY" != "-" ]]; then
-    SIGNING_ARGS+=(--options runtime --timestamp)
+    if [[ "$SIGNING_IDENTITY" == *"Developer ID"* || "$SIGNING_IDENTITY" == *"Apple Development"* || "$SIGNING_IDENTITY" == *"Apple Distribution"* || "${CODESIGN_HARDENED_RUNTIME:-0}" == "1" ]]; then
+        SIGNING_ARGS+=(--options runtime --timestamp)
+    fi
     if [[ -n "${KEYCHAIN_PATH:-}" ]]; then
         SIGNING_ARGS+=(--keychain "$KEYCHAIN_PATH")
     fi

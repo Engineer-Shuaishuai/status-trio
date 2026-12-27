@@ -51,6 +51,13 @@ struct CoreSettingsProviderTests {
         provider.setValue(.bool(false), for: "panel.behavior.scrollWheelAdjustsSliders")
         #expect(store.popupPanelScrollWheelAdjustsSliders == false)
         #expect(provider.value(for: "panel.behavior.scrollWheelAdjustsSliders") == .bool(false))
+        #expect(store.popupPanelSliderScrollTrigger == .hover)
+        provider.setValue(.string("clickToSelectAndAdjust"), for: "panel.behavior.sliderScrollTrigger")
+        #expect(store.popupPanelSliderScrollTrigger == .clickToSelectAndAdjust)
+        #expect(provider.value(for: "panel.behavior.sliderScrollTrigger") == .string("clickToSelectAndAdjust"))
+        provider.setValue(.string("clickToSelectOnly"), for: "panel.behavior.sliderScrollTrigger")
+        #expect(store.popupPanelSliderScrollTrigger == .clickToSelectOnly)
+        #expect(provider.value(for: "panel.behavior.sliderScrollTrigger") == .string("clickToSelectOnly"))
     }
 
     @Test("Power info bar preference reaches the store, so a dev profile can enable it")

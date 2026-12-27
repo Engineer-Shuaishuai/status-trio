@@ -34,15 +34,46 @@ protocol PrivilegedHelperServicing: AnyObject {
     /// excluded the helper, or the daemon binary is missing.
     var isSupported: Bool { get }
     var status: PrivilegedHelperStatus { get }
+    var requiresInteractiveRegistration: Bool { get }
     func register() throws
+    func registerInteractively() async throws
     func unregisterForRecovery() async throws
     func verifyConnection() async throws
     func openLoginItemsSettings()
 }
 
+extension PrivilegedHelperServicing {
+    var requiresInteractiveRegistration: Bool { false }
+    func registerInteractively() async throws {
+        try register()
+    }
+}
+
 @MainActor
 final class SystemPrivilegedHelperService: PrivilegedHelperServicing {
+    private enum Mode {
+        case unsupported
+        case smAppService
+        case localLaunchDaemon(AppSigningIdentity.LocalIdentity)
+    }
+
     private lazy var service = SMAppService.daemon(plistName: PowerHelperConstants.launchDaemonPlistName)
+    private lazy var mode: Mode = Self.resolveMode()
+
+    private static func resolveMode() -> Mode {
+        guard Bundle.main.bundleURL.pathExtension == "app" else { return .unsupported }
+        guard AppMetadata.includesPrivilegedHelper else { return .unsupported }
+        guard FileManager.default.isExecutableFile(atPath: Self.daemonURL.path) else { return .unsupported }
+        if let identity = AppSigningIdentity.current(),
+           identity.bundleIdentifier == PowerHelperConstants.clientBundleIdentifier,
+           identity.teamIdentifier == PowerHelperConstants.clientTeamIdentifier {
+            return .smAppService
+        }
+        if let local = AppSigningIdentity.localSignedIdentity() {
+            return .localLaunchDaemon(local)
+        }
+        return .unsupported
+    }
 
     /// The daemon must be present in the bundle for registration to mean
     /// anything, and this process must carry the identity that daemon accepts:
@@ -51,12 +82,15 @@ final class SystemPrivilegedHelperService: PrivilegedHelperServicing {
     /// register a helper whose every connection is rejected, so neither may
     /// offer the toggle.
     var isSupported: Bool {
-        guard Bundle.main.bundleURL.pathExtension == "app" else { return false }
-        guard AppMetadata.includesPrivilegedHelper else { return false }
-        guard FileManager.default.isExecutableFile(atPath: Self.daemonURL.path) else { return false }
-        guard let identity = AppSigningIdentity.current() else { return false }
-        return identity.bundleIdentifier == PowerHelperConstants.clientBundleIdentifier
-            && identity.teamIdentifier == PowerHelperConstants.clientTeamIdentifier
+        switch mode {
+        case .unsupported: false
+        case .smAppService, .localLaunchDaemon: true
+        }
+    }
+
+    var requiresInteractiveRegistration: Bool {
+        if case .localLaunchDaemon = mode { return true }
+        return false
     }
 
     private static var daemonURL: URL {
@@ -65,7 +99,14 @@ final class SystemPrivilegedHelperService: PrivilegedHelperServicing {
     }
 
     var status: PrivilegedHelperStatus {
-        Self.status(for: service.status)
+        switch mode {
+        case .unsupported:
+            return .notRegistered
+        case .smAppService:
+            return Self.status(for: service.status)
+        case .localLaunchDaemon(let local):
+            return Self.localDaemonStatus(for: local)
+        }
     }
 
     /// `SMAppService` answers `notFound` for a daemon that has never been
@@ -85,11 +126,41 @@ final class SystemPrivilegedHelperService: PrivilegedHelperServicing {
     }
 
     func register() throws {
-        try service.register()
+        switch mode {
+        case .unsupported:
+            return
+        case .smAppService:
+            try service.register()
+        case .localLaunchDaemon(let local):
+            try Self.installLocalLaunchDaemon(for: local, bundledHelperURL: Self.daemonURL)
+        }
+    }
+
+    func registerInteractively() async throws {
+        switch mode {
+        case .unsupported:
+            return
+        case .smAppService:
+            try service.register()
+        case .localLaunchDaemon(let local):
+            let helperURL = Self.daemonURL
+            try await Task.detached(priority: .userInitiated) {
+                try Self.installLocalLaunchDaemon(for: local, bundledHelperURL: helperURL)
+            }.value
+        }
     }
 
     func unregisterForRecovery() async throws {
-        try await service.unregister()
+        switch mode {
+        case .unsupported:
+            return
+        case .smAppService:
+            try await service.unregister()
+        case .localLaunchDaemon(let local):
+            try await Task.detached(priority: .userInitiated) {
+                try Self.uninstallLocalLaunchDaemon(for: local)
+            }.value
+        }
     }
 
     func verifyConnection() async throws {
@@ -98,6 +169,100 @@ final class SystemPrivilegedHelperService: PrivilegedHelperServicing {
 
     func openLoginItemsSettings() {
         SMAppService.openSystemSettingsLoginItems()
+    }
+
+    private static func localDaemonStatus(for local: AppSigningIdentity.LocalIdentity) -> PrivilegedHelperStatus {
+        let plistPath = PowerHelperConstants.localLaunchDaemonPlistPath(bundleIdentifier: local.bundleIdentifier)
+        let binaryPath = PowerHelperConstants.localHelperBinaryPath(bundleIdentifier: local.bundleIdentifier)
+        guard FileManager.default.fileExists(atPath: plistPath),
+              FileManager.default.isExecutableFile(atPath: binaryPath),
+              let plistContent = try? String(contentsOfFile: plistPath, encoding: .utf8),
+              plistContent.contains(local.certificateLeafSHA1)
+        else {
+            return .notRegistered
+        }
+        return .enabled
+    }
+
+    private nonisolated static func installLocalLaunchDaemon(
+        for local: AppSigningIdentity.LocalIdentity,
+        bundledHelperURL: URL
+    ) throws {
+        let serviceName = PowerHelperConstants.localMachServiceName(bundleIdentifier: local.bundleIdentifier)
+        let plistPath = PowerHelperConstants.localLaunchDaemonPlistPath(bundleIdentifier: local.bundleIdentifier)
+        let binaryPath = PowerHelperConstants.localHelperBinaryPath(bundleIdentifier: local.bundleIdentifier)
+
+        let plist: [String: Any] = [
+            "Label": serviceName,
+            "ProgramArguments": [
+                binaryPath,
+                "--mach-service", serviceName,
+                "--client-bundle-id", local.bundleIdentifier,
+                "--client-cert-sha1", local.certificateLeafSHA1
+            ],
+            "MachServices": [serviceName: true],
+            "ThrottleInterval": 1
+        ]
+        let plistData = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        let tempPlistURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(serviceName)-\(UUID().uuidString).plist")
+        try plistData.write(to: tempPlistURL, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: tempPlistURL) }
+
+        let shellCommand = [
+            "mkdir -p /Library/PrivilegedHelperTools /Library/LaunchDaemons",
+            "install -m 755 -o root -g wheel \(shellQuoted(bundledHelperURL.path)) \(shellQuoted(binaryPath))",
+            "install -m 644 -o root -g wheel \(shellQuoted(tempPlistURL.path)) \(shellQuoted(plistPath))",
+            "launchctl bootout system/\(shellQuoted(serviceName)) 2>/dev/null || true",
+            "launchctl bootstrap system \(shellQuoted(plistPath))",
+            "launchctl enable system/\(shellQuoted(serviceName)) 2>/dev/null || true"
+        ].joined(separator: " && ")
+
+        try runElevatedShellCommand(shellCommand)
+    }
+
+    private nonisolated static func uninstallLocalLaunchDaemon(
+        for local: AppSigningIdentity.LocalIdentity
+    ) throws {
+        let serviceName = PowerHelperConstants.localMachServiceName(bundleIdentifier: local.bundleIdentifier)
+        let plistPath = PowerHelperConstants.localLaunchDaemonPlistPath(bundleIdentifier: local.bundleIdentifier)
+        let binaryPath = PowerHelperConstants.localHelperBinaryPath(bundleIdentifier: local.bundleIdentifier)
+        let shellCommand = [
+            "launchctl bootout system/\(shellQuoted(serviceName)) 2>/dev/null || true",
+            "rm -f \(shellQuoted(plistPath)) \(shellQuoted(binaryPath))"
+        ].joined(separator: " && ")
+        try runElevatedShellCommand(shellCommand)
+    }
+
+    private nonisolated static func runElevatedShellCommand(_ command: String) throws {
+        let escaped = command
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let appleScript = "do shell script \"\(escaped)\" with administrator privileges"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", appleScript]
+        let stderrPipe = Pipe()
+        process.standardError = stderrPipe
+        process.standardOutput = Pipe()
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            let message = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            throw NSError(
+                domain: "StatusTrioLocalHelper",
+                code: Int(process.terminationStatus),
+                userInfo: [
+                    NSLocalizedDescriptionKey: (message?.isEmpty == false ? message! : "Administrator authorization failed.")
+                ]
+            )
+        }
+    }
+
+    private nonisolated static func shellQuoted(_ value: String) -> String {
+        "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
     }
 }
 
@@ -168,6 +333,7 @@ final class PrivilegedHelperManager: ObservableObject {
     private var registrationRetryTask: Task<Void, Never>?
     private var registrationRetryMayRegister = false
     private var registrationRetryGeneration: UInt64 = 0
+    private var interactiveRegistrationTask: Task<Void, Never>?
     private var registrationNeedsApproval = false
     private var provisionalRegistrationError: String?
     private var generation: UInt64 = 0
@@ -261,6 +427,10 @@ final class PrivilegedHelperManager: ObservableObject {
         sharedHelperDemand = true
         publishSystemState()
         if status == .notRegistered {
+            if service.requiresInteractiveRegistration {
+                startInteractiveRegistration()
+                return
+            }
             do { try service.register() } catch { recordRegistrationError(error) }
         }
         startRegistrationRetryWindow()
@@ -295,6 +465,10 @@ final class PrivilegedHelperManager: ObservableObject {
         isEnabled = enabled
 
         if enabled {
+            if service.requiresInteractiveRegistration && status != .enabled {
+                startInteractiveRegistration()
+                return
+            }
             registerIfNeeded()
         }
 
@@ -304,6 +478,24 @@ final class PrivilegedHelperManager: ObservableObject {
         // retry window.
         checkHelperIfNeeded(userInitiated: enabled)
         startRegistrationRetryWindow()
+    }
+
+    private func startInteractiveRegistration() {
+        guard interactiveRegistrationTask == nil else { return }
+        interactiveRegistrationTask = Task { [weak self] in
+            guard let self else { return }
+            defer { self.interactiveRegistrationTask = nil }
+            do {
+                try await self.service.registerInteractively()
+                self.didFailLastOperation = false
+                self.lastErrorMessage = nil
+            } catch {
+                self.recordRegistrationError(error)
+            }
+            self.publishSystemState()
+            self.scheduleHealthCheck()
+            self.checkHelperIfNeeded(forceRead: true, userInitiated: true)
+        }
     }
 
     /// Restores intent; pending registration gets the same delayed retries.
@@ -469,7 +661,7 @@ final class PrivilegedHelperManager: ObservableObject {
     /// Recheck approval at 2, 6, 14, 30 and 60 seconds by default. Startup
     /// observes only; explicit opt-in and recovery may also retry registration.
     private func startRegistrationRetryWindow(allowRegistration: Bool = true) {
-        guard isAvailable, wantsHelper, status != .enabled, !intentReady else { return }
+        guard isAvailable, !service.requiresInteractiveRegistration, wantsHelper, status != .enabled, !intentReady else { return }
         registrationRetryMayRegister = registrationRetryMayRegister || allowRegistration
         guard registrationRetryTask == nil else { return }
         let retryGeneration = registrationRetryGeneration

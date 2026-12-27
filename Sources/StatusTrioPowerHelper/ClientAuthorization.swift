@@ -26,7 +26,10 @@ enum ClientRequirement {
 /// check re-validates the peer by PID and only logs/denies on mismatch, so a
 /// regression in the listener requirement cannot silently open the daemon.
 enum ClientAuthorization {
-    static func isCallerAllowed(_ connection: NSXPCConnection) -> Bool {
+    static func isCallerAllowed(
+        _ connection: NSXPCConnection,
+        requirement requirementString: String = ClientRequirement.string
+    ) -> Bool {
         var code: SecCode?
         let attributes: [CFString: Any] = [kSecGuestAttributePid: connection.processIdentifier]
         guard SecCodeCopyGuestWithAttributes(nil, attributes as CFDictionary, [], &code) == errSecSuccess,
@@ -34,7 +37,7 @@ enum ClientAuthorization {
             return false
         }
         var requirement: SecRequirement?
-        guard SecRequirementCreateWithString(ClientRequirement.string as CFString, [], &requirement) == errSecSuccess,
+        guard SecRequirementCreateWithString(requirementString as CFString, [], &requirement) == errSecSuccess,
               let requirement else {
             return false
         }

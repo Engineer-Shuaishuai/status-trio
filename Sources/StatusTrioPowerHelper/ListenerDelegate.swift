@@ -13,17 +13,20 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
     private let legacy: LegacyChargeLimitService?
     private let idleExit: IdleExitMonitor?
     private let buildWatchdog: HelperBuildWatchdog
+    private let clientRequirement: String
 
     init(
         lowPowerMode: PowerModeService,
         legacy: LegacyChargeLimitService? = nil,
         idleExit: IdleExitMonitor? = nil,
-        buildWatchdog: HelperBuildWatchdog = HelperBuildWatchdog()
+        buildWatchdog: HelperBuildWatchdog = HelperBuildWatchdog(),
+        clientRequirement: String = ClientRequirement.string
     ) {
         self.lowPowerMode = lowPowerMode
         self.legacy = legacy
         self.idleExit = idleExit
         self.buildWatchdog = buildWatchdog
+        self.clientRequirement = clientRequirement
     }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
@@ -36,7 +39,7 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
             )
             exit(0)
         }
-        guard ClientAuthorization.isCallerAllowed(connection) else {
+        guard ClientAuthorization.isCallerAllowed(connection, requirement: clientRequirement) else {
             NSLog(
                 "StatusTrioPowerHelper rejected connection from pid %d",
                 connection.processIdentifier
