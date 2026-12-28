@@ -48,4 +48,26 @@ struct GitHubReleaseUpdateCheckerTests {
         let summary = GitHubReleaseUpdateChecker.summarizedNotes(release.body)
         #expect(summary == "## 更新说明\n- 修复闪屏\n- 优化体验")
     }
+
+    @Test func resolvesLatestVersionTagFromWebRedirectWithoutAPIQuota() throws {
+        let resolved = try #require(
+            URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases/tag/1.0.2")
+        )
+        #expect(GitHubReleaseUpdateChecker.tag(fromResolvedLatestURL: resolved) == "1.0.2")
+        let release = try #require(
+            GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.2")
+        )
+        #expect(release.tagName == "1.0.2")
+        #expect(
+            release.htmlURL.absoluteString
+                == "https://github.com/Engineer-Shuaishuai/status-trio/releases/tag/1.0.2"
+        )
+        #expect(
+            GitHubReleaseUpdateChecker.preferredDownloadURL(for: release)?.absoluteString
+                == "https://github.com/Engineer-Shuaishuai/status-trio/releases/download/1.0.2/StatusTrio-LiquidGlass-app.zip"
+        )
+
+        let notATag = try #require(URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases"))
+        #expect(GitHubReleaseUpdateChecker.tag(fromResolvedLatestURL: notATag) == nil)
+    }
 }

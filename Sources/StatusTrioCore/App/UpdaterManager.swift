@@ -326,9 +326,20 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = isChinese ? "检查更新失败" : "Update Check Failed"
-        alert.informativeText = isChinese
-            ? "无法从 GitHub 获取最新版本信息：\(error.localizedDescription)\n你也可以直接打开发布页手动查看。"
-            : "Could not fetch the latest release from GitHub: \(error.localizedDescription)\nYou can open the Releases page to check manually."
+        if case let GitHubReleaseUpdateError.rateLimited(resetDate) = error {
+            var retryHint = ""
+            if let resetDate {
+                let formatted = resetDate.formatted(date: .omitted, time: .shortened)
+                retryHint = isChinese ? "（预计 \(formatted) 后恢复）" : " (resets around \(formatted))"
+            }
+            alert.informativeText = isChinese
+                ? "当前网络出口的 GitHub API 免费调用次数已用完\(retryHint)。\n你可以稍后重试，或直接打开发布页查看最新版本。"
+                : "The GitHub API rate limit for this network is exhausted\(retryHint).\nPlease try again later, or open the Releases page directly."
+        } else {
+            alert.informativeText = isChinese
+                ? "无法从 GitHub 获取最新版本信息：\(error.localizedDescription)\n你也可以直接打开发布页手动查看。"
+                : "Could not fetch the latest release from GitHub: \(error.localizedDescription)\nYou can open the Releases page to check manually."
+        }
         alert.addButton(withTitle: isChinese ? "打开发布页" : "Open Releases")
         alert.addButton(withTitle: isChinese ? "好" : "OK")
         let response = alert.applyingStatusTrioAppearance(.persisted()).runModal()
