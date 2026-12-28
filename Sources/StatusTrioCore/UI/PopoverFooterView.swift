@@ -75,6 +75,11 @@ struct PopoverFooterView: View {
                 .fixedSize()
 
             Menu {
+                Button(localization.format(.menuAbout, AppMetadata.name)) {
+                    dismissPanel()
+                    NSApplication.shared.orderFrontStandardAboutPanel(nil)
+                }
+
                 Button(localization.string(.menuCheckForUpdates)) {
                     dismissPanel()
                     updaterManager.checkForUpdates(preference: .githubFirst)
@@ -92,10 +97,7 @@ struct PopoverFooterView: View {
                     .disabled(!updaterManager.canCheckForUpdates)
                 }
 
-                Button(localization.format(.menuAbout, AppMetadata.name)) {
-                    dismissPanel()
-                    NSApplication.shared.orderFrontStandardAboutPanel(nil)
-                }
+                Divider()
 
                 Button(localization.string(.menuOpenMenuBarSettings)) {
                     dismissPanel()
@@ -106,14 +108,18 @@ struct PopoverFooterView: View {
 
                 Button(
                     localization.resolvedLanguage.isChinese
-                        ? "重新启动 \(AppMetadata.name)"
+                        ? "重启 \(AppMetadata.name)"
                         : "Restart \(AppMetadata.name)"
                 ) {
                     dismissPanel()
                     AppRelauncher.restart()
                 }
 
-                Button(localization.string(.menuQuit), action: quit)
+                Button(
+                    localization.string(.menuQuit)
+                        .replacingOccurrences(of: "Status Trio", with: AppMetadata.name),
+                    action: quit
+                )
                     .keyboardShortcut("q", modifiers: .command)
             } label: {
                 PanelActionGlyph(systemName: "ellipsis.circle")

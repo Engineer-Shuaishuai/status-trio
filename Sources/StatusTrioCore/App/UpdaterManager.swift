@@ -17,6 +17,9 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     let supportsGiteeUpdates = false
     let supportsAutomaticUpdates = true
+    var supportsManualUpdates: Bool {
+        usesGitHubReleaseUpdater || AppMetadata.developmentCodename == nil
+    }
     private let usesGitHubReleaseUpdater = true
     private var gitHubCheckTask: Task<Void, Never>?
     private var automaticCheckTimer: Timer?

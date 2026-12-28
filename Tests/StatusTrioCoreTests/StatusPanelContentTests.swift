@@ -165,6 +165,45 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertFalse(panel.isShown)
     }
 
+    func testPanelDismissesOnActiveSpaceDidChangeEvenWhenWindowIsOffActiveSpace() {
+        let anchorWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 800, width: 40, height: 24),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        let anchorView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        anchorWindow.contentView = anchorView
+
+        let panel = AnchoredStatusPanel()
+        panel.disablesDismissOnResignForTesting = true
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        var callbackClosed = false
+        panel.onClose = { callbackClosed = true }
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        panel.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY, revealStyle: .none)
+        defer { panel.performClose(nil) }
+
+        // Simulate macOS reporting `isVisible == false` after the panel's Space
+        // slides off-screen while the panel has not yet been closed.
+        panel.orderOut(nil)
+        XCTAssertFalse(panel.isVisible)
+        XCTAssertTrue(panel.isShown)
+
+        let didClose = expectation(forNotification: AnchoredStatusPanel.didCloseNotification, object: panel)
+        NSWorkspace.shared.notificationCenter.post(
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: NSWorkspace.shared
+        )
+        wait(for: [didClose], timeout: 1.0)
+        XCTAssertTrue(callbackClosed)
+        XCTAssertFalse(panel.isShown)
+    }
+
     func testPanelStaysOpenOnActiveSpaceDidChangeWhenSpaceDismissIsDisabledForTesting() {
         let anchorWindow = NSWindow(
             contentRect: NSRect(x: 100, y: 800, width: 40, height: 24),

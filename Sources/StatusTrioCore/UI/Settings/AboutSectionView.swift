@@ -64,6 +64,7 @@ struct AboutSectionView: View {
                     SettingsDivider(inset: 0)
 
                     AboutActionsView(
+                        showsUpdateButton: updaterManager.supportsManualUpdates,
                         canCheckForUpdates: updaterManager.canCheckForUpdates,
                         supportsGiteeUpdates: updaterManager.supportsGiteeUpdates,
                         onCheckForUpdates: { updaterManager.checkForUpdates(preference: .githubFirst) },
@@ -85,26 +86,26 @@ struct AboutSectionView: View {
                     AboutFeatureBullet(
                         icon: "macwindow.on.rectangle",
                         tint: .accentColor,
-                        title: isChinese ? "切换桌面即时收起状态面板" : "Instant Panel Dismiss on Space Switch",
+                        title: isChinese ? "修复切换桌面后返回仍残留面板" : "Fix Panel Lingering on Original Space",
                         detail: isChinese
-                            ? "移除状态面板跨空间固定行为，滑动切换桌面时不再在新桌面停留 1 秒，切出即刻退场并回收状态。"
-                            : "Binds the status panel to the active Space so it dismisses cleanly without lingering after a Space swipe."
+                            ? "改为使用显式展示状态追踪面板开关，离开原桌面时即使系统报告不可见也会彻底关闭回收，切回不再残留。"
+                            : "Tracks panel presentation explicitly so switching Spaces fully closes the panel instead of leaving it on the original Space."
                     )
                     AboutFeatureBullet(
-                        icon: "sparkles.rectangle.stack",
+                        icon: "arrow.clockwise.circle.fill",
                         tint: .teal,
-                        title: isChinese ? "优化更新弹窗与入口布局" : "Polished Update Window & Settings Layout",
+                        title: isChinese ? "关于页检查更新按钮常驻不跳动" : "Stable Check-for-Updates Button",
                         detail: isChinese
-                            ? "修复更新说明卡片被压扁的问题并支持 Markdown 排版；精简冗余的 Gitee 单独按钮（检查更新已自动兜底 Gitee）。"
-                            : "Fixed collapsed release notes in the update window with Markdown rendering, and consolidated update buttons."
+                            ? "点击「检查更新…」期间仅置灰禁用不再移出布局，避免操作栏按钮左右跳动。"
+                            : "Keeps the Check for Updates button disabled in place while checking instead of removing it from the row."
                     )
                     AboutFeatureBullet(
-                        icon: "arrow.triangle.2.circlepath",
+                        icon: "ellipsis.circle.fill",
                         tint: .indigo,
-                        title: isChinese ? "自动检查更新开关置顶" : "Prominent Auto-Update Toggle",
+                        title: isChinese ? "优化底栏「…」菜单排序与文案" : "Refined Popover Menu Order & Naming",
                         detail: isChinese
-                            ? "将「自动检查更新」移至「应用设置」顶部「登录时启动」正下方，开屏即可直接管理。"
-                            : "Moved Automatic Update Checks directly under Launch at Login at the top of General settings."
+                            ? "按 macOS 规范分组排序（关于/检查更新 → 打开系统菜单栏 → 重启/退出），统一名称为 StatusTrio。"
+                            : "Grouped the popover menu by macOS conventions (About/Updates → Menu Bar Settings → Restart/Quit) with consistent naming."
                     )
                 }
                 .padding(.horizontal, SettingsMetrics.rowPaddingH)
@@ -162,6 +163,7 @@ struct AboutSectionView: View {
 struct AboutActionsView: View {
     @EnvironmentObject private var localization: Localization
 
+    var showsUpdateButton: Bool = true
     let canCheckForUpdates: Bool
     var supportsGiteeUpdates: Bool = false
     let onCheckForUpdates: () -> Void
@@ -170,12 +172,13 @@ struct AboutActionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             WrappingHStack(spacing: 8, rowSpacing: 8) {
-                if canCheckForUpdates {
+                if showsUpdateButton {
                     Button(localization.string(.settingsUpdatesCheck)) {
                         onCheckForUpdates()
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+                    .disabled(!canCheckForUpdates)
 
                     if supportsGiteeUpdates {
                         Button(localization.string(.settingsUpdatesCheckViaGitee)) {
@@ -183,6 +186,7 @@ struct AboutActionsView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
+                        .disabled(!canCheckForUpdates)
                     }
                 }
 

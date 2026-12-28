@@ -91,6 +91,9 @@ final class AnchoredStatusPanel: NSPanel {
     /// window reuses the same screen budget.
     var currentDockInset: NSEdgeInsets { dockInset }
     private var showCancellables: Set<AnyCancellable> = []
+    /// Tracks whether this panel is logically presented even while macOS reports
+    /// `isVisible == false` because the user switched to another Space.
+    private var isPresented = false
 
     /// How the panel first appears. Click/shortcut/Dock keep the historical
     /// short fade; the hover path (#355) uses a small drop so the panel reads as
@@ -235,7 +238,7 @@ final class AnchoredStatusPanel: NSPanel {
         true
     }
 
-    var isShown: Bool { isVisible }
+    var isShown: Bool { isPresented || isVisible }
 
     // MARK: - Content
 
@@ -351,6 +354,7 @@ final class AnchoredStatusPanel: NSPanel {
         // while invisible and then fading the panel in hides the jump that read
         // as a flash on open.
         alphaValue = 0
+        isPresented = true
         layoutMetrics.setPresented(true)
         if avoidsOrderFrontRegardlessForTesting {
             orderFront(nil)
@@ -391,6 +395,7 @@ final class AnchoredStatusPanel: NSPanel {
             hasStartedDetailPresentation = true
             alphaValue = revealingWithSummary ? 0 : 1
         }
+        isPresented = true
         layoutMetrics.setPresented(true)
         if avoidsOrderFrontRegardlessForTesting {
             orderFront(nil)
@@ -457,7 +462,8 @@ final class AnchoredStatusPanel: NSPanel {
         hasStartedDetailPresentation = false
         detailResizeCoordinator.cancel()
         layoutMetrics.setPresented(false)
-        guard isVisible else { return }
+        guard isPresented || isVisible else { return }
+        isPresented = false
         orderOut(nil)
     }
 
@@ -613,7 +619,8 @@ final class AnchoredStatusPanel: NSPanel {
     override func close() {
         // A hidden window has nothing to tear down; callers rely on `isShown`
         // before they act on a close.
-        guard isVisible else { return }
+        guard isPresented || isVisible else { return }
+        isPresented = false
         layoutMetrics.setPresented(false)
         detailPlacement = nil
         detailResizeCoordinator.cancel()
@@ -626,6 +633,7 @@ final class AnchoredStatusPanel: NSPanel {
         lockedResizeEdge = nil
         layoutCoordinator.invalidate()
         removeShowObservers()
+        orderOut(nil)
         super.close()
         NotificationCenter.default.post(name: Self.didCloseNotification, object: self)
         onClose?()
@@ -1036,13 +1044,13 @@ final class AnchoredStatusPanel: NSPanel {
     /// this loss is a click on the status item, which the item's own mouse-up
     /// toggle will handle (issue #224 follow-up).
     private func dismissForFocusLossIfNeeded() {
-        guard isVisible else { return }
+        guard isShown else { return }
         if shouldDeferDismissalOnFocusLoss?() == true { return }
         performClose(nil)
     }
 
     private func handleActiveSpaceDidChange() {
-        guard isVisible else { return }
+        guard isShown else { return }
         if disablesDismissOnSpaceChangeForTesting {
             handlePlacementEnvironmentChange()
             return
@@ -1052,7 +1060,7 @@ final class AnchoredStatusPanel: NSPanel {
     }
 
     private func handleOcclusionStateDidChange() {
-        guard isVisible, !pendingReveal else { return }
+        guard isShown, !pendingReveal else { return }
         guard !disablesDismissOnSpaceChangeForTesting, detailPlacement == nil else { return }
         guard !isOnActiveSpace else { return }
         performClose(nil)
