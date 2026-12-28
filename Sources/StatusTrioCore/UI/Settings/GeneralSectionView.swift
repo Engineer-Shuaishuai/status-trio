@@ -59,9 +59,6 @@ struct GeneralSectionView: View {
                 localization: localization
             )
             analyticsGroup
-            if updaterManager.supportsAutomaticUpdates && updaterManager.canCheckForUpdates {
-                updatesGroup
-            }
         }
         .onAppear {
             launchAtLogin.refresh()
@@ -168,6 +165,20 @@ struct GeneralSectionView: View {
                 }
             }
 
+            if updaterManager.supportsAutomaticUpdates {
+                SettingsDivider()
+
+                SettingsToggleRow(
+                    symbol: "arrow.triangle.2.circlepath",
+                    tint: .green,
+                    title: localization.string(.settingsUpdatesAutomatic),
+                    subtitle: localization.resolvedLanguage.isChinese
+                        ? "每天自动检查新版本，全屏专注时自动延后提醒"
+                        : "Check daily for new releases, deferred while full screen",
+                    isOn: updaterManager.automaticallyChecksForUpdatesBinding
+                )
+            }
+
         }
     }
 
@@ -241,20 +252,6 @@ struct GeneralSectionView: View {
             if !rightClickActionAvailability.isAvailable(store.menuBarRightClickAction) {
                 SettingsHintRow(text: localization.string(.menuBarRightClickUnavailableHint))
             }
-        }
-    }
-
-    private var updatesGroup: some View {
-        SettingsGroup(
-            localization.string(.settingsUpdatesTitle),
-            revealID: "general.group.updates"
-        ) {
-            SettingsToggleRow(
-                symbol: "arrow.triangle.2.circlepath",
-                tint: .green,
-                title: localization.string(.settingsUpdatesAutomatic),
-                isOn: updaterManager.automaticallyChecksForUpdatesBinding
-            )
         }
     }
 

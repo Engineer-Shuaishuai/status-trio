@@ -83,28 +83,28 @@ struct AboutSectionView: View {
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     AboutFeatureBullet(
-                        icon: "arrow.down.circle.fill",
-                        tint: .accentColor,
-                        title: isChinese ? "应用内自动更新与 Gitee 加速" : "In-App Auto-Update & Gitee Mirror",
-                        detail: isChinese
-                            ? "支持应用内下载、自签名校验与自动替换重启；国内网络优先兜底 Gitee 镜像，改用非阻塞悬浮窗口检查更新。"
-                            : "Downloads, verifies the self-signed bundle, and relaunches in-app, with Gitee mirror fallback and a non-blocking update window."
-                    )
-                    AboutFeatureBullet(
-                        icon: "circle.dashed.inset.filled",
-                        tint: .teal,
-                        title: isChinese ? "中间图标自定义回退与防重复" : "Middle-Icon Fallback & Deduplication",
-                        detail: isChinese
-                            ? "支持自定义蓝牙/电池中间图标的空闲回退内容，并与顶部标识自动去重，避免重复展示同一指标。"
-                            : "Customize fallback content when the middle Bluetooth/battery indicator is idle, and auto-hide duplicate top markers."
-                    )
-                    AboutFeatureBullet(
                         icon: "macwindow.on.rectangle",
-                        tint: .indigo,
-                        title: isChinese ? "切换桌面自动收起弹窗" : "Auto-Close Panel on Space Switch",
+                        tint: .accentColor,
+                        title: isChinese ? "切换桌面即时收起状态面板" : "Instant Panel Dismiss on Space Switch",
                         detail: isChinese
-                            ? "左右滑动切换 macOS 桌面空间时，状态面板会自动关闭，不再跨桌面残留。"
-                            : "Automatically dismisses the status panel when switching macOS Spaces."
+                            ? "移除状态面板跨空间固定行为，滑动切换桌面时不再在新桌面停留 1 秒，切出即刻退场并回收状态。"
+                            : "Binds the status panel to the active Space so it dismisses cleanly without lingering after a Space swipe."
+                    )
+                    AboutFeatureBullet(
+                        icon: "sparkles.rectangle.stack",
+                        tint: .teal,
+                        title: isChinese ? "优化更新弹窗与入口布局" : "Polished Update Window & Settings Layout",
+                        detail: isChinese
+                            ? "修复更新说明卡片被压扁的问题并支持 Markdown 排版；精简冗余的 Gitee 单独按钮（检查更新已自动兜底 Gitee）。"
+                            : "Fixed collapsed release notes in the update window with Markdown rendering, and consolidated update buttons."
+                    )
+                    AboutFeatureBullet(
+                        icon: "arrow.triangle.2.circlepath",
+                        tint: .indigo,
+                        title: isChinese ? "自动检查更新开关置顶" : "Prominent Auto-Update Toggle",
+                        detail: isChinese
+                            ? "将「自动检查更新」移至「应用设置」顶部「登录时启动」正下方，开屏即可直接管理。"
+                            : "Moved Automatic Update Checks directly under Launch at Login at the top of General settings."
                     )
                 }
                 .padding(.horizontal, SettingsMetrics.rowPaddingH)

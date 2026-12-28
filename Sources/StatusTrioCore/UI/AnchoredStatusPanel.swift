@@ -210,7 +210,7 @@ final class AnchoredStatusPanel: NSPanel {
         )
         isFloatingPanel = true
         level = .statusBar
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
@@ -983,6 +983,12 @@ final class AnchoredStatusPanel: NSPanel {
                 self?.handleActiveSpaceDidChange()
             }
             .store(in: &showCancellables)
+        center.publisher(for: NSWindow.didChangeOcclusionStateNotification, object: self)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.handleOcclusionStateDidChange()
+            }
+            .store(in: &showCancellables)
         // The window's content view controller drives the window's height from
         // the hosting view's preferred size. When that size grows after
         // presentation AppKit resizes the window while keeping the top-left
@@ -1042,6 +1048,13 @@ final class AnchoredStatusPanel: NSPanel {
             return
         }
         if detailPlacement != nil { return }
+        performClose(nil)
+    }
+
+    private func handleOcclusionStateDidChange() {
+        guard isVisible, !pendingReveal else { return }
+        guard !disablesDismissOnSpaceChangeForTesting, detailPlacement == nil else { return }
+        guard !isOnActiveSpace else { return }
         performClose(nil)
     }
 

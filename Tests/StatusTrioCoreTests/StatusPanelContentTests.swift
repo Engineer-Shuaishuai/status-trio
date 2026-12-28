@@ -128,7 +128,9 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertTrue(panel.canBecomeKey)
         XCTAssertFalse(panel.canBecomeMain)
         XCTAssertEqual(panel.collectionBehavior.contains(.fullScreenAuxiliary), true)
-        XCTAssertEqual(panel.collectionBehavior.contains(.canJoinAllSpaces), true)
+        XCTAssertEqual(panel.collectionBehavior.contains(.moveToActiveSpace), true)
+        XCTAssertEqual(panel.collectionBehavior.contains(.transient), true)
+        XCTAssertEqual(panel.collectionBehavior.contains(.canJoinAllSpaces), false)
     }
 
     func testPanelDismissesOnActiveSpaceDidChangeEvenWhenResignDismissIsDisabled() {

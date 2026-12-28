@@ -108,20 +108,8 @@ private struct UpdateWindowContentView: View {
                         ? "当前 v\(currentVersion) → 最新 v\(latestVersion) · 来源：\(sourceName)"
                         : "Current v\(currentVersion) → Latest v\(latestVersion) · Source: \(sourceName)"
                 )
-                if let notes = GitHubReleaseUpdateChecker.summarizedNotes(release.body, maxLines: 8) {
-                    ScrollView {
-                        Text(notes)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                    }
-                    .frame(maxHeight: 130)
-                    .padding(10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.primary.opacity(0.05))
-                    )
+                if let notes = GitHubReleaseUpdateChecker.summarizedNotes(release.body, maxLines: 16) {
+                    ReleaseNotesCard(notes: notes)
                 }
                 HStack(spacing: 8) {
                     if isAutomatic {
@@ -206,7 +194,7 @@ private struct UpdateWindowContentView: View {
             }
         }
         .padding(18)
-        .frame(width: 420)
+        .frame(width: 460)
     }
 
     private func header(title: String, subtitle: String, showsWarningBadge: Bool = false) -> some View {
@@ -240,6 +228,93 @@ private struct UpdateWindowContentView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+private struct ReleaseNotesCard: View {
+    private enum LineKind {
+        case heading(String)
+        case bullet(String)
+        case body(String)
+    }
+
+    let notes: String
+
+    private var parsedLines: [LineKind] {
+        notes
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map { line in
+                if line.hasPrefix("#") {
+                    let stripped = line.drop(while: { $0 == "#" || $0 == " " })
+                    return .heading(String(stripped))
+                }
+                if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                    return .bullet(String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces))
+                }
+                return .body(line)
+            }
+    }
+
+    private var cardHeight: CGFloat {
+        let estimated = CGFloat(parsedLines.count) * 24 + 28
+        return min(max(estimated, 110), 196)
+    }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(parsedLines.enumerated()), id: \.offset) { index, line in
+                    switch line {
+                    case let .heading(text):
+                        markdownText(text)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .padding(.top, index == 0 ? 0 : 4)
+                    case let .bullet(text):
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("•")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                            markdownText(text)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    case let .body(text):
+                        markdownText(text)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .textSelection(.enabled)
+        }
+        .frame(height: cardHeight)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.045))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        )
+    }
+
+    private func markdownText(_ raw: String) -> Text {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+        if let attributed = try? AttributedString(markdown: raw, options: options) {
+            return Text(attributed)
+        }
+        return Text(raw)
     }
 }
 
@@ -277,6 +352,7 @@ final class UpdateProgressWindowController: NSObject, NSWindowDelegate {
                 onClose: onClose
             )
         )
+        hosting.sizingOptions = [.intrinsicContentSize]
         let window = NSWindow(contentViewController: hosting)
         window.title = isChinese ? "软件更新" : "Software Update"
         window.styleMask = [.titled, .closable]
@@ -297,7 +373,19 @@ final class UpdateProgressWindowController: NSObject, NSWindowDelegate {
 
     func update(phase: UpdateWindowPhase) {
         state.phase = phase
-        window?.contentViewController?.view.layoutSubtreeIfNeeded()
+        guard let window, let contentView = window.contentViewController?.view else { return }
+        contentView.layoutSubtreeIfNeeded()
+        let fittingSize = contentView.fittingSize
+        if fittingSize.width > 0, fittingSize.height > 0 {
+            let oldFrame = window.frame
+            let newContentRect = NSRect(origin: .zero, size: fittingSize)
+            let newSize = window.frameRect(forContentRect: newContentRect).size
+            let newOrigin = NSPoint(
+                x: oldFrame.midX - newSize.width / 2,
+                y: oldFrame.maxY - newSize.height
+            )
+            window.setFrame(NSRect(origin: newOrigin, size: newSize), display: true, animate: false)
+        }
     }
 
     func close() {

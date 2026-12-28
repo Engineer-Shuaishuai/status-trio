@@ -18,4 +18,12 @@ extension NSWindow {
         collectionBehavior.remove(.moveToActiveSpace)
         collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
     }
+
+    /// Ties a transient status panel to the Space that is active when it opens
+    /// (including another app's full-screen Space) without pinning it across
+    /// Spaces during a Space swipe.
+    func enableDisplayOnActiveAndFullScreenSpace() {
+        collectionBehavior.remove(.canJoinAllSpaces)
+        collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary, .transient])
+    }
 }

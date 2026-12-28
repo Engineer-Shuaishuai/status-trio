@@ -10,6 +10,7 @@
 >
 > | Fork Version | Synced Upstream Version | Upstream Commit | Notes |
 > | --- | --- | --- | --- |
+> | `1.0.4` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Improved Space-switch panel dismissal without linger, fixed update release-notes card height, consolidated update actions, and moved auto-update toggle to top of General settings |
 > | `1.0.3` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added in-app auto-updater with Gitee mirror fallback, non-blocking update window, middle-icon custom fallback & top-marker deduplication, and Space-switch panel dismissal |
 > | `1.0.2` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Switched in-app version & GitHub Release update checker to this fork; cleaned up About page |
 > | `1.0.1` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Fixed menu-bar icon black-text flicker during Space swipes |

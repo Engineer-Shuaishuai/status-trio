@@ -15,7 +15,7 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecksForUpdates = false
 
-    let supportsGiteeUpdates = true
+    let supportsGiteeUpdates = false
     let supportsAutomaticUpdates = true
     private let usesGitHubReleaseUpdater = true
     private var gitHubCheckTask: Task<Void, Never>?

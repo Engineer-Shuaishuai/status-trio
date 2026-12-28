@@ -2339,7 +2339,9 @@ final class StatusBarController: NSObject {
         // without a Spaces behavior it stays on this app's desktop Space while
         // another app is full-screen.
         let popoverWindow = popover.contentViewController?.view.window
-        popoverWindow?.enableDisplayOnFullScreenSpaces()
+        if !isBackgroundStatusPanel {
+            popoverWindow?.enableDisplayOnActiveAndFullScreenSpace()
+        }
         installPopoverWindowFocusObservers(popoverWindow)
         syncDetailPresentation()
         refreshPanelHoverTracking()
@@ -2574,7 +2576,7 @@ final class StatusBarController: NSObject {
             window.backgroundColor = .clear
             window.hasShadow = false
             window.ignoresMouseEvents = true
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
             window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
             popoverAnchorWindow = window
         }
@@ -2975,7 +2977,7 @@ final class StatusBarController: NSObject {
         if backgroundUITesting.isEnabled && backgroundUITesting.opensStatusPanel {
             popover.level = .statusBar
             popover.isFloatingPanel = true
-            popover.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            popover.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
         }
         releasePopoverAnchorWindow()
         // The route survives as a few bytes, but detail views and collectors do

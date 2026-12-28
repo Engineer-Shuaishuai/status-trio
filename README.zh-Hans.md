@@ -10,6 +10,7 @@
 >
 > | 个人版本 | 已同步原作者版本 | 上游提交 | 说明 |
 > | --- | --- | --- | --- |
+> | `1.0.4` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 优化切换桌面状态面板即时退场、修复更新说明卡片高度与排版、精简 Gitee 单独更新入口、「自动检查更新」置顶 |
 > | `1.0.3` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 支持应用内自动更新与 Gitee 镜像加速、非阻塞更新窗、中间图标自定义回退与去重、切换桌面自动收起面板 |
 > | `1.0.2` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 应用内版本号与「检查更新」切换至个人仓库，精简关于页展示 |
 > | `1.0.1` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 修复左右滑动切换桌面时状态栏图标闪烁黑字 |

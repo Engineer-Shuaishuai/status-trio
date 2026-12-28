@@ -40,6 +40,19 @@ struct PopoverWindowPlacementTests {
         #expect(window.collectionBehavior.contains(.stationary))
     }
 
+    @Test func bindsPanelToActiveSpaceAndFullScreenWithoutJoiningAllSpaces() {
+        let window = makeWindow()
+        window.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+
+        window.enableDisplayOnActiveAndFullScreenSpace()
+
+        #expect(window.collectionBehavior.contains(.canJoinAllSpaces) == false)
+        #expect(window.collectionBehavior.contains(.moveToActiveSpace))
+        #expect(window.collectionBehavior.contains(.fullScreenAuxiliary))
+        #expect(window.collectionBehavior.contains(.transient))
+        #expect(window.collectionBehavior.contains(.ignoresCycle))
+    }
+
     /// `defer: true` keeps the window device from being created: only the Spaces
     /// flags are under test.
     private func makeWindow() -> NSWindow {
