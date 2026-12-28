@@ -82,6 +82,27 @@ struct StatusBarTemplateImagePresenterTests {
         #expect(host.subviews.isEmpty)
     }
 
+    @Test func templateCGImageSkipsRedundantWritesAndStaysTemplate() throws {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 30, height: 24))
+        let presenter = StatusBarTemplateImagePresenter()
+        let base = templateImage(size: 22)
+        let cgImage = try #require(base.cgImage(forProposedRect: nil, context: nil, hints: nil))
+
+        presenter.display(templateCGImage: cgImage, in: host, contentSize: base.size)
+        let imageView = try #require(host.subviews.first as? NSImageView)
+        #expect(imageView.image?.isTemplate == true)
+        #expect(presenter.contentsUpdateCount == 1)
+        #expect(presenter.presentedImageForDiagnostics === cgImage)
+        #expect(presenter.currentContentFrame == NSRect(x: 4, y: 1, width: 22, height: 22))
+
+        presenter.display(templateCGImage: cgImage, in: host, contentSize: base.size)
+        #expect(presenter.contentsUpdateCount == 1)
+
+        presenter.clear()
+        #expect(presenter.presentedImageForDiagnostics == nil)
+        #expect(presenter.currentContentFrame == nil)
+    }
+
     private func templateImage(size: CGFloat) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             NSColor.white.setFill()

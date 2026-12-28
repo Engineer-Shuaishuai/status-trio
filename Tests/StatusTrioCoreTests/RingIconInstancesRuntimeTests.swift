@@ -679,6 +679,34 @@ final class RingIconInstancesRuntimeTests: XCTestCase {
         )
     }
 
+    func testDefaultGroupMainIconPresentsSystemInkAsTemplateImage() throws {
+        let ring = ringInstance()
+        settings.menuBarInstances = MenuBarInstancesConfiguration(instances: [ring])
+        let group = MenuBarGroup(
+            id: MenuBarGroup.defaultID,
+            name: "",
+            members: [.mainIcon, .instance(ring.id)]
+        )
+        settings.menuBarGroups = MenuBarGroupsConfiguration(groups: [group])
+        statusBarController.setVisible(true)
+        bar = RingRuntimeFakeBar(appearance: NSAppearance(named: .aqua)!)
+        makeRuntime()
+        runtime.start(statusBar: bar, seedPresets: false)
+
+        let button = try XCTUnwrap(mainStatusItem.button)
+        let templateView = try XCTUnwrap(button.subviews.first { $0 is NSImageView } as? NSImageView)
+        XCTAssertEqual(
+            templateView.image?.isTemplate,
+            true,
+            "grouped monochrome ink must be presented as a template NSImageView so macOS re-tints it during Space swipes"
+        )
+        let coloredLayers = (button.layer?.sublayers ?? []).filter { $0.zPosition > 0 }
+        XCTAssertFalse(
+            coloredLayers.isEmpty,
+            "chromatic overlay must still sit above the template image view"
+        )
+    }
+
     func testLinesInstanceStillRendersImageAndWidth() throws {
         let instance = MenuBarInstance(
             top: MenuBarLine(segments: [.metric(.cpuUsage)])

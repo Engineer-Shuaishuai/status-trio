@@ -139,6 +139,7 @@ final class MenuBarInstancesRuntime: NSObject {
     private var trailingRenderTask: Task<Void, Never>?
     private var buttonByInstance: [UUID: NSStatusBarButton] = [:]
     private var appearanceObservations: [UUID: NSKeyValueObservation] = [:]
+    private var groupAppearanceObservations: [UUID: NSKeyValueObservation] = [:]
 
     /// Text instances draw their ink live through this view, the way Stats does.
     ///
@@ -153,7 +154,7 @@ final class MenuBarInstancesRuntime: NSObject {
     /// Standalone text instances keep using `textViews`; these maps are keyed
     /// by group id.
     private var overlayPresenters: [UUID: StatusBarAnimationLayerPresenter] = [:]
-    private var systemLayerPresenters: [UUID: StatusBarAnimationLayerPresenter] = [:]
+    private var systemLayerPresenters: [UUID: StatusBarTemplateImagePresenter] = [:]
     /// Ring instances use the same stable transparent footprint as text
     /// instances, with the whole ring raster written to one CALayer. Replacing
     /// `NSStatusItem.image` on every data or charging phase tick is what made
@@ -753,6 +754,7 @@ final class MenuBarInstancesRuntime: NSObject {
         let liveIDs = Set(items.groupItemIDs)
         for id in groupButtons.keys where !liveIDs.contains(id) {
             groupButtons[id] = nil
+            groupAppearanceObservations.removeValue(forKey: id)?.invalidate()
             overlayPresenters.removeValue(forKey: id)?.clear()
             systemLayerPresenters.removeValue(forKey: id)?.clear()
             groupCompositions[id] = nil
@@ -769,6 +771,13 @@ final class MenuBarInstancesRuntime: NSObject {
                 button.setAccessibilityLabel(name.isEmpty ? "Status Trio" : name)
             }
             groupButtons[id] = button
+            groupAppearanceObservations[id]?.invalidate()
+            groupAppearanceObservations[id] = button.observe(\.effectiveAppearance, options: [.new]) {
+                [weak self] _, _ in
+                Task { @MainActor in
+                    self?.scheduleRender()
+                }
+            }
         }
     }
 
@@ -1127,7 +1136,10 @@ final class MenuBarInstancesRuntime: NSObject {
                 // item would show. Placement still decides whether the main
                 // icon belongs in the menu bar at all ("Dock" keeps it out).
                 guard mainIconShowsInMenuBar,
-                      let ink = statusBarController.menuBarInkForGroup(phase: phase) else { continue }
+                      let ink = statusBarController.menuBarInkForGroup(
+                          appearance: appearance,
+                          phase: phase
+                      ) else { continue }
                 inks.append(MenuBarGroupMemberInk(
                     member: .mainIcon,
                     system: ink.system,
@@ -1925,6 +1937,8 @@ final class MenuBarInstancesRuntime: NSObject {
         groupCompositions.removeAll()
         appearanceObservations.values.forEach { $0.invalidate() }
         appearanceObservations.removeAll()
+        groupAppearanceObservations.values.forEach { $0.invalidate() }
+        groupAppearanceObservations.removeAll()
         cancellables.removeAll()
         items?.removeAll()
         store.hardwareMetrics.end(.menuBarCenter)
@@ -2133,14 +2147,12 @@ final class MenuBarInstancesRuntime: NSObject {
         ringLayerPresenters.removeValue(forKey: id)?.clear()
         if systemChanged {
             if let system {
-                let presenter = systemLayerPresenters[id] ?? StatusBarAnimationLayerPresenter()
+                let presenter = systemLayerPresenters[id] ?? StatusBarTemplateImagePresenter()
                 systemLayerPresenters[id] = presenter
-                _ = presenter.display(
-                    system,
+                presenter.display(
+                    templateCGImage: system,
                     in: button,
-                    contentSize: size,
-                    backingScale: scale,
-                    zPosition: 0
+                    contentSize: size
                 )
             } else {
                 systemLayerPresenters[id]?.clear()

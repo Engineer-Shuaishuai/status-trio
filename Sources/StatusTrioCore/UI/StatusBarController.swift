@@ -950,7 +950,9 @@ final class StatusBarController: NSObject {
         var staticKey: StatusBarRenderKey
     }
 
-    private func menuBarGroupPresentation() -> MenuBarGroupPresentation? {
+    private func menuBarGroupPresentation(
+        appearance overrideAppearance: NSAppearance? = nil
+    ) -> MenuBarGroupPresentation? {
         let scene = (latestIconOutput.menuBarTestScene ?? latestIconOutput.scene)
             .withChargingEffectEnabled(isMenuBarChargingEffectEnabled)
         let iconSize = latestIconOutput.menuBarSize
@@ -958,7 +960,7 @@ final class StatusBarController: NSObject {
         let scale = statusItem.button?.window?.backingScaleFactor
             ?? NSScreen.main?.backingScaleFactor
             ?? 2
-        let appearance = appearanceProvider?() ?? statusItem.button?.effectiveAppearance
+        let appearance = appearanceProvider?() ?? overrideAppearance ?? statusItem.button?.effectiveAppearance
         let menuBarHeight = StatusIconRenderer.currentMenuBarHeight()
         let size = StatusIconRenderer.menuBarPresentationSize(
             for: iconSize,
@@ -983,9 +985,10 @@ final class StatusBarController: NSObject {
     }
 
     func menuBarInkForGroup(
+        appearance: NSAppearance? = nil,
         phase: ChargingEffectPhase? = nil
     ) -> (system: CGImage?, custom: CGImage?, size: NSSize)? {
-        guard let presentation = menuBarGroupPresentation() else { return nil }
+        guard let presentation = menuBarGroupPresentation(appearance: appearance) else { return nil }
         let scene = presentation.scene
         let iconSize = presentation.iconSize
         let scale = presentation.scale
