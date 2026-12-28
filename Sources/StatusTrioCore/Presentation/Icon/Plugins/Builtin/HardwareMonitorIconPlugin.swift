@@ -21,8 +21,9 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
 
     func resolve(presentationID: String, context: IconContentContext) -> SourceResult<IconContentPayload> {
         if presentationID == "center" {
+            let metric = context.centerMetricOverride ?? context.inputs.system.centerMetric
             let state = HardwareRingMapper.centerValueState(
-                metric: context.inputs.system.centerMetric,
+                metric: metric,
                 snapshot: context.inputs.sources.hardwareMetrics,
                 configuration: context.configuration.behaviors.hardwareRing,
                 metricColors: context.inputs.sources.hardwareMetricColors,
@@ -60,9 +61,19 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
             isHighPowerMode: context.inputs.system.isHighPowerMode,
             options: context.legacy.battery
         ).color
+        var ringConfiguration = context.configuration.behaviors.hardwareRing
+        if context.hidesDuplicateTopMarker,
+           CenterFallbackAndDeduplication.duplicatesHardwareTopContent(
+               configuration: ringConfiguration,
+               centerSemantic: context.resolvedCenterSemantic,
+               battery: battery,
+               batteryOptions: context.legacy.battery
+           ) {
+            ringConfiguration.topContent = .hidden
+        }
         let state = HardwareRingMapper.resolve(
             snapshot: context.inputs.sources.hardwareMetrics,
-            configuration: context.configuration.behaviors.hardwareRing,
+            configuration: ringConfiguration,
             levels: context.inputs.sources.hardwareRingLevels,
             metricColors: context.inputs.sources.hardwareMetricColors,
             speedCapsMbps: context.inputs.sources.hardwareSpeedCapsMbps,

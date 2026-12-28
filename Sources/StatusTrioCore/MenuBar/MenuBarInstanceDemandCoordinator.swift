@@ -75,6 +75,11 @@ enum MenuBarInstanceDemandCoordinator {
         if fields.connectionCenterSource == .hardwareMetric, let centerMetric = fields.centerMetric {
             metrics.append(centerMetric)
         }
+        if fields.connectionCenterSource.supportsConfigurableFallback,
+           fields.connectionCenterFallback == .hardwareMetric,
+           let fallbackMetric = fields.connectionCenterFallbackMetric {
+            metrics.append(fallbackMetric)
+        }
         ids.formUnion(metrics
             .filter { !$0.usesStatusSnapshot }
             .flatMap(Self.hardwareMetricIDs(for:)))

@@ -478,6 +478,10 @@ final class IconPresentationViewModel: ObservableObject {
                 ?? inputs.bottomIndicatorMetric,
             centerMetric: settingsRuntimeOptions?.connectionCenterMetric
                 ?? inputs.centerMetric,
+            centerFallbackMetric: settingsRuntimeOptions?.connectionCenterFallbackMetric
+                ?? inputs.centerFallbackMetric,
+            hidesDuplicateTopMarker: settingsRuntimeOptions?.hidesDuplicateTopMarker
+                ?? inputs.hidesDuplicateTopMarker,
             bottomIndicatorStyle: settingsRuntimeOptions?.bottomIndicatorStyle
                 ?? inputs.bottomIndicatorStyle
         )

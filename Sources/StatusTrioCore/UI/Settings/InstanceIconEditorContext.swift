@@ -11,6 +11,9 @@ final class InstanceIconEditorContext: IconEditorContext {
     private let fallbackAppearance: IconAppearanceFields
     private let fallbackCenterMetric: HardwareMonitorMetric
     private let fallbackCenterCustomIcon: MenuBarIconSpec?
+    private let fallbackCenterFallback: ConnectionCenterFallback
+    private let fallbackCenterFallbackMetric: HardwareMonitorMetric
+    private let fallbackHidesDuplicateTopMarker: Bool
     private let fallbackInputSourceCaseDisplay: InputSourceCaseDisplay
     private let onChange: (IconLayerFields) -> Void
 
@@ -19,6 +22,9 @@ final class InstanceIconEditorContext: IconEditorContext {
         fallbackAppearance: IconAppearanceFields = .defaults,
         fallbackCenterMetric: HardwareMonitorMetric = .cpuUsage,
         fallbackCenterCustomIcon: MenuBarIconSpec? = nil,
+        fallbackCenterFallback: ConnectionCenterFallback = .network,
+        fallbackCenterFallbackMetric: HardwareMonitorMetric = .cpuUsage,
+        fallbackHidesDuplicateTopMarker: Bool = true,
         fallbackInputSourceCaseDisplay: InputSourceCaseDisplay = .follow,
         onChange: @escaping (IconLayerFields) -> Void
     ) {
@@ -26,6 +32,9 @@ final class InstanceIconEditorContext: IconEditorContext {
         self.fallbackAppearance = fallbackAppearance
         self.fallbackCenterMetric = fallbackCenterMetric
         self.fallbackCenterCustomIcon = fallbackCenterCustomIcon
+        self.fallbackCenterFallback = fallbackCenterFallback
+        self.fallbackCenterFallbackMetric = fallbackCenterFallbackMetric
+        self.fallbackHidesDuplicateTopMarker = fallbackHidesDuplicateTopMarker
         self.fallbackInputSourceCaseDisplay = fallbackInputSourceCaseDisplay
         self.onChange = onChange
     }
@@ -194,6 +203,21 @@ final class InstanceIconEditorContext: IconEditorContext {
     var centerCustomIcon: MenuBarIconSpec? {
         get { current.centerCustomIcon ?? fallbackCenterCustomIcon }
         set { update { $0.centerCustomIcon = newValue } }
+    }
+
+    var connectionCenterFallback: ConnectionCenterFallback {
+        get { current.connectionCenterFallback ?? fallbackCenterFallback }
+        set { update { $0.connectionCenterFallback = newValue } }
+    }
+
+    var centerFallbackMetric: HardwareMonitorMetric {
+        get { current.connectionCenterFallbackMetric ?? fallbackCenterFallbackMetric }
+        set { update { $0.connectionCenterFallbackMetric = newValue } }
+    }
+
+    var hidesDuplicateTopMarker: Bool {
+        get { current.hidesDuplicateTopMarker ?? fallbackHidesDuplicateTopMarker }
+        set { update { $0.hidesDuplicateTopMarker = newValue } }
     }
 
     var showsWiFiIconForEthernet: Bool {

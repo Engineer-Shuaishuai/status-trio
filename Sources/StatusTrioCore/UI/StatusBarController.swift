@@ -661,11 +661,13 @@ final class StatusBarController: NSObject {
         // The icon is the surface that keeps wanting watts while the panel is
         // closed. Its demand keeps the shared sampler at the idle cadence; the
         // panel and details page add their own faster demands.
-        powerDemandCancellable = settings.$connectionCenterSource
-            .removeDuplicates()
-            .sink { [weak self] source in
+        powerDemandCancellable = Publishers.CombineLatest(
+            settings.$connectionCenterSource.removeDuplicates(),
+            settings.$connectionCenterFallback.removeDuplicates()
+        )
+            .sink { [weak self] source, fallback in
                 guard let self else { return }
-                if source.needsPowerSampling {
+                if source.needsPowerSampling(fallback: fallback) {
                     self.store.powerSampling.begin(.icon)
                 } else {
                     self.store.powerSampling.end(.icon)
@@ -1790,6 +1792,7 @@ final class StatusBarController: NSObject {
             }
             installDetailContentIfNeeded()
             detailPanel.disablesDismissOnResignForTesting = popover.disablesDismissOnResignForTesting
+            detailPanel.disablesDismissOnSpaceChangeForTesting = popover.disablesDismissOnSpaceChangeForTesting
             detailPanel.avoidsOrderFrontRegardlessForTesting = popover.avoidsOrderFrontRegardlessForTesting
             detailPanel.disablesKeyWindowForTesting = popover.disablesKeyWindowForTesting
             // Start the side window at the height this route kept last time, so
@@ -2294,6 +2297,7 @@ final class StatusBarController: NSObject {
         let isBackgroundStatusPanel =
             backgroundUITesting.isEnabled && backgroundUITesting.opensStatusPanel
         popover.disablesDismissOnResignForTesting = isBackgroundStatusPanel || settings.keepsPanelOpenWhenOpeningSettings
+        popover.disablesDismissOnSpaceChangeForTesting = isBackgroundStatusPanel
         popover.disablesKeyWindowForTesting = isBackgroundStatusPanel
         popover.avoidsOrderFrontRegardlessForTesting = isBackgroundStatusPanel
         if isBackgroundStatusPanel {

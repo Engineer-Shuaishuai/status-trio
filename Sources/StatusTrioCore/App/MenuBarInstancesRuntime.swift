@@ -814,7 +814,9 @@ final class MenuBarInstancesRuntime: NSObject {
         // silently fall back to the battery percentage.
         let wantsRingPower = displayable.contains { instance in
             guard case let .ring(fields) = instance.content else { return false }
-            return fields.connectionCenterSource.needsPowerSampling
+            return fields.connectionCenterSource.needsPowerSampling(
+                fallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback
+            )
         }
         let wantsPower = wantsRingPower
             || metrics.contains { $0 == .systemPower || $0 == .inputPower || $0 == .batteryPower }
@@ -1550,7 +1552,9 @@ final class MenuBarInstancesRuntime: NSObject {
                   instanceIsVisibleByKind(instance),
                   !hiddenGroupMembers.contains(instance.id),
                   case .ring(let fields) = instance.content else { return false }
-            return fields.connectionCenterSource.needsPowerSampling
+            return fields.connectionCenterSource.needsPowerSampling(
+                fallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback
+            )
         }
     }
 

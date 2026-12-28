@@ -57,6 +57,9 @@ struct IconContentContext: Sendable {
     /// Which hardware-monitor metric the `.metric` bottom source draws. Only the
     /// footer hardware presentation reads it; other slots ignore it.
     var bottomIndicatorMetric: BottomIndicatorMetric = .cpuUsage
+    var centerMetricOverride: HardwareMonitorMetric? = nil
+    var resolvedCenterSemantic: CenterDisplayedSemantic = .other
+    var hidesDuplicateTopMarker = false
 }
 
 /// Compiled-in content reads a supplied snapshot. The host owns persistence,

@@ -565,6 +565,11 @@ final class SettingsStore: ObservableObject {
     /// without touching the source enum, mirroring `bottomIndicatorMetric`.
     static let defaultConnectionCenterMetric: HardwareMonitorMetric = .cpuUsage
     static let connectionCenterMetricDefaultsKey = "connectionCenterMetric"
+    static let defaultConnectionCenterFallback: ConnectionCenterFallback = .network
+    static let connectionCenterFallbackDefaultsKey = "connectionCenterFallback"
+    static let defaultConnectionCenterFallbackMetric: HardwareMonitorMetric = .cpuUsage
+    static let connectionCenterFallbackMetricDefaultsKey = "connectionCenterFallbackMetric"
+    static let hidesDuplicateTopMarkerDefaultsKey = "hidesDuplicateTopMarker"
     /// JSON-encoded `MenuBarIconSpec` drawn when the centre source is
     /// `.customIcon`. Missing or undecodable values fall back to the network
     /// glyph, so a downgrade or corruption never leaves the slot blank.
@@ -1857,6 +1862,30 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var connectionCenterFallback: ConnectionCenterFallback = SettingsStore.defaultConnectionCenterFallback {
+        didSet {
+            defaults.set(connectionCenterFallback.rawValue, forKey: Self.connectionCenterFallbackDefaultsKey)
+        }
+    }
+
+    @Published var connectionCenterFallbackMetric: HardwareMonitorMetric = SettingsStore.defaultConnectionCenterFallbackMetric {
+        didSet {
+            let metric = hardwareTemperatureMonitoringEnabled
+                ? connectionCenterFallbackMetric
+                : connectionCenterFallbackMetric.withoutCPUGPUTemperature
+            if metric != connectionCenterFallbackMetric {
+                connectionCenterFallbackMetric = metric
+            }
+            defaults.set(metric.rawValue, forKey: Self.connectionCenterFallbackMetricDefaultsKey)
+        }
+    }
+
+    @Published var hidesDuplicateTopMarker: Bool = true {
+        didSet {
+            defaults.set(hidesDuplicateTopMarker, forKey: Self.hidesDuplicateTopMarkerDefaultsKey)
+        }
+    }
+
     /// How Apple's two Pinyin input sources draw their middle marker: the
     /// system image (default, pre-#297), 简/繁, or 中. See
     /// `InputSourceMarkerStyle`.
@@ -2887,6 +2916,10 @@ final class SettingsStore: ObservableObject {
         let centerMetric = connectionCenterMetric.withoutCPUGPUTemperature
         if connectionCenterMetric != centerMetric {
             connectionCenterMetric = centerMetric
+        }
+        let centerFallbackMetric = connectionCenterFallbackMetric.withoutCPUGPUTemperature
+        if connectionCenterFallbackMetric != centerFallbackMetric {
+            connectionCenterFallbackMetric = centerFallbackMetric
         }
     }
 
@@ -4008,6 +4041,9 @@ final class SettingsStore: ObservableObject {
             centerSource: connectionCenterSource,
             centerMetric: connectionCenterMetric,
             centerCustomIcon: connectionCenterCustomIcon,
+            centerFallback: connectionCenterFallback,
+            centerFallbackMetric: connectionCenterFallbackMetric,
+            hidesDuplicateTopMarker: hidesDuplicateTopMarker,
             prioritizesNetworkErrors: prioritizesNetworkErrors,
             wifiScale: wifiSymbolScale
         )
@@ -4623,6 +4659,15 @@ final class SettingsStore: ObservableObject {
             .string(forKey: Self.connectionCenterMetricDefaultsKey)
             .flatMap(HardwareMonitorMetric.init(rawValue:))
             ?? Self.defaultConnectionCenterMetric
+        self.connectionCenterFallback = defaults
+            .string(forKey: Self.connectionCenterFallbackDefaultsKey)
+            .flatMap(ConnectionCenterFallback.init(rawValue:))
+            ?? Self.defaultConnectionCenterFallback
+        self.connectionCenterFallbackMetric = defaults
+            .string(forKey: Self.connectionCenterFallbackMetricDefaultsKey)
+            .flatMap(HardwareMonitorMetric.init(rawValue:))
+            ?? Self.defaultConnectionCenterFallbackMetric
+        self.hidesDuplicateTopMarker = defaults.object(forKey: Self.hidesDuplicateTopMarkerDefaultsKey) as? Bool ?? true
         self.connectionCenterCustomIcon = defaults
             .data(forKey: Self.connectionCenterCustomIconDefaultsKey)
             .flatMap { data in

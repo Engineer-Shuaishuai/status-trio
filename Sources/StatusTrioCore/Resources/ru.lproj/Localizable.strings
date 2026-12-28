@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "Значок не выбран";
 "settings.appIcon.middleIcon.metric" = "Метрика";
 "settings.appIcon.middleIcon.metric.description" = "Значение, отображаемое в центре: загрузка CPU/GPU, память, температура, вентилятор, скорость сети, громкость, сигнал Wi-Fi или уровень батареи.";
+"settings.appIcon.middleIcon.fallback" = "Запасной вариант";
+"settings.appIcon.middleIcon.fallback.description" = "Что показывать, когда выбранный центральный источник недоступен (например, не подключено Bluetooth-аудиоустройство или нет батареи).";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "По верхнему маркеру";
+"settings.appIcon.middleIcon.fallback.none" = "Пусто";
+"settings.appIcon.middleIcon.fallback.metric" = "Запасная метрика";
+"settings.appIcon.middleIcon.fallback.metric.description" = "Аппаратное значение, отображаемое в центре при использовании запасного варианта.";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "Скрывать дублирующийся верхний маркер";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "Автоматически скрывает верхний маркер и замыкает кольцо, когда в центре отображается то же значение.";
 "settings.appIcon.middleIcon.size" = "Размер центрального значка";
 "settings.appIcon.middleIcon.size.description" = "Единый размер для всего содержимого в центре: Wi-Fi, Bluetooth, источник ввода, числа и свои значки.";
 "settings.appIcon.middleIcon.networkWarnings" = "Сначала проблемы сети";

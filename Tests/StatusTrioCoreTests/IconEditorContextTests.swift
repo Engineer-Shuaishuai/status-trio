@@ -72,6 +72,9 @@ final class IconEditorContextTests: XCTestCase {
         fields.centerMetric = .gpuUsage
         fields.centerCustomIcon = MenuBarIconSpec(source: .sfSymbol("bolt.fill"), tint: false)
         fields.connectionCenterSource = .bluetoothDevice
+        fields.connectionCenterFallback = .hardwareMetric
+        fields.connectionCenterFallbackMetric = .memoryUsage
+        fields.hidesDuplicateTopMarker = false
         fields.showsWiFiIconForEthernet = true
         fields.showsWiFiIconForHotspot = true
         fields.showsWiFiIconForTemporaryConnection = true
@@ -122,6 +125,9 @@ final class IconEditorContextTests: XCTestCase {
         context.connectionCenterSource = fields.connectionCenterSource
         context.centerMetric = fields.centerMetric ?? .cpuUsage
         context.centerCustomIcon = fields.centerCustomIcon
+        context.connectionCenterFallback = fields.connectionCenterFallback ?? .network
+        context.centerFallbackMetric = fields.connectionCenterFallbackMetric ?? .cpuUsage
+        context.hidesDuplicateTopMarker = fields.hidesDuplicateTopMarker ?? true
         context.showsWiFiIconForEthernet = fields.showsWiFiIconForEthernet
         context.showsWiFiIconForHotspot = fields.showsWiFiIconForHotspot
         context.showsWiFiIconForTemporaryConnection = fields.showsWiFiIconForTemporaryConnection
@@ -179,14 +185,14 @@ final class IconEditorContextTests: XCTestCase {
 
         XCTAssertEqual(context.fields, expected)
         XCTAssertEqual(snapshots.last, expected)
-        XCTAssertEqual(snapshots.count, 41, "every distinct write reports one new snapshot")
+        XCTAssertEqual(snapshots.count, 44, "every distinct write reports one new snapshot")
         XCTAssertEqual(storeChangeCount, 0, "an instance editor must never touch the store")
         XCTAssertEqual(IconLayerFields(settings: store), before)
 
         // Writing the current value again is not a change and must not persist
         // or report anything.
         context.outerRingContent = expected.outerRingContent
-        XCTAssertEqual(snapshots.count, 41)
+        XCTAssertEqual(snapshots.count, 44)
     }
 
     /// The two contexts are independent: alternating writes never bleed across,

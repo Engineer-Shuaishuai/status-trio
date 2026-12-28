@@ -163,11 +163,18 @@ final class MenuBarInstancesSceneCache {
                 configuration: presentation.iconConfiguration,
                 targetIsAudio: false,
                 bottomIndicatorMetric: fields.bottomIndicatorMetric,
-                centerMetric: fields.centerMetric ?? settings.connectionCenterMetric
+                centerMetric: fields.centerMetric ?? settings.connectionCenterMetric,
+                centerFallbackMetric: fields.connectionCenterFallbackMetric ?? settings.connectionCenterFallbackMetric
             )
             for selection in selections {
                 for binding in [selection.primary, selection.fallback].compactMap({ $0 }) {
-                    selected.formUnion(registry.dependencies(for: binding, context: context).hardwareMetricIDs)
+                    var bindingContext = context
+                    if selection == bindings.center,
+                       binding == selection.fallback,
+                       let fallbackMetric = context.centerFallbackMetric {
+                        bindingContext.centerMetric = fallbackMetric
+                    }
+                    selected.formUnion(registry.dependencies(for: binding, context: bindingContext).hardwareMetricIDs)
                 }
             }
             ids = selected

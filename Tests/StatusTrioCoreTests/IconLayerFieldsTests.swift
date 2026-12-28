@@ -50,6 +50,9 @@ final class IconLayerFieldsTests: XCTestCase {
         snapshot.appearance = nil
         snapshot.centerMetric = nil
         snapshot.centerCustomIcon = nil
+        snapshot.connectionCenterFallback = nil
+        snapshot.connectionCenterFallbackMetric = nil
+        snapshot.hidesDuplicateTopMarker = nil
         snapshot.inputSourceCaseDisplay = nil
         XCTAssertEqual(snapshot, IconLayerFields.classic)
     }

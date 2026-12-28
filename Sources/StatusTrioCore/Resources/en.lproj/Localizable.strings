@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "No icon chosen";
 "settings.appIcon.middleIcon.metric" = "Metric";
 "settings.appIcon.middleIcon.metric.description" = "The number shown in the middle: CPU or GPU usage, memory, temperature, fan speed, network speed, volume, Wi-Fi signal or battery level.";
+"settings.appIcon.middleIcon.fallback" = "Fallback when unavailable";
+"settings.appIcon.middleIcon.fallback.description" = "What to show when the selected middle source is unavailable (such as no Bluetooth audio device connected or no battery).";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "Follow Top Marker";
+"settings.appIcon.middleIcon.fallback.none" = "None";
+"settings.appIcon.middleIcon.fallback.metric" = "Fallback Metric";
+"settings.appIcon.middleIcon.fallback.metric.description" = "The hardware reading shown in the middle while using the fallback.";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "Hide duplicate top marker";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "Automatically hides the outer ring's top marker and closes the arc when the middle icon shows the same content; restores it once the middle changes.";
 "settings.appIcon.middleIcon.size" = "Middle Icon Size";
 "settings.appIcon.middleIcon.size.description" = "One size for every middle content: Wi-Fi, Bluetooth, input source, numbers, and custom icons.";
 "settings.appIcon.middleIcon.networkWarnings" = "Show network problems instead";

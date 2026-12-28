@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "尚未選擇圖示";
 "settings.appIcon.middleIcon.metric" = "指標";
 "settings.appIcon.middleIcon.metric.description" = "中間顯示的具體數值：CPU/GPU 使用率、記憶體、溫度、風扇、網路速度、音量、Wi-Fi 訊號或電池電量。";
+"settings.appIcon.middleIcon.fallback" = "無可用內容時回退";
+"settings.appIcon.middleIcon.fallback.description" = "當所選中間來源目前不可用（如未連接藍牙音訊裝置或裝置無電池）時改為顯示的內容。";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "跟隨頂部標識";
+"settings.appIcon.middleIcon.fallback.none" = "留空";
+"settings.appIcon.middleIcon.fallback.metric" = "回退指標";
+"settings.appIcon.middleIcon.fallback.metric.description" = "回退為硬體指標時在中間位置顯示的具體數值。";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "自動隱藏重複的頂部標識";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "當中間圖示與外環頂部標識顯示相同內容時自動隱藏頂部標識並閉合圓弧；中間切回其他內容時自動恢復頂部展示。";
 "settings.appIcon.middleIcon.size" = "中間圖示大小";
 "settings.appIcon.middleIcon.size.description" = "中間顯示的所有內容（Wi‑Fi、藍牙、輸入法、數字、自訂圖示）共用這個大小。";
 "settings.appIcon.middleIcon.networkWarnings" = "優先顯示網路異常";

@@ -28,6 +28,9 @@ struct IconPresentationRuntimeOptions: Equatable, Sendable {
     /// like the source itself: it supplements the persisted V1 binding rather
     /// than rewriting it.
     var connectionCenterCustomIcon: MenuBarIconSpec? = nil
+    var connectionCenterFallback: ConnectionCenterFallback = .network
+    var connectionCenterFallbackMetric: HardwareMonitorMetric = .cpuUsage
+    var hidesDuplicateTopMarker: Bool = true
     let prioritizesNetworkErrorsOverInputSource: Bool
     let batteryFullThreshold: Int
     let bluetoothAudioIconChoice: BluetoothAudioIconChoice
@@ -81,6 +84,9 @@ struct IconPresentationRuntimeOptions: Equatable, Sendable {
                 centerSource: connectionCenterSource,
                 centerMetric: connectionCenterMetric,
                 centerCustomIcon: connectionCenterCustomIcon,
+                centerFallback: connectionCenterFallback,
+                centerFallbackMetric: connectionCenterFallbackMetric,
+                hidesDuplicateTopMarker: hidesDuplicateTopMarker,
                 prioritizesNetworkErrors: prioritizesNetworkErrorsOverInputSource,
                 wifiScale: connection.wifiScale
             ),
@@ -134,6 +140,8 @@ struct IconPresentationInputs: Equatable, Sendable {
     /// hardware-monitor plugin reads the same selection for the live scene, the
     /// settings previews and the demand resolver.
     var centerMetric: HardwareMonitorMetric = .cpuUsage
+    var centerFallbackMetric: HardwareMonitorMetric = .cpuUsage
+    var hidesDuplicateTopMarker: Bool = true
     /// The dot/arc style the bottom indicator draws with right now.
     var bottomIndicatorStyle: VolumeDisplayStyle = .dots
 
@@ -148,6 +156,8 @@ struct IconPresentationInputs: Equatable, Sendable {
         bottomIndicatorSource: BottomIndicatorSource = .volume,
         bottomIndicatorMetric: BottomIndicatorMetric = .cpuUsage,
         centerMetric: HardwareMonitorMetric = .cpuUsage,
+        centerFallbackMetric: HardwareMonitorMetric = .cpuUsage,
+        hidesDuplicateTopMarker: Bool = true,
         bottomIndicatorStyle: VolumeDisplayStyle = .dots
     ) {
         self.snapshot = snapshot
@@ -160,6 +170,8 @@ struct IconPresentationInputs: Equatable, Sendable {
         self.bottomIndicatorSource = bottomIndicatorSource
         self.bottomIndicatorMetric = bottomIndicatorMetric
         self.centerMetric = centerMetric
+        self.centerFallbackMetric = centerFallbackMetric
+        self.hidesDuplicateTopMarker = hidesDuplicateTopMarker
         self.bottomIndicatorStyle = bottomIndicatorStyle
     }
 }

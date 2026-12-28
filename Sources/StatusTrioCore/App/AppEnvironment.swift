@@ -494,22 +494,27 @@ final class AppEnvironment {
     private func startInputSourceMonitoringIfNeeded() {
         guard inputSourceLifecycleCancellables.isEmpty else { return }
         Publishers.CombineLatest4(
-            settings.$connectionCenterSource.removeDuplicates(),
+            Publishers.CombineLatest(
+                settings.$connectionCenterSource.removeDuplicates(),
+                settings.$connectionCenterFallback.removeDuplicates()
+            ),
             settings.$enabledPopupSections.removeDuplicates(),
             settings.$menuBarInstances.removeDuplicates(),
             settings.$inputSourceCaseDisplay.removeDuplicates()
         )
-        .sink { [weak self] centerSource, enabledSections, instances, caseDisplay in
+        .sink { [weak self] centerConfig, enabledSections, instances, caseDisplay in
             guard let self else { return }
+            let (centerSource, centerFallback) = centerConfig
             // A ring instance that draws the input source is a demand owner
             // too: without it the controller never started and the instance
             // silently fell back to the network glyph.
-            let isNeeded = centerSource == .inputSource
+            let isNeeded = centerSource.needsInputSource(fallback: centerFallback)
                 || enabledSections.contains(.inputSource)
-                || Self.ringInstancesNeedInputSource(instances)
+                || Self.ringInstancesNeedInputSource(instances, defaultFallback: centerFallback)
             if isNeeded {
                 let observesModifiers = Self.inputSourceNeedsModifierObservation(
                     centerSource: centerSource,
+                    centerFallback: centerFallback,
                     enabledSections: enabledSections,
                     instances: instances,
                     caseDisplay: caseDisplay
@@ -523,10 +528,15 @@ final class AppEnvironment {
     }
 
     /// Whether any enabled ring instance draws the current input source.
-    nonisolated static func ringInstancesNeedInputSource(_ configuration: MenuBarInstancesConfiguration) -> Bool {
+    nonisolated static func ringInstancesNeedInputSource(
+        _ configuration: MenuBarInstancesConfiguration,
+        defaultFallback: ConnectionCenterFallback = .network
+    ) -> Bool {
         configuration.instances.contains { instance in
             guard instance.isEnabled, let fields = instance.content.ring else { return false }
-            return fields.connectionCenterSource == .inputSource
+            return fields.connectionCenterSource.needsInputSource(
+                fallback: fields.connectionCenterFallback ?? defaultFallback
+            )
         }
     }
 
@@ -535,14 +545,17 @@ final class AppEnvironment {
     /// off modes, and the panel's input-source list, never need it.
     nonisolated static func inputSourceNeedsModifierObservation(
         centerSource: ConnectionCenterSource,
+        centerFallback: ConnectionCenterFallback = .network,
         enabledSections: Set<PopupSection>,
         instances: MenuBarInstancesConfiguration,
         caseDisplay: InputSourceCaseDisplay
     ) -> Bool {
-        if centerSource == .inputSource, caseDisplay.observesModifiers { return true }
+        if centerSource.needsInputSource(fallback: centerFallback), caseDisplay.observesModifiers { return true }
         return instances.instances.contains { instance in
             guard instance.isEnabled, let fields = instance.content.ring,
-                  fields.connectionCenterSource == .inputSource else { return false }
+                  fields.connectionCenterSource.needsInputSource(
+                      fallback: fields.connectionCenterFallback ?? centerFallback
+                  ) else { return false }
             let resolved = fields.inputSourceCaseDisplay ?? caseDisplay
             return resolved.observesModifiers
         }

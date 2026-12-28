@@ -77,6 +77,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "لم يتم اختيار أيقونة";
 "settings.appIcon.middleIcon.metric" = "المقياس";
 "settings.appIcon.middleIcon.metric.description" = "القيمة المعروضة في الوسط: استخدام CPU/GPU، الذاكرة، الحرارة، المروحة، سرعة الشبكة، مستوى الصوت، إشارة Wi-Fi أو مستوى البطارية.";
+"settings.appIcon.middleIcon.fallback" = "البديل عند عدم التوفر";
+"settings.appIcon.middleIcon.fallback.description" = "ما يُعرض عندما لا يكون المصدر الأوسط المحدد متاحًا (مثل عدم اتصال جهاز صوت Bluetooth أو عدم وجود بطارية).";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "اتباع العلامة العلوية";
+"settings.appIcon.middleIcon.fallback.none" = "بلا";
+"settings.appIcon.middleIcon.fallback.metric" = "مقياس بديل";
+"settings.appIcon.middleIcon.fallback.metric.description" = "القراءة المعروضة في الوسط عند استخدام المقياس البديل.";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "إخفاء العلامة العلوية المكررة تلقائيًا";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "يُخفي العلامة العلوية تلقائيًا ويغلق القوس عندما تعرض الأيقونة الوسطى المحتوى نفسه.";
 "settings.appIcon.middleIcon.size" = "حجم الأيقونة الوسطى";
 "settings.appIcon.middleIcon.size.description" = "حجم واحد لكل محتوى المنتصف: Wi-Fi وBluetooth ومصدر الإدخال والأرقام والأيقونات المخصصة.";
 "settings.appIcon.middleIcon.networkWarnings" = "إعطاء أولوية لمشاكل الشبكة";

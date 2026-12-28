@@ -59,6 +59,28 @@ struct MiddleIconSettingsGroup: View {
                 centerMetricPicker
             }
 
+            if editor.connectionCenterSource.supportsConfigurableFallback {
+                SettingsDivider()
+                centerFallbackRow
+                if effectiveCenterFallback == .hardwareMetric {
+                    SettingsDivider()
+                    centerFallbackMetricPicker
+                }
+            }
+
+            if showsDuplicateTopMarkerToggle {
+                SettingsDivider()
+                SettingsToggleRow(
+                    symbol: "square.on.square.dashed",
+                    tint: .teal,
+                    title: localization.string(.settingsMiddleIconHideDuplicateTopMarker),
+                    subtitle: localization.string(.settingsMiddleIconHideDuplicateTopMarkerDescription),
+                    isOn: context.binding(get: { $0.hidesDuplicateTopMarker },
+                                          write: { $0.hidesDuplicateTopMarker = $1 })
+                )
+                .accessibilityIdentifier("appIcon.hideDuplicateTopMarker")
+            }
+
             if editor.connectionCenterSource != .network {
                 SettingsDivider()
                 SettingsToggleRow(
@@ -276,6 +298,71 @@ struct MiddleIconSettingsGroup: View {
             label: { localization.string($0.titleKey) }
         )
         .accessibilityIdentifier("appIcon.centerMetric")
+    }
+
+    private var showsDuplicateTopMarkerToggle: Bool {
+        editor.connectionCenterSource == .hardwareMetric
+            || editor.connectionCenterSource.supportsConfigurableFallback
+    }
+
+    private var selectableFallbackOptions: [ConnectionCenterFallback] {
+        ConnectionCenterFallback.selectableOptions(for: editor.connectionCenterSource)
+    }
+
+    private var effectiveCenterFallback: ConnectionCenterFallback {
+        let options = selectableFallbackOptions
+        return options.contains(editor.connectionCenterFallback)
+            ? editor.connectionCenterFallback
+            : .network
+    }
+
+    private var centerFallbackRow: some View {
+        SettingsMenuRow(
+            symbol: "arrow.uturn.backward",
+            tint: .green,
+            title: localization.string(.settingsMiddleIconFallback),
+            subtitle: localization.string(.settingsMiddleIconFallbackDescription),
+            selection: context.binding(
+                get: { context in
+                    let options = ConnectionCenterFallback.selectableOptions(for: context.connectionCenterSource)
+                    return options.contains(context.connectionCenterFallback)
+                        ? context.connectionCenterFallback
+                        : .network
+                },
+                write: { $0.connectionCenterFallback = $1 }
+            ),
+            options: selectableFallbackOptions,
+            label: { fallbackLabel($0) }
+        )
+        .accessibilityIdentifier("appIcon.centerFallback")
+    }
+
+    private var centerFallbackMetricPicker: some View {
+        SettingsGroupedMenuRow(
+            symbol: editor.centerFallbackMetric.systemImage,
+            tint: .purple,
+            title: localization.string(.settingsMiddleIconFallbackMetric),
+            subtitle: localization.string(.settingsMiddleIconFallbackMetricDescription),
+            selection: context.binding(get: { $0.centerFallbackMetric },
+                                       write: { $0.centerFallbackMetric = $1 }),
+            groups: centerMetricGroups,
+            label: { localization.string($0.titleKey) }
+        )
+        .accessibilityIdentifier("appIcon.centerFallbackMetric")
+    }
+
+    private func fallbackLabel(_ fallback: ConnectionCenterFallback) -> String {
+        let key: LocalizationKey = switch fallback {
+        case .network: .settingsMiddleIconNetwork
+        case .followTopMarker: .settingsMiddleIconFallbackFollowTopMarker
+        case .hardwareMetric: .settingsMiddleIconHardwareMetric
+        case .inputSource: .settingsMiddleIconInputSource
+        case .batteryPercentage: .settingsMiddleIconBatteryPercentage
+        case .power: .settingsMiddleIconPower
+        case .chargingStatus: .settingsMiddleIconChargingStatus
+        case .none: .settingsMiddleIconFallbackNone
+        }
+        return localization.string(key)
     }
 
     private var centerMetricGroups: [(title: String, options: [HardwareMonitorMetric])] {

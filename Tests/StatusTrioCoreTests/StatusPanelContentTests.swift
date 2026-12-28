@@ -131,6 +131,93 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertEqual(panel.collectionBehavior.contains(.canJoinAllSpaces), true)
     }
 
+    func testPanelDismissesOnActiveSpaceDidChangeEvenWhenResignDismissIsDisabled() {
+        let anchorWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 800, width: 40, height: 24),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        let anchorView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        anchorWindow.contentView = anchorView
+
+        let panel = AnchoredStatusPanel()
+        panel.disablesDismissOnResignForTesting = true
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        panel.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY, revealStyle: .none)
+        defer { panel.performClose(nil) }
+
+        XCTAssertTrue(panel.isShown)
+
+        let didClose = expectation(forNotification: AnchoredStatusPanel.didCloseNotification, object: panel)
+        NSWorkspace.shared.notificationCenter.post(
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: NSWorkspace.shared
+        )
+        wait(for: [didClose], timeout: 1.0)
+        XCTAssertFalse(panel.isShown)
+    }
+
+    func testPanelStaysOpenOnActiveSpaceDidChangeWhenSpaceDismissIsDisabledForTesting() {
+        let anchorWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 800, width: 40, height: 24),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        let anchorView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        anchorWindow.contentView = anchorView
+
+        let panel = AnchoredStatusPanel()
+        panel.disablesDismissOnSpaceChangeForTesting = true
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        panel.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY, revealStyle: .none)
+        defer { panel.performClose(nil) }
+
+        NSWorkspace.shared.notificationCenter.post(
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: NSWorkspace.shared
+        )
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(panel.isShown)
+    }
+
+    func testAttachedDetailPanelDoesNotCloseIndependentlyOnActiveSpaceDidChange() {
+        let panel = AnchoredStatusPanel()
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        let placement = StatusPanelDetailPlacement.Placement(
+            side: .left,
+            frame: NSRect(x: 120, y: 400, width: 320, height: 240),
+            limitsToSummaryHeight: false
+        )
+        panel.showAsDetail(in: placement, revealingWithSummary: false)
+        defer { panel.hideDetail() }
+
+        XCTAssertTrue(panel.isShown)
+
+        NSWorkspace.shared.notificationCenter.post(
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: NSWorkspace.shared
+        )
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(panel.isShown)
+    }
+
     func testPanelKeepsActiveLiquidGlassFilterParametersWhileNotKey() throws {
         guard #available(macOS 26.0, *) else {
             throw XCTSkip("Liquid Glass needs macOS 26 or newer")

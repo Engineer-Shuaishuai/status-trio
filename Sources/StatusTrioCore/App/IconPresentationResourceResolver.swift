@@ -28,6 +28,8 @@ enum IconPresentationResourceResolver {
                 bottomIndicatorSource: runtimeOptions?.bottomIndicatorSource ?? .volume,
                 bottomIndicatorMetric: runtimeOptions?.bottomIndicatorMetric ?? .cpuUsage,
                 centerMetric: runtimeOptions?.connectionCenterMetric ?? .cpuUsage,
+                centerFallbackMetric: runtimeOptions?.connectionCenterFallbackMetric ?? .cpuUsage,
+                hidesDuplicateTopMarker: runtimeOptions?.hidesDuplicateTopMarker ?? true,
                 bottomIndicatorStyle: runtimeOptions?.bottomIndicatorStyle ?? .dots
             )
         }
@@ -51,6 +53,8 @@ enum IconPresentationResourceResolver {
             bottomIndicatorSource: runtimeOptions?.bottomIndicatorSource ?? .volume,
             bottomIndicatorMetric: runtimeOptions?.bottomIndicatorMetric ?? .cpuUsage,
             centerMetric: runtimeOptions?.connectionCenterMetric ?? .cpuUsage,
+            centerFallbackMetric: runtimeOptions?.connectionCenterFallbackMetric ?? .cpuUsage,
+            hidesDuplicateTopMarker: runtimeOptions?.hidesDuplicateTopMarker ?? true,
             bottomIndicatorStyle: runtimeOptions?.bottomIndicatorStyle ?? .dots
         )
     }

@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "Ningún icono elegido";
 "settings.appIcon.middleIcon.metric" = "Métrica";
 "settings.appIcon.middleIcon.metric.description" = "El valor que se muestra en el centro: uso de CPU/GPU, memoria, temperatura, ventilador, velocidad de red, volumen, señal Wi-Fi o nivel de batería.";
+"settings.appIcon.middleIcon.fallback" = "Respaldo cuando no esté disponible";
+"settings.appIcon.middleIcon.fallback.description" = "Qué mostrar cuando la fuente central seleccionada no esté disponible (por ejemplo, sin dispositivo de audio Bluetooth o sin batería).";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "Seguir marcador superior";
+"settings.appIcon.middleIcon.fallback.none" = "Ninguno";
+"settings.appIcon.middleIcon.fallback.metric" = "Métrica de respaldo";
+"settings.appIcon.middleIcon.fallback.metric.description" = "El valor de hardware mostrado en el centro cuando se usa el respaldo.";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "Ocultar marcador superior duplicado";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "Oculta automáticamente el marcador superior y cierra el arco cuando el icono central muestra el mismo contenido.";
 "settings.appIcon.middleIcon.size" = "Tamaño del icono central";
 "settings.appIcon.middleIcon.size.description" = "Un solo tamaño para todo el contenido central: Wi-Fi, Bluetooth, fuente de entrada, números e iconos personalizados.";
 "settings.appIcon.middleIcon.networkWarnings" = "Priorizar problemas de red";

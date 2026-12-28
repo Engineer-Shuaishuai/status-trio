@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "アイコン未選択";
 "settings.appIcon.middleIcon.metric" = "指標";
 "settings.appIcon.middleIcon.metric.description" = "中央に表示する数値：CPU/GPU 使用率、メモリ、温度、ファン、ネットワーク速度、音量、Wi-Fi 信号、バッテリー残量。";
+"settings.appIcon.middleIcon.fallback" = "利用不可時の代替表示";
+"settings.appIcon.middleIcon.fallback.description" = "選択した中央ソースが利用できない場合（Bluetooth オーディオ未接続やバッテリー非搭載など）に表示する内容。";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "上部マーカーに合わせる";
+"settings.appIcon.middleIcon.fallback.none" = "なし";
+"settings.appIcon.middleIcon.fallback.metric" = "代替指標";
+"settings.appIcon.middleIcon.fallback.metric.description" = "代替表示でハードウェア指標を選んだときに中央へ表示する数値。";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "重複する上部マーカーを自動で隠す";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "中央アイコンと外周リングの上部マーカーが同じ内容を表示するとき、上部マーカーを自動で非表示にしてリングを閉じます。";
 "settings.appIcon.middleIcon.size" = "中央アイコンのサイズ";
 "settings.appIcon.middleIcon.size.description" = "中央に表示するすべての内容（Wi-Fi、Bluetooth、入力ソース、数値、カスタムアイコン）で共通のサイズです。";
 "settings.appIcon.middleIcon.networkWarnings" = "ネットワークの問題を優先";

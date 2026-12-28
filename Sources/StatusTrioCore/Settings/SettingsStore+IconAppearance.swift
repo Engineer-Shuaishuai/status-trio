@@ -153,7 +153,7 @@ extension SettingsStore {
     }
 
     private var connectionOptionsPublisher: AnyPublisher<ConnectionIconOptions, Never> {
-        Publishers.CombineLatest(
+        Publishers.CombineLatest3(
             Publishers.CombineLatest4(
                 $showsWiFiIconForEthernet,
                 $showsWiFiIconForHotspot,
@@ -165,18 +165,26 @@ extension SettingsStore {
                 $prioritizesNetworkErrors,
                 $connectionCenterMetric,
                 $connectionCenterCustomIcon
+            ),
+            Publishers.CombineLatest3(
+                $connectionCenterFallback,
+                $connectionCenterFallbackMetric,
+                $hidesDuplicateTopMarker
             )
         )
-        .map { pair in
+        .map { wifiFlags, centerPrimary, centerFallbackOptions in
             ConnectionIconOptions(
-                showsWiFiIconForEthernet: pair.0.0,
-                showsWiFiIconForHotspot: pair.0.1,
-                showsWiFiIconForTemporaryConnection: pair.0.2,
-                showsWiFiIconForInternetSharing: pair.0.3,
-                centerSource: pair.1.0,
-                centerMetric: pair.1.2,
-                centerCustomIcon: pair.1.3,
-                prioritizesNetworkErrors: pair.1.1,
+                showsWiFiIconForEthernet: wifiFlags.0,
+                showsWiFiIconForHotspot: wifiFlags.1,
+                showsWiFiIconForTemporaryConnection: wifiFlags.2,
+                showsWiFiIconForInternetSharing: wifiFlags.3,
+                centerSource: centerPrimary.0,
+                centerMetric: centerPrimary.2,
+                centerCustomIcon: centerPrimary.3,
+                centerFallback: centerFallbackOptions.0,
+                centerFallbackMetric: centerFallbackOptions.1,
+                hidesDuplicateTopMarker: centerFallbackOptions.2,
+                prioritizesNetworkErrors: centerPrimary.1,
                 wifiScale: 1.0
             )
         }
@@ -267,6 +275,9 @@ private struct IconAppearanceGroups {
             centerSource: connection.centerSource,
             centerMetric: connection.centerMetric,
             centerCustomIcon: connection.centerCustomIcon,
+            centerFallback: connection.centerFallback,
+            centerFallbackMetric: connection.centerFallbackMetric,
+            hidesDuplicateTopMarker: connection.hidesDuplicateTopMarker,
             prioritizesNetworkErrors: connection.prioritizesNetworkErrors,
             wifiScale: centerScale
         )

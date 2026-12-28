@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "尚未选择图标";
 "settings.appIcon.middleIcon.metric" = "指标";
 "settings.appIcon.middleIcon.metric.description" = "中间显示的具体数值：CPU/GPU 使用率、内存、温度、风扇、网速、音量、Wi-Fi 信号或电池电量。";
+"settings.appIcon.middleIcon.fallback" = "无可用内容时回退";
+"settings.appIcon.middleIcon.fallback.description" = "当所选中间来源当前不可用（如未连接蓝牙音频设备或设备无电池）时改为显示的内容。";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "跟随顶部标识";
+"settings.appIcon.middleIcon.fallback.none" = "留空";
+"settings.appIcon.middleIcon.fallback.metric" = "回退指标";
+"settings.appIcon.middleIcon.fallback.metric.description" = "回退为硬件指标时在中间位置显示的具体数值。";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "自动隐藏重复的顶部标识";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "当中间图标与外环顶部标识显示相同内容时自动隐藏顶部标识并闭合圆弧；中间切回其他内容时自动恢复顶部展示。";
 "settings.appIcon.middleIcon.size" = "中间图标大小";
 "settings.appIcon.middleIcon.size.description" = "中间显示的所有内容（Wi‑Fi、蓝牙、输入法、数字、自定义图标）共用这个大小。";
 "settings.appIcon.middleIcon.networkWarnings" = "优先显示网络异常";

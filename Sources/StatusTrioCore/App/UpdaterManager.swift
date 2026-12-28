@@ -7,13 +7,23 @@ import SwiftUI
 final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
     static let shared = UpdaterManager()
 
+    static let automaticChecksDefaultsKey = "StatusTrioAutomaticReleaseChecksEnabled"
+    static let lastAutomaticCheckDefaultsKey = "StatusTrioLastAutomaticUpdateCheckDate"
+    static let skippedReleaseVersionDefaultsKey = "StatusTrioSkippedReleaseVersion"
+    static let automaticCheckInterval: TimeInterval = 24 * 60 * 60
+
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecksForUpdates = false
 
-    let supportsGiteeUpdates = false
-    let supportsAutomaticUpdates = false
+    let supportsGiteeUpdates = true
+    let supportsAutomaticUpdates = true
     private let usesGitHubReleaseUpdater = true
     private var gitHubCheckTask: Task<Void, Never>?
+    private var automaticCheckTimer: Timer?
+    private var startupAutomaticCheckTask: Task<Void, Never>?
+    private var activeInstaller: InAppReleaseUpdater?
+    private var activeInstallTask: Task<Void, Never>?
+    private var progressWindowController: UpdateProgressWindowController?
 
     private lazy var userDriver: UpdateFallbackUserDriver = {
         let driver = UpdateFallbackUserDriver(hostBundle: .main, delegate: nil)
@@ -42,7 +52,13 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
     var automaticallyChecksForUpdatesBinding: Binding<Bool> {
         Binding(
             get: { self.automaticallyChecksForUpdates },
-            set: { self.updater.automaticallyChecksForUpdates = $0 }
+            set: { newValue in
+                if self.usesGitHubReleaseUpdater {
+                    self.setAutomaticReleaseChecksEnabled(newValue)
+                } else {
+                    self.updater.automaticallyChecksForUpdates = newValue
+                }
+            }
         )
     }
 
@@ -51,12 +67,13 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
 
         if usesGitHubReleaseUpdater {
             canCheckForUpdates = true
+            automaticallyChecksForUpdates = Self.loadAutomaticChecksEnabled()
         } else {
             updater.publisher(for: \.canCheckForUpdates)
                 .assign(to: &$canCheckForUpdates)
+            updater.publisher(for: \.automaticallyChecksForUpdates)
+                .assign(to: &$automaticallyChecksForUpdates)
         }
-        updater.publisher(for: \.automaticallyChecksForUpdates)
-            .assign(to: &$automaticallyChecksForUpdates)
     }
 
     func start(activationPolicy: AppActivationPolicy) {
@@ -65,6 +82,10 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         )
         if usesGitHubReleaseUpdater {
             canCheckForUpdates = true
+            #if !DEBUG
+            startFullScreenMonitor()
+            configureAutomaticReleaseCheckSchedule()
+            #endif
             return
         }
         guard AppMetadata.developmentCodename == nil else { return }
@@ -83,7 +104,7 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     func checkForUpdates(preference: UpdatePreference = .githubFirst) {
         if usesGitHubReleaseUpdater {
-            checkForGitHubReleaseUpdate()
+            checkForReleaseUpdate(preference: preference, isAutomatic: false)
             return
         }
         guard AppMetadata.developmentCodename == nil else { return }
@@ -136,7 +157,11 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         guard !isFullScreenActive() else { return }
         didPostponeScheduledCheckForFullScreen = false
         guard automaticallyChecksForUpdates, canCheckForUpdates else { return }
-        updater.checkForUpdatesInBackground()
+        if usesGitHubReleaseUpdater {
+            checkForReleaseUpdate(preference: .githubFirst, isAutomatic: true)
+        } else {
+            updater.checkForUpdatesInBackground()
+        }
     }
 
     private static func fullScreenPostponementError() -> NSError {
@@ -242,109 +267,316 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         }
     }
 
-    private func checkForGitHubReleaseUpdate() {
-        guard canCheckForUpdates else { return }
+    private static func loadAutomaticChecksEnabled(defaults: UserDefaults = .standard) -> Bool {
+        if defaults.object(forKey: automaticChecksDefaultsKey) == nil {
+            return true
+        }
+        return defaults.bool(forKey: automaticChecksDefaultsKey)
+    }
+
+    private func setAutomaticReleaseChecksEnabled(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Self.automaticChecksDefaultsKey)
+        automaticallyChecksForUpdates = enabled
+        #if !DEBUG
+        configureAutomaticReleaseCheckSchedule()
+        #endif
+    }
+
+    private func configureAutomaticReleaseCheckSchedule() {
+        automaticCheckTimer?.invalidate()
+        automaticCheckTimer = nil
+        startupAutomaticCheckTask?.cancel()
+        startupAutomaticCheckTask = nil
+        guard automaticallyChecksForUpdates else { return }
+
+        startupAutomaticCheckTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard !Task.isCancelled, let self else { return }
+            self.performAutomaticCheckIfDue()
+        }
+
+        let timer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.performAutomaticCheckIfDue()
+            }
+        }
+        timer.tolerance = 300
+        automaticCheckTimer = timer
+    }
+
+    private func performAutomaticCheckIfDue(now: Date = Date()) {
+        guard automaticallyChecksForUpdates, canCheckForUpdates else { return }
+        if let lastCheck = UserDefaults.standard.object(forKey: Self.lastAutomaticCheckDefaultsKey) as? Date,
+           now.timeIntervalSince(lastCheck) < Self.automaticCheckInterval {
+            return
+        }
+        if isFullScreenActive() {
+            didPostponeScheduledCheckForFullScreen = true
+            return
+        }
+        checkForReleaseUpdate(preference: .githubFirst, isAutomatic: true)
+    }
+
+    private func checkForReleaseUpdate(preference: UpdatePreference, isAutomatic: Bool) {
+        guard canCheckForUpdates, activeInstallTask == nil else { return }
         canCheckForUpdates = false
         gitHubCheckTask?.cancel()
+        if !isAutomatic {
+            showUpdateWindow(phase: .checking(preference: preference))
+        }
         gitHubCheckTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer {
-                self.canCheckForUpdates = true
+                if self.activeInstallTask == nil {
+                    self.canCheckForUpdates = true
+                }
                 self.gitHubCheckTask = nil
             }
             do {
-                let result = try await GitHubReleaseUpdateChecker.checkForUpdates(
+                let resolved = try await GitHubReleaseUpdateChecker.checkForUpdates(
+                    preference: preference,
                     currentVersion: AppMetadata.versionShortString,
-                    repository: AppMetadata.forkRepositorySlug
+                    githubRepository: AppMetadata.forkRepositorySlug,
+                    giteeRepository: AppMetadata.giteeRepositorySlug
                 )
-                self.presentGitHubReleaseResult(result)
+                guard !Task.isCancelled else { return }
+                if isAutomatic {
+                    UserDefaults.standard.set(Date(), forKey: Self.lastAutomaticCheckDefaultsKey)
+                    if case let .updateAvailable(_, _, latestVersion) = resolved.result {
+                        let skipped = UserDefaults.standard.string(forKey: Self.skippedReleaseVersionDefaultsKey)
+                        if skipped == latestVersion {
+                            return
+                        }
+                        if self.isFullScreenActive() {
+                            self.didPostponeScheduledCheckForFullScreen = true
+                            return
+                        }
+                        self.presentReleaseUpdateResult(resolved, preference: preference, isAutomatic: true)
+                    }
+                    return
+                }
+                self.presentReleaseUpdateResult(resolved, preference: preference, isAutomatic: false)
+            } catch is CancellationError {
+                if !isAutomatic {
+                    self.closeUpdateWindow()
+                }
             } catch {
-                self.presentGitHubReleaseError(error)
+                if !isAutomatic {
+                    self.presentGitHubReleaseError(error, preference: preference)
+                }
             }
         }
     }
 
-    private func presentGitHubReleaseResult(_ result: GitHubReleaseUpdateResult) {
-        let isChinese = Localization().resolvedLanguage.isChinese
+    private func showUpdateWindow(phase: UpdateWindowPhase) {
         manualUpdatePresentation?.begin()
-        defer { manualUpdatePresentation?.end() }
+        if let existing = progressWindowController {
+            existing.update(phase: phase)
+            existing.show()
+            return
+        }
+        let controller = UpdateProgressWindowController(
+            initialPhase: phase,
+            onCancelChecking: { [weak self] in
+                self?.cancelCheckingAndClose()
+            },
+            onCancelInstalling: { [weak self] in
+                self?.activeInstaller?.cancel()
+                self?.activeInstallTask?.cancel()
+            },
+            onInstall: { [weak self] release, latestVersion, candidates in
+                self?.startInAppUpdate(
+                    release: release,
+                    latestVersion: latestVersion,
+                    candidates: candidates
+                )
+            },
+            onSkipVersion: { [weak self] latestVersion in
+                UserDefaults.standard.set(latestVersion, forKey: Self.skippedReleaseVersionDefaultsKey)
+                self?.closeUpdateWindow()
+            },
+            onOpenURL: { url in
+                NSWorkspace.shared.open(url)
+            },
+            onRetryViaGitee: { [weak self] in
+                guard let self else { return }
+                self.canCheckForUpdates = true
+                self.checkForReleaseUpdate(preference: .giteeFirst, isAutomatic: false)
+            },
+            onClose: { [weak self] in
+                self?.handleUpdateWindowClosed()
+            }
+        )
+        progressWindowController = controller
+        controller.show()
+    }
 
-        let alert = NSAlert()
-        alert.alertStyle = .informational
-        switch result {
+    private func cancelCheckingAndClose() {
+        gitHubCheckTask?.cancel()
+        gitHubCheckTask = nil
+        canCheckForUpdates = true
+        closeUpdateWindow()
+    }
+
+    private func closeUpdateWindow() {
+        progressWindowController?.close()
+        progressWindowController = nil
+        manualUpdatePresentation?.end()
+    }
+
+    private func handleUpdateWindowClosed() {
+        gitHubCheckTask?.cancel()
+        gitHubCheckTask = nil
+        activeInstaller?.cancel()
+        activeInstallTask?.cancel()
+        activeInstaller = nil
+        activeInstallTask = nil
+        progressWindowController?.close()
+        progressWindowController = nil
+        canCheckForUpdates = true
+        manualUpdatePresentation?.end()
+    }
+
+    private func presentReleaseUpdateResult(
+        _ resolved: ResolvedReleaseUpdate,
+        preference: UpdatePreference,
+        isAutomatic: Bool
+    ) {
+        switch resolved.result {
         case let .updateAvailable(release, currentVersion, latestVersion):
-            alert.messageText = isChinese
-                ? "发现新版本 \(latestVersion)"
-                : "New Version Available (\(latestVersion))"
-            var lines = [
-                isChinese
-                    ? "当前版本：\(currentVersion) → 最新版本：\(latestVersion)"
-                    : "Current: \(currentVersion) → Latest: \(latestVersion)",
-                isChinese
-                    ? "来源：\(AppMetadata.forkRepositoryDisplayName)"
-                    : "Source: \(AppMetadata.forkRepositoryDisplayName)",
-            ]
-            if let notes = GitHubReleaseUpdateChecker.summarizedNotes(release.body) {
-                lines.append("")
-                lines.append(notes)
-            }
-            alert.informativeText = lines.joined(separator: "\n")
-            let downloadURL = GitHubReleaseUpdateChecker.preferredDownloadURL(for: release)
-            if let downloadURL {
-                alert.addButton(withTitle: isChinese ? "下载安装包" : "Download Package")
-                alert.addButton(withTitle: isChinese ? "查看发布页" : "View Release")
-                alert.addButton(withTitle: isChinese ? "稍后" : "Later")
-                let response = alert.applyingStatusTrioAppearance(.persisted()).runModal()
-                if response == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(downloadURL)
-                } else if response == .alertSecondButtonReturn {
-                    NSWorkspace.shared.open(release.htmlURL)
-                }
-            } else {
-                alert.addButton(withTitle: isChinese ? "打开发布页" : "Open Release Page")
-                alert.addButton(withTitle: isChinese ? "稍后" : "Later")
-                let response = alert.applyingStatusTrioAppearance(.persisted()).runModal()
-                if response == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(release.htmlURL)
-                }
-            }
+            let candidates = GitHubReleaseUpdateChecker.downloadCandidates(
+                for: release,
+                channel: resolved.channel
+            )
+            showUpdateWindow(
+                phase: .updateAvailable(
+                    release: release,
+                    channel: resolved.channel,
+                    currentVersion: currentVersion,
+                    latestVersion: latestVersion,
+                    isAutomatic: isAutomatic,
+                    candidates: candidates
+                )
+            )
         case let .upToDate(currentVersion, latestVersion):
-            alert.messageText = isChinese ? "当前已是最新版本" : "You’re Up to Date"
-            alert.informativeText = isChinese
-                ? "当前版本 \(currentVersion) 已是最新（GitHub 最新版本：\(latestVersion)）。"
-                : "Version \(currentVersion) is the latest available (GitHub latest: \(latestVersion))."
-            alert.addButton(withTitle: isChinese ? "好" : "OK")
-            alert.applyingStatusTrioAppearance(.persisted()).runModal()
+            showUpdateWindow(
+                phase: .upToDate(
+                    currentVersion: currentVersion,
+                    latestVersion: latestVersion,
+                    channel: resolved.channel
+                )
+            )
         }
     }
 
-    private func presentGitHubReleaseError(_ error: Error) {
-        let isChinese = Localization().resolvedLanguage.isChinese
-        manualUpdatePresentation?.begin()
-        defer { manualUpdatePresentation?.end() }
+    private func startInAppUpdate(
+        release: GitHubReleaseInfo,
+        latestVersion: String,
+        candidates: [ReleaseDownloadCandidate]
+    ) {
+        guard activeInstallTask == nil else { return }
+        canCheckForUpdates = false
+        let installer = InAppReleaseUpdater()
+        activeInstaller = installer
+        let initialLabel = candidates.first?.sourceLabel ?? "GitHub"
+        showUpdateWindow(
+            phase: .installing(
+                targetVersion: latestVersion,
+                stage: .downloading(sourceLabel: initialLabel, bytesWritten: 0, totalBytes: -1)
+            )
+        )
 
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = isChinese ? "检查更新失败" : "Update Check Failed"
+        activeInstallTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let staged = try await installer.prepareUpdate(
+                    candidates: candidates,
+                    onStageChange: { [weak self] stage in
+                        Task { @MainActor [weak self] in
+                            self?.progressWindowController?.update(
+                                phase: .installing(targetVersion: latestVersion, stage: stage)
+                            )
+                        }
+                    }
+                )
+                self.closeUpdateWindow()
+                self.activeInstaller = nil
+                self.activeInstallTask = nil
+                AppRelauncher.replaceAndRestart(
+                    stagedBundleURL: staged.stagedBundleURL,
+                    stagingRootURL: staged.stagingRootURL
+                )
+            } catch InAppUpdateError.cancelled {
+                self.cleanupInAppUpdateSession(closeWindow: true)
+            } catch {
+                self.cleanupInAppUpdateSession(closeWindow: false)
+                self.presentInAppUpdateFailure(
+                    error: error,
+                    release: release,
+                    fallbackDownloadURL: candidates.first?.url
+                )
+            }
+        }
+    }
+
+    private func cleanupInAppUpdateSession(closeWindow: Bool) {
+        if closeWindow {
+            closeUpdateWindow()
+        }
+        activeInstaller = nil
+        activeInstallTask = nil
+        canCheckForUpdates = true
+    }
+
+    private func presentInAppUpdateFailure(
+        error: Error,
+        release: GitHubReleaseInfo,
+        fallbackDownloadURL: URL?
+    ) {
+        let isChinese = Localization().resolvedLanguage.isChinese
+        let detail = (error as? InAppUpdateError)?.localizedMessage(isChinese: isChinese)
+            ?? error.localizedDescription
+        showUpdateWindow(
+            phase: .failed(
+                title: isChinese ? "自动更新未完成" : "Update Could Not Be Installed",
+                message: isChinese
+                    ? "\(detail)\n原有应用未受影响，你可以改用浏览器下载安装包手动覆盖。"
+                    : "\(detail)\nYour existing app was not modified. You can download the archive in your browser instead.",
+                releaseURL: release.htmlURL,
+                downloadURL: fallbackDownloadURL,
+                canRetryViaGitee: false
+            )
+        )
+    }
+
+    private func presentGitHubReleaseError(_ error: Error, preference: UpdatePreference) {
+        let isChinese = Localization().resolvedLanguage.isChinese
+        let primaryReleaseURL = preference == .giteeFirst
+            ? AppMetadata.giteeReleasesURL
+            : AppMetadata.forkReleasesURL
+        let message: String
         if case let GitHubReleaseUpdateError.rateLimited(resetDate) = error {
             var retryHint = ""
             if let resetDate {
                 let formatted = resetDate.formatted(date: .omitted, time: .shortened)
                 retryHint = isChinese ? "（预计 \(formatted) 后恢复）" : " (resets around \(formatted))"
             }
-            alert.informativeText = isChinese
-                ? "当前网络出口的 GitHub API 免费调用次数已用完\(retryHint)。\n你可以稍后重试，或直接打开发布页查看最新版本。"
-                : "The GitHub API rate limit for this network is exhausted\(retryHint).\nPlease try again later, or open the Releases page directly."
+            message = isChinese
+                ? "当前网络出口的 GitHub API 免费调用次数已用完\(retryHint)，且 Gitee 镜像暂不可用。"
+                : "The GitHub API rate limit is exhausted\(retryHint) and the Gitee mirror is currently unavailable."
         } else {
-            alert.informativeText = isChinese
-                ? "无法从 GitHub 获取最新版本信息：\(error.localizedDescription)\n你也可以直接打开发布页手动查看。"
-                : "Could not fetch the latest release from GitHub: \(error.localizedDescription)\nYou can open the Releases page to check manually."
+            message = isChinese
+                ? "无法从 GitHub / Gitee 获取最新版本信息：\(error.localizedDescription)"
+                : "Could not fetch the latest release from GitHub or Gitee: \(error.localizedDescription)"
         }
-        alert.addButton(withTitle: isChinese ? "打开发布页" : "Open Releases")
-        alert.addButton(withTitle: isChinese ? "好" : "OK")
-        let response = alert.applyingStatusTrioAppearance(.persisted()).runModal()
-        if response == .alertFirstButtonReturn {
-            NSWorkspace.shared.open(AppMetadata.forkReleasesURL)
-        }
+        showUpdateWindow(
+            phase: .failed(
+                title: isChinese ? "检查更新失败" : "Update Check Failed",
+                message: message,
+                releaseURL: primaryReleaseURL,
+                downloadURL: nil,
+                canRetryViaGitee: preference != .giteeFirst
+            )
+        )
     }
 }

@@ -1,0 +1,315 @@
+import AppKit
+import SwiftUI
+
+enum UpdateWindowPhase {
+    case checking(preference: UpdatePreference)
+    case updateAvailable(
+        release: GitHubReleaseInfo,
+        channel: ReleaseUpdateChannel,
+        currentVersion: String,
+        latestVersion: String,
+        isAutomatic: Bool,
+        candidates: [ReleaseDownloadCandidate]
+    )
+    case upToDate(
+        currentVersion: String,
+        latestVersion: String,
+        channel: ReleaseUpdateChannel
+    )
+    case installing(targetVersion: String, stage: InAppUpdateStage)
+    case failed(
+        title: String,
+        message: String,
+        releaseURL: URL,
+        downloadURL: URL?,
+        canRetryViaGitee: Bool
+    )
+}
+
+@MainActor
+final class UpdateProgressState: ObservableObject {
+    @Published var phase: UpdateWindowPhase
+
+    init(initialPhase: UpdateWindowPhase) {
+        self.phase = initialPhase
+    }
+
+    var canCancelInstalling: Bool {
+        if case .installing(_, .installing) = phase {
+            return false
+        }
+        return true
+    }
+
+    func fractionCompleted(for stage: InAppUpdateStage) -> Double? {
+        guard case let .downloading(_, bytesWritten, totalBytes) = stage, totalBytes > 0 else {
+            return nil
+        }
+        return min(max(Double(bytesWritten) / Double(totalBytes), 0), 1)
+    }
+
+    func statusText(for stage: InAppUpdateStage, isChinese: Bool) -> String {
+        switch stage {
+        case let .downloading(sourceLabel, bytesWritten, totalBytes):
+            let written = ByteCountFormatter.string(fromByteCount: bytesWritten, countStyle: .file)
+            if totalBytes > 0 {
+                let total = ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+                let percent = Int((Double(bytesWritten) / Double(totalBytes) * 100).rounded())
+                return isChinese
+                    ? "正在从 \(sourceLabel) 下载安装包… \(written) / \(total) (\(percent)%)"
+                    : "Downloading from \(sourceLabel)… \(written) / \(total) (\(percent)%)"
+            }
+            return isChinese
+                ? "正在从 \(sourceLabel) 下载安装包… \(written)"
+                : "Downloading from \(sourceLabel)… \(written)"
+        case .extracting:
+            return isChinese ? "正在解压安装包…" : "Extracting update package…"
+        case .verifying:
+            return isChinese ? "正在校验安装包与代码签名…" : "Verifying package and code signature…"
+        case .installing:
+            return isChinese ? "正在安装并准备重启…" : "Installing update and relaunching…"
+        }
+    }
+}
+
+private struct UpdateWindowContentView: View {
+    @ObservedObject var state: UpdateProgressState
+    let isChinese: Bool
+    let onCancelChecking: () -> Void
+    let onCancelInstalling: () -> Void
+    let onInstall: (GitHubReleaseInfo, String, [ReleaseDownloadCandidate]) -> Void
+    let onSkipVersion: (String) -> Void
+    let onOpenURL: (URL) -> Void
+    let onRetryViaGitee: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            switch state.phase {
+            case let .checking(preference):
+                header(
+                    title: isChinese ? "正在检查更新…" : "Checking for Updates…",
+                    subtitle: preference == .giteeFirst
+                        ? (isChinese ? "正在连接 Gitee 镜像检查最新版本" : "Checking Gitee mirror for the latest release")
+                        : (isChinese ? "正在连接 GitHub（超时自动切换 Gitee 镜像）" : "Checking GitHub (auto-fallback to Gitee mirror)")
+                )
+                ProgressView()
+                    .progressViewStyle(.linear)
+                HStack {
+                    Spacer()
+                    Button(isChinese ? "取消" : "Cancel", action: onCancelChecking)
+                }
+
+            case let .updateAvailable(release, channel, currentVersion, latestVersion, isAutomatic, candidates):
+                let sourceName = channel.displayName(isChinese: isChinese)
+                header(
+                    title: isChinese ? "发现新版本 v\(latestVersion)" : "New Version Available (v\(latestVersion))",
+                    subtitle: isChinese
+                        ? "当前 v\(currentVersion) → 最新 v\(latestVersion) · 来源：\(sourceName)"
+                        : "Current v\(currentVersion) → Latest v\(latestVersion) · Source: \(sourceName)"
+                )
+                if let notes = GitHubReleaseUpdateChecker.summarizedNotes(release.body, maxLines: 8) {
+                    ScrollView {
+                        Text(notes)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxHeight: 130)
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color.primary.opacity(0.05))
+                    )
+                }
+                HStack(spacing: 8) {
+                    if isAutomatic {
+                        Button(isChinese ? "跳过此版本" : "Skip This Version") {
+                            onSkipVersion(latestVersion)
+                        }
+                    } else {
+                        Button(isChinese ? "查看发布页" : "View Release") {
+                            onOpenURL(release.htmlURL)
+                        }
+                    }
+                    Spacer()
+                    Button(isChinese ? "稍后" : "Later", action: onClose)
+                    if !candidates.isEmpty {
+                        Button(isChinese ? "立即更新" : "Install Update") {
+                            onInstall(release, latestVersion, candidates)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    } else {
+                        Button(isChinese ? "打开发布页" : "Open Release Page") {
+                            onOpenURL(release.htmlURL)
+                            onClose()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+
+            case let .upToDate(currentVersion, latestVersion, channel):
+                let sourceName = channel.displayName(isChinese: isChinese)
+                header(
+                    title: isChinese ? "当前已是最新版本" : "You’re Up to Date",
+                    subtitle: isChinese
+                        ? "当前版本 v\(currentVersion) 已是最新（\(sourceName) 最新版本：v\(latestVersion)）。"
+                        : "Version v\(currentVersion) is up to date (\(sourceName) latest: v\(latestVersion))."
+                )
+                HStack {
+                    Spacer()
+                    Button(isChinese ? "确定" : "OK", action: onClose)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
+
+            case let .installing(targetVersion, stage):
+                header(
+                    title: isChinese
+                        ? "正在更新 \(AppMetadata.name) 到 v\(targetVersion)"
+                        : "Updating \(AppMetadata.name) to v\(targetVersion)",
+                    subtitle: state.statusText(for: stage, isChinese: isChinese)
+                )
+                if let fraction = state.fractionCompleted(for: stage) {
+                    ProgressView(value: fraction)
+                        .progressViewStyle(.linear)
+                } else {
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                }
+                HStack {
+                    Spacer()
+                    Button(isChinese ? "取消" : "Cancel", action: onCancelInstalling)
+                        .disabled(!state.canCancelInstalling)
+                }
+
+            case let .failed(title, message, releaseURL, downloadURL, canRetryViaGitee):
+                header(title: title, subtitle: message, showsWarningBadge: true)
+                HStack(spacing: 8) {
+                    if canRetryViaGitee {
+                        Button(isChinese ? "通过 Gitee 重试" : "Retry via Gitee", action: onRetryViaGitee)
+                    } else if let downloadURL {
+                        Button(isChinese ? "浏览器下载" : "Download in Browser") {
+                            onOpenURL(downloadURL)
+                            onClose()
+                        }
+                    }
+                    Button(isChinese ? "打开发布页" : "Open Releases") {
+                        onOpenURL(releaseURL)
+                        onClose()
+                    }
+                    Spacer()
+                    Button(isChinese ? "关闭" : "Close", action: onClose)
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding(18)
+        .frame(width: 420)
+    }
+
+    private func header(title: String, subtitle: String, showsWarningBadge: Bool = false) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack(alignment: .bottomTrailing) {
+                Image(nsImage: AppIconImage.bundled() ?? NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                if showsWarningBadge {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .padding(2)
+                        .background(Circle().fill(Color(nsColor: .windowBackgroundColor)))
+                        .offset(x: 4, y: 4)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13.5, weight: .semibold))
+
+                Text(subtitle)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+@MainActor
+final class UpdateProgressWindowController: NSObject, NSWindowDelegate {
+    private let state: UpdateProgressState
+    private var window: NSWindow?
+    private let onWindowClosed: () -> Void
+
+    init(
+        initialPhase: UpdateWindowPhase,
+        onCancelChecking: @escaping () -> Void,
+        onCancelInstalling: @escaping () -> Void,
+        onInstall: @escaping (GitHubReleaseInfo, String, [ReleaseDownloadCandidate]) -> Void,
+        onSkipVersion: @escaping (String) -> Void,
+        onOpenURL: @escaping (URL) -> Void,
+        onRetryViaGitee: @escaping () -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        let state = UpdateProgressState(initialPhase: initialPhase)
+        self.state = state
+        self.onWindowClosed = onClose
+        super.init()
+        let isChinese = Localization().resolvedLanguage.isChinese
+        let hosting = NSHostingController(
+            rootView: UpdateWindowContentView(
+                state: state,
+                isChinese: isChinese,
+                onCancelChecking: onCancelChecking,
+                onCancelInstalling: onCancelInstalling,
+                onInstall: onInstall,
+                onSkipVersion: onSkipVersion,
+                onOpenURL: onOpenURL,
+                onRetryViaGitee: onRetryViaGitee,
+                onClose: onClose
+            )
+        )
+        let window = NSWindow(contentViewController: hosting)
+        window.title = isChinese ? "软件更新" : "Software Update"
+        window.styleMask = [.titled, .closable]
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        window.applyStatusTrioAppearance(.persisted())
+        window.delegate = self
+        window.center()
+        self.window = window
+    }
+
+    func show() {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func update(phase: UpdateWindowPhase) {
+        state.phase = phase
+        window?.contentViewController?.view.layoutSubtreeIfNeeded()
+    }
+
+    func close() {
+        window?.delegate = nil
+        window?.orderOut(nil)
+        window?.close()
+        window = nil
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        window?.delegate = nil
+        window = nil
+        onWindowClosed()
+    }
+}

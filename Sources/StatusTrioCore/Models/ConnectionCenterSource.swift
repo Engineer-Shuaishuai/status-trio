@@ -24,4 +24,21 @@ enum ConnectionCenterSource: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
     var needsPowerSampling: Bool { self == .power }
+
+    var supportsConfigurableFallback: Bool {
+        switch self {
+        case .bluetoothDevice, .batteryPercentage, .chargingStatus:
+            return true
+        case .network, .inputSource, .power, .hardwareMetric, .customIcon:
+            return false
+        }
+    }
+
+    func needsPowerSampling(fallback: ConnectionCenterFallback) -> Bool {
+        self == .power || (supportsConfigurableFallback && fallback.needsPowerSampling)
+    }
+
+    func needsInputSource(fallback: ConnectionCenterFallback) -> Bool {
+        self == .inputSource || (supportsConfigurableFallback && fallback.needsInputSource)
+    }
 }

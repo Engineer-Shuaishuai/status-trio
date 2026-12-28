@@ -13,7 +13,8 @@ enum IconPresentationMapper {
     static func scene(
         inputs: IconPresentationInputs,
         configuration: IconPresentationConfiguration,
-        now: Date = Date()
+        now: Date = Date(),
+        suppressesTopMarker: Bool = false
     ) -> IconSceneState {
         // #253: the "charging status inside the ring" middle-icon mode draws the
         // battery/charging status in the centre. The level percentage lives there
@@ -24,9 +25,10 @@ enum IconPresentationMapper {
         let battery = inputs.snapshot.battery
         let chargingStatusCenter = configuration.connection.centerSource == .chargingStatus
             && battery.isPresent
-        let closesRing = chargingStatusCenter
+        let closesRing = (chargingStatusCenter
             && !battery.isCharging
-            && !battery.isConnectedToPower
+            && !battery.isConnectedToPower)
+            || suppressesTopMarker
         return IconSceneState(
             outerRing: batteryState(
                 battery,

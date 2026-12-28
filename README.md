@@ -3,12 +3,14 @@
 > This repository (`Engineer-Shuaishuai/status-trio`) is a personal fork developed on top of the original project **[lingyired/status-trio](https://github.com/lingyired/status-trio)**, retaining its core functionality while adding Liquid Glass customization, unified permissions management, enhanced bold typography, scroll-wheel trigger modes, Space-swipe flicker fixes, and a local self-signed privileged helper setup.
 >
 > - **Download this fork's releases**: [GitHub Releases](https://github.com/Engineer-Shuaishuai/status-trio/releases)
+> - **China mirror releases**: [Gitee Releases](https://gitee.com/Engineer-Shuaishuai/status-trio/releases)
 > - **Original project**: [lingyired/status-trio](https://github.com/lingyired/status-trio)
 >
 > **Upstream Sync Log**
 >
 > | Fork Version | Synced Upstream Version | Upstream Commit | Notes |
 > | --- | --- | --- | --- |
+> | `1.0.3` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added in-app auto-updater with Gitee mirror fallback, non-blocking update window, middle-icon custom fallback & top-marker deduplication, and Space-switch panel dismissal |
 > | `1.0.2` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Switched in-app version & GitHub Release update checker to this fork; cleaned up About page |
 > | `1.0.1` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Fixed menu-bar icon black-text flicker during Space swipes |
 > | `1.0.0` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Initial merge of upstream `v1.13.2` with Liquid Glass & UX enhancements |

@@ -13,7 +13,45 @@ struct SystemBatteryIconPlugin: IconContentPlugin {
         if case let .unavailable(reason) = availability { return .unavailable(reason) }
         switch presentationID {
         case "ring":
-            return .available(.outerRing(IconPresentationMapper.scene(inputs: context.inputs.system, configuration: context.legacy).outerRing))
+            var ringConfiguration = context.legacy
+            if context.hidesDuplicateTopMarker,
+               context.resolvedCenterSemantic == .chargingStatus,
+               ringConfiguration.connection.centerSource != .chargingStatus {
+                let connection = ringConfiguration.connection
+                ringConfiguration = IconPresentationConfiguration(
+                    battery: ringConfiguration.battery,
+                    connection: ConnectionIconOptions(
+                        showsWiFiIconForEthernet: connection.showsWiFiIconForEthernet,
+                        showsWiFiIconForHotspot: connection.showsWiFiIconForHotspot,
+                        showsWiFiIconForTemporaryConnection: connection.showsWiFiIconForTemporaryConnection,
+                        showsWiFiIconForInternetSharing: connection.showsWiFiIconForInternetSharing,
+                        centerSource: .chargingStatus,
+                        centerMetric: connection.centerMetric,
+                        centerCustomIcon: connection.centerCustomIcon,
+                        centerFallback: connection.centerFallback,
+                        centerFallbackMetric: connection.centerFallbackMetric,
+                        hidesDuplicateTopMarker: connection.hidesDuplicateTopMarker,
+                        prioritizesNetworkErrors: connection.prioritizesNetworkErrors,
+                        wifiScale: connection.wifiScale
+                    ),
+                    volume: ringConfiguration.volume,
+                    bluetooth: ringConfiguration.bluetooth,
+                    iconShape: ringConfiguration.iconShape
+                )
+            }
+            let suppressesTopMarker = context.hidesDuplicateTopMarker
+                && CenterFallbackAndDeduplication.duplicatesSystemBatteryTopMarker(
+                    battery: battery,
+                    options: ringConfiguration.battery,
+                    centerSemantic: context.resolvedCenterSemantic
+                )
+            return .available(.outerRing(
+                IconPresentationMapper.scene(
+                    inputs: context.inputs.system,
+                    configuration: ringConfiguration,
+                    suppressesTopMarker: suppressesTopMarker
+                ).outerRing
+            ))
         case "percentage":
             // Numeric centre modes share one size rule on main: the Wi-Fi Icon
             // Size scale, so switching between percentage/watts does not resize

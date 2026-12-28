@@ -14,6 +14,9 @@ struct ConnectionIconOptions: Equatable, Hashable, Sendable {
     /// keeps the selected source; an empty value falls back to the network
     /// glyph rather than leaving the centre blank.
     let centerCustomIcon: MenuBarIconSpec?
+    let centerFallback: ConnectionCenterFallback
+    let centerFallbackMetric: HardwareMonitorMetric
+    let hidesDuplicateTopMarker: Bool
     /// A genuine network outage overrides any selected content source.
     /// Defaults to on so the centre slot stays honest about a dead link.
     let prioritizesNetworkErrors: Bool
@@ -27,6 +30,9 @@ struct ConnectionIconOptions: Equatable, Hashable, Sendable {
         centerSource: .network,
         centerMetric: .cpuUsage,
         centerCustomIcon: nil,
+        centerFallback: .network,
+        centerFallbackMetric: .cpuUsage,
+        hidesDuplicateTopMarker: true,
         prioritizesNetworkErrors: true,
         wifiScale: 1.0
     )
@@ -39,6 +45,9 @@ struct ConnectionIconOptions: Equatable, Hashable, Sendable {
         centerSource: ConnectionCenterSource = .network,
         centerMetric: HardwareMonitorMetric = .cpuUsage,
         centerCustomIcon: MenuBarIconSpec? = nil,
+        centerFallback: ConnectionCenterFallback = .network,
+        centerFallbackMetric: HardwareMonitorMetric = .cpuUsage,
+        hidesDuplicateTopMarker: Bool = true,
         prioritizesNetworkErrors: Bool = true,
         wifiScale: Double = 1.0
     ) {
@@ -49,6 +58,9 @@ struct ConnectionIconOptions: Equatable, Hashable, Sendable {
         self.centerSource = centerSource
         self.centerMetric = centerMetric
         self.centerCustomIcon = centerCustomIcon
+        self.centerFallback = centerFallback
+        self.centerFallbackMetric = centerFallbackMetric
+        self.hidesDuplicateTopMarker = hidesDuplicateTopMarker
         self.prioritizesNetworkErrors = prioritizesNetworkErrors
         self.wifiScale = wifiScale
     }

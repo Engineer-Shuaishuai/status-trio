@@ -45,17 +45,32 @@ extension SettingsStore {
         // Every non-network centre falls back to the network glyph. The legacy
         // mapper always showed Wi-Fi when the chosen source was unavailable, so
         // without this the slot goes blank instead of reverting to Wi-Fi.
+        let configurableFallback: CenterSource?
+        if connection.centerSource.supportsConfigurableFallback {
+            let resolved = CenterFallbackAndDeduplication.staticFallbackTarget(
+                primarySource: connection.centerSource,
+                fallback: connection.centerFallback,
+                fallbackMetric: connection.centerFallbackMetric,
+                outerRingContent: appearance.outerRingContent,
+                airPodsRingFallback: appearance.airPodsRingFallback,
+                hardwareRing: appearance.hardwareRingConfiguration,
+                batteryOptions: appearance.batteryOptions
+            )
+            configurableFallback = resolved.source == .none ? nil : resolved.source
+        } else {
+            configurableFallback = .network
+        }
         switch connection.centerSource {
         case .inputSource:
             configuration.composition.center = SlotSelection(primary: .inputSource, fallback: .network)
         case .batteryPercentage:
-            configuration.composition.center = SlotSelection(primary: .systemBatteryPercentage, fallback: .network)
+            configuration.composition.center = SlotSelection(primary: .systemBatteryPercentage, fallback: configurableFallback)
         case .chargingStatus:
-            configuration.composition.center = SlotSelection(primary: .chargingStatus, fallback: .network)
+            configuration.composition.center = SlotSelection(primary: .chargingStatus, fallback: configurableFallback)
         case .power:
             configuration.composition.center = SlotSelection(primary: .power, fallback: .network)
         case .bluetoothDevice:
-            configuration.composition.center = SlotSelection(primary: .connectedBluetoothDevice, fallback: .network)
+            configuration.composition.center = SlotSelection(primary: .connectedBluetoothDevice, fallback: configurableFallback)
         case .network:
             configuration.composition.center = SlotSelection(primary: .automaticLegacy, fallback: .network)
         case .hardwareMetric:

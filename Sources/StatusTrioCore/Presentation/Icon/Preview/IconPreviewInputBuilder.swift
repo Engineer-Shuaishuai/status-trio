@@ -124,7 +124,9 @@ enum IconPreviewInputBuilder {
                 inputSource: inputSourceDescriptor,
                 runtimeOptions: runtimeOptions,
                 bottomIndicatorMetric: runtimeOptions?.bottomIndicatorMetric ?? .cpuUsage,
-                centerMetric: runtimeOptions?.connectionCenterMetric ?? .cpuUsage
+                centerMetric: runtimeOptions?.connectionCenterMetric ?? .cpuUsage,
+                centerFallbackMetric: runtimeOptions?.connectionCenterFallbackMetric ?? .cpuUsage,
+                hidesDuplicateTopMarker: runtimeOptions?.hidesDuplicateTopMarker ?? true
             ),
             sources: IconSourceSnapshot(
                 availability: availability,

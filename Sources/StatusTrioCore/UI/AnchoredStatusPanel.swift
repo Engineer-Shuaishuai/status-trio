@@ -49,6 +49,10 @@ final class AnchoredStatusPanel: NSPanel {
     /// value and leaves it false for normal interaction.
     var disablesDismissOnResignForTesting: Bool = false
 
+    /// Set only for the Debug background-testing route so Space switches keep
+    /// the panel visible while automated tests inspect it.
+    var disablesDismissOnSpaceChangeForTesting: Bool = false
+
     /// Consulted by the focus-loss observers (`didResignActive` and another app
     /// activating). Returning `true` defers the close for this notification so
     /// a click on the status item is left to the item's own toggle instead of
@@ -972,13 +976,11 @@ final class AnchoredStatusPanel: NSPanel {
                 self?.handlePlacementEnvironmentChange()
             }
             .store(in: &showCancellables)
-        // A Space change can move the anchor to a screen with a different
-        // usable frame even when the screen parameters themselves do not change.
         NSWorkspace.shared.notificationCenter
             .publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.handlePlacementEnvironmentChange()
+                self?.handleActiveSpaceDidChange()
             }
             .store(in: &showCancellables)
         // The window's content view controller drives the window's height from
@@ -1030,6 +1032,16 @@ final class AnchoredStatusPanel: NSPanel {
     private func dismissForFocusLossIfNeeded() {
         guard isVisible else { return }
         if shouldDeferDismissalOnFocusLoss?() == true { return }
+        performClose(nil)
+    }
+
+    private func handleActiveSpaceDidChange() {
+        guard isVisible else { return }
+        if disablesDismissOnSpaceChangeForTesting {
+            handlePlacementEnvironmentChange()
+            return
+        }
+        if detailPlacement != nil { return }
         performClose(nil)
     }
 

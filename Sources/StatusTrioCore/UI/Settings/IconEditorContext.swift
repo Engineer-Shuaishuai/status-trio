@@ -63,6 +63,9 @@ protocol IconEditorContext: ObservableObject {
     var connectionCenterSource: ConnectionCenterSource { get set }
     var centerMetric: HardwareMonitorMetric { get set }
     var centerCustomIcon: MenuBarIconSpec? { get set }
+    var connectionCenterFallback: ConnectionCenterFallback { get set }
+    var centerFallbackMetric: HardwareMonitorMetric { get set }
+    var hidesDuplicateTopMarker: Bool { get set }
     var showsWiFiIconForEthernet: Bool { get set }
     var showsWiFiIconForHotspot: Bool { get set }
     var showsWiFiIconForTemporaryConnection: Bool { get set }

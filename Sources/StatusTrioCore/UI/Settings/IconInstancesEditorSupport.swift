@@ -56,6 +56,11 @@ enum IconInstancesEditorContextFactory {
             InstanceIconEditorContext(
                 initial: fields,
                 fallbackAppearance: .current(store),
+                fallbackCenterMetric: store.connectionCenterMetric,
+                fallbackCenterCustomIcon: store.connectionCenterCustomIcon,
+                fallbackCenterFallback: store.connectionCenterFallback,
+                fallbackCenterFallbackMetric: store.connectionCenterFallbackMetric,
+                fallbackHidesDuplicateTopMarker: store.hidesDuplicateTopMarker,
                 fallbackInputSourceCaseDisplay: store.inputSourceCaseDisplay
             ) { newFields in
                 guard var current = store.menuBarInstances.instances.first(where: { $0.id == id }) else {

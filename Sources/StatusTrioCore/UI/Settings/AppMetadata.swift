@@ -68,6 +68,11 @@ enum AppMetadata {
     static let forkRepositoryDisplayName = "github.com/Engineer-Shuaishuai/status-trio"
     static let forkRepositoryURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio")!
     static let forkReleasesURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases")!
+    static let giteeRepositorySlug = "Engineer-Shuaishuai/status-trio"
+    static let giteeRepositoryDisplayName = "gitee.com/Engineer-Shuaishuai/status-trio"
+    static let giteeRepositoryURL = URL(string: "https://gitee.com/Engineer-Shuaishuai/status-trio")!
+    static let giteeReleasesURL = URL(string: "https://gitee.com/Engineer-Shuaishuai/status-trio/releases")!
+    static let expectedReleaseSigningCertificateSHA1 = "BE85685162AAAD317F2A1698D23EF4F1E73F98EA"
     static let syncedUpstreamVersion = "v1.13.2"
     static let projectHomepageURL = URL(string: "https://statustrio.lingai.net/")!
     static let authorName = "lingyired"

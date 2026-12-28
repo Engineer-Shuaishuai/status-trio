@@ -54,14 +54,34 @@ enum IconCompositionResolver {
         // (battery full threshold, Bluetooth audio glyph choice) still apply.
         let legacy = neutralizingLegacyCenterSource(appliedLegacy)
 
+        let effectiveRingSource = resolveEffectiveRingSource(
+            inputs: inputs,
+            configuration: configuration,
+            legacy: legacy,
+            now: now,
+            bindingSelection: effectiveBindings.outerRing,
+            registry: registry
+        )
+        let center = CenterResolver.resolve(
+            inputs: inputs, configuration: configuration, legacy: legacy, now: now,
+            effectiveRingSource: effectiveRingSource,
+            bindingSelection: effectiveBindings.center, registry: registry)
+        let centerSemantic = CenterFallbackAndDeduplication.displayedSemantic(
+            centerState: center.state,
+            trace: center.trace,
+            source: center.source,
+            resolvedMetric: center.resolvedMetric,
+            legacy: legacy,
+            battery: inputs.system.snapshot.battery
+        )
         let ring = OuterRingResolver.resolve(
             inputs: inputs, configuration: configuration, legacy: legacy,
             behavior: configuration.behaviors.airPodsRing,
             showsAirPodsTopSymbol: configuration.behaviors.showsAirPodsTopSymbol,
-            now: now, bindingSelection: effectiveBindings.outerRing, registry: registry)
-        let center = CenterResolver.resolve(
-            inputs: inputs, configuration: configuration, legacy: legacy, now: now,
-            bindingSelection: effectiveBindings.center, registry: registry)
+            now: now,
+            resolvedCenterSemantic: centerSemantic,
+            hidesDuplicateTopMarker: legacy.connection.hidesDuplicateTopMarker,
+            bindingSelection: effectiveBindings.outerRing, registry: registry)
         let footer = FooterResolver.resolve(
             inputs: inputs, configuration: configuration, legacy: legacy, now: now,
             bindingSelection: effectiveBindings.footer, registry: registry)
@@ -105,7 +125,7 @@ enum IconCompositionResolver {
                 for: [ring.trace, center.trace, footer.trace],
                 configuration: configuration,
                 bottomIndicatorMetric: inputs.system.bottomIndicatorMetric,
-                centerMetric: inputs.system.centerMetric,
+                centerMetric: center.resolvedMetric ?? inputs.system.centerMetric,
                 registry: registry
             ),
             demand: demand(
@@ -113,10 +133,35 @@ enum IconCompositionResolver {
                 traces: [ring.trace, center.trace, footer.trace],
                 configuration: configuration,
                 bottomIndicatorMetric: inputs.system.bottomIndicatorMetric,
-                centerMetric: inputs.system.centerMetric,
+                centerMetric: center.resolvedMetric ?? inputs.system.centerMetric,
                 registry: registry
             )
         )
+    }
+
+    private static func resolveEffectiveRingSource(
+        inputs: IconResolutionInputs,
+        configuration: IconConfigurationV1,
+        legacy: IconPresentationConfiguration,
+        now: Date,
+        bindingSelection: IconSlotBindingSelection,
+        registry: IconContentPluginRegistry
+    ) -> RingSource {
+        let primaryRing = bindingSelection.primary.flatMap { IconContentLegacyAdapter.ringSource(for: $0) }
+            ?? configuration.composition.outerRing.primary
+        guard legacy.connection.centerSource.supportsConfigurableFallback,
+              legacy.connection.centerFallback == .followTopMarker,
+              primaryRing == .airPodsBattery,
+              let primaryBinding = bindingSelection.primary else {
+            return primaryRing
+        }
+        let probeContext = IconContentContext(inputs: inputs, configuration: configuration, legacy: legacy, now: now)
+        if case .available = registry.resolve(primaryBinding, for: .outerRing, context: probeContext) {
+            return .airPodsBattery
+        }
+        return bindingSelection.fallback.flatMap { IconContentLegacyAdapter.ringSource(for: $0) }
+            ?? configuration.composition.outerRing.fallback
+            ?? .none
     }
 
     private static func dependencies(
@@ -220,6 +265,9 @@ enum IconCompositionResolver {
                 centerSource: connection.centerSource,
                 centerMetric: connection.centerMetric,
                 centerCustomIcon: connection.centerCustomIcon,
+                centerFallback: connection.centerFallback,
+                centerFallbackMetric: connection.centerFallbackMetric,
+                hidesDuplicateTopMarker: connection.hidesDuplicateTopMarker,
                 prioritizesNetworkErrors: false,
                 wifiScale: connection.wifiScale
             ),

@@ -165,6 +165,21 @@ final class SettingsIconEditorContext: IconEditorContext {
         set { store.connectionCenterCustomIcon = newValue }
     }
 
+    var connectionCenterFallback: ConnectionCenterFallback {
+        get { store.connectionCenterFallback }
+        set { store.connectionCenterFallback = newValue }
+    }
+
+    var centerFallbackMetric: HardwareMonitorMetric {
+        get { store.connectionCenterFallbackMetric }
+        set { store.connectionCenterFallbackMetric = newValue }
+    }
+
+    var hidesDuplicateTopMarker: Bool {
+        get { store.hidesDuplicateTopMarker }
+        set { store.hidesDuplicateTopMarker = newValue }
+    }
+
     var showsWiFiIconForEthernet: Bool {
         get { store.showsWiFiIconForEthernet }
         set { store.showsWiFiIconForEthernet = newValue }

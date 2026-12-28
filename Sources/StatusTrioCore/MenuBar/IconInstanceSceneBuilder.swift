@@ -193,6 +193,9 @@ enum IconInstanceSceneBuilder {
             centerSource: fields.connectionCenterSource,
             centerMetric: fields.centerMetric ?? store.connectionCenterMetric,
             centerCustomIcon: fields.centerCustomIcon ?? store.connectionCenterCustomIcon,
+            centerFallback: fields.connectionCenterFallback ?? store.connectionCenterFallback,
+            centerFallbackMetric: fields.connectionCenterFallbackMetric ?? store.connectionCenterFallbackMetric,
+            hidesDuplicateTopMarker: fields.hidesDuplicateTopMarker ?? store.hidesDuplicateTopMarker,
             prioritizesNetworkErrors: fields.prioritizesNetworkErrors,
             wifiScale: centerScale
         )

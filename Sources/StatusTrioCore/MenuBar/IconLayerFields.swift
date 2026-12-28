@@ -108,6 +108,9 @@ struct IconLayerFields: Codable, Equatable, Sendable {
     var centerMetric: HardwareMonitorMetric?
     /// The glyph the `.customIcon` centre draws; `nil` keeps the main icon's.
     var centerCustomIcon: MenuBarIconSpec?
+    var connectionCenterFallback: ConnectionCenterFallback? = nil
+    var connectionCenterFallbackMetric: HardwareMonitorMetric? = nil
+    var hidesDuplicateTopMarker: Bool? = nil
     var showsWiFiIconForEthernet: Bool
     var showsWiFiIconForHotspot: Bool
     var showsWiFiIconForTemporaryConnection: Bool
@@ -164,6 +167,9 @@ struct IconLayerFields: Codable, Equatable, Sendable {
         connectionCenterSource: .network,
         centerMetric: nil,
         centerCustomIcon: nil,
+        connectionCenterFallback: nil,
+        connectionCenterFallbackMetric: nil,
+        hidesDuplicateTopMarker: nil,
         showsWiFiIconForEthernet: false,
         showsWiFiIconForHotspot: false,
         showsWiFiIconForTemporaryConnection: false,
@@ -234,6 +240,9 @@ extension IconLayerFields {
             connectionCenterSource: store.connectionCenterSource,
             centerMetric: store.connectionCenterMetric,
             centerCustomIcon: store.connectionCenterCustomIcon,
+            connectionCenterFallback: store.connectionCenterFallback,
+            connectionCenterFallbackMetric: store.connectionCenterFallbackMetric,
+            hidesDuplicateTopMarker: store.hidesDuplicateTopMarker,
             showsWiFiIconForEthernet: store.showsWiFiIconForEthernet,
             showsWiFiIconForHotspot: store.showsWiFiIconForHotspot,
             showsWiFiIconForTemporaryConnection: store.showsWiFiIconForTemporaryConnection,

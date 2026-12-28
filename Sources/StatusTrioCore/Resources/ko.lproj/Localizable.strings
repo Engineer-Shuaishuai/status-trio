@@ -94,6 +94,14 @@
 "settings.appIcon.middleIcon.customIcon.empty" = "선택한 아이콘 없음";
 "settings.appIcon.middleIcon.metric" = "지표";
 "settings.appIcon.middleIcon.metric.description" = "가운데에 표시할 값: CPU/GPU 사용률, 메모리, 온도, 팬, 네트워크 속도, 음량, Wi-Fi 신호 또는 배터리 잔량.";
+"settings.appIcon.middleIcon.fallback" = "사용 불가 시 대체 표시";
+"settings.appIcon.middleIcon.fallback.description" = "선택한 가운데 소스를 사용할 수 없을 때(예: Bluetooth 오디오 장치 미연결 또는 배터리 없음) 대신 표시할 내용입니다.";
+"settings.appIcon.middleIcon.fallback.followTopMarker" = "상단 표시에 맞추기";
+"settings.appIcon.middleIcon.fallback.none" = "없음";
+"settings.appIcon.middleIcon.fallback.metric" = "대체 지표";
+"settings.appIcon.middleIcon.fallback.metric.description" = "대체 표시로 하드웨어 지표를 선택했을 때 가운데에 표시할 수치입니다.";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker" = "중복된 상단 표시 자동 숨기기";
+"settings.appIcon.middleIcon.hideDuplicateTopMarker.description" = "가운데 아이콘과 바깥 링의 상단 표시가 같은 내용을 보여줄 때 상단 표시를 자동으로 숨기고 링을 닫습니다.";
 "settings.appIcon.middleIcon.size" = "중앙 아이콘 크기";
 "settings.appIcon.middleIcon.size.description" = "중앙에 표시되는 모든 내용(Wi-Fi, Bluetooth, 입력 소스, 숫자, 사용자 지정 아이콘)에 공통으로 적용되는 크기입니다.";
 "settings.appIcon.middleIcon.networkWarnings" = "네트워크 문제 우선 표시";

@@ -83,20 +83,28 @@ struct AboutSectionView: View {
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     AboutFeatureBullet(
-                        icon: "shippingbox.fill",
+                        icon: "arrow.down.circle.fill",
                         tint: .accentColor,
-                        title: isChinese ? "个人版本与 GitHub 更新检查" : "Personal Versioning & GitHub Updates",
+                        title: isChinese ? "应用内自动更新与 Gitee 加速" : "In-App Auto-Update & Gitee Mirror",
                         detail: isChinese
-                            ? "统一使用个人版本号，「检查更新」直接获取个人仓库最新 Release，并提供安装包下载入口。"
-                            : "Uses the fork's own version numbers and checks the fork's GitHub Releases directly, with a one-click package download."
+                            ? "支持应用内下载、自签名校验与自动替换重启；国内网络优先兜底 Gitee 镜像，改用非阻塞悬浮窗口检查更新。"
+                            : "Downloads, verifies the self-signed bundle, and relaunches in-app, with Gitee mirror fallback and a non-blocking update window."
                     )
                     AboutFeatureBullet(
-                        icon: "info.circle.fill",
+                        icon: "circle.dashed.inset.filled",
                         tint: .teal,
-                        title: isChinese ? "精简关于页与一键重启" : "Cleaner About Page & Quick Restart",
+                        title: isChinese ? "中间图标自定义回退与防重复" : "Middle-Icon Fallback & Deduplication",
                         detail: isChinese
-                            ? "隐藏原作者社交/打赏信息；在弹窗「…」菜单新增「重新启动」，授权后或状态异常时可一键恢复。"
-                            : "Hides upstream social/donation cards and adds Restart to the popover menu for a quick recovery after permission changes."
+                            ? "支持自定义蓝牙/电池中间图标的空闲回退内容，并与顶部标识自动去重，避免重复展示同一指标。"
+                            : "Customize fallback content when the middle Bluetooth/battery indicator is idle, and auto-hide duplicate top markers."
+                    )
+                    AboutFeatureBullet(
+                        icon: "macwindow.on.rectangle",
+                        tint: .indigo,
+                        title: isChinese ? "切换桌面自动收起弹窗" : "Auto-Close Panel on Space Switch",
+                        detail: isChinese
+                            ? "左右滑动切换 macOS 桌面空间时，状态面板会自动关闭，不再跨桌面残留。"
+                            : "Automatically dismisses the status panel when switching macOS Spaces."
                     )
                 }
                 .padding(.horizontal, SettingsMetrics.rowPaddingH)
@@ -184,6 +192,15 @@ struct AboutActionsView: View {
                             .foregroundStyle(.yellow)
                         Text(localization.string(.settingsAboutStarOnGitHub))
                     }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Link(destination: AppMetadata.giteeRepositoryURL) {
+                    Label(
+                        localization.resolvedLanguage.isChinese ? "Gitee 镜像" : "Gitee Mirror",
+                        systemImage: "globe.asia.australia"
+                    )
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
