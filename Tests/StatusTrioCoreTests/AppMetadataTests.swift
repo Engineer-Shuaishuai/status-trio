@@ -69,18 +69,18 @@ final class AppMetadataTests: XCTestCase {
         XCTAssertFalse(AppMetadata.includesPrivilegedHelper(from: [:]))
     }
 
-    func testVersionDisplayStringCombinesVersionAndBuild() {
+    func testVersionDisplayStringShowsOnlyTheMarketingVersion() {
         XCTAssertEqual(
             AppMetadata.versionDisplayString(from: [
                 "CFBundleShortVersionString": "1.3.0",
                 "CFBundleVersion": "11"
             ]),
-            "1.3.0 (11)"
+            "1.3.0"
         )
     }
 
     func testVersionDisplayStringFallsBackWhenKeysAreMissing() {
-        XCTAssertEqual(AppMetadata.versionDisplayString(from: [:]), "1.0.0 (1)")
+        XCTAssertEqual(AppMetadata.versionDisplayString(from: [:]), "1.0.0")
     }
 
     func testVersionShortStringDropsTheBuildNumber() {

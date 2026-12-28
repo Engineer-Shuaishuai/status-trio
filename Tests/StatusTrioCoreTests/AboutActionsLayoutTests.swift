@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class AboutActionsLayoutTests: XCTestCase {
-    func testCheckForUpdatesButtonDoesNotShareARowWithLinks() throws {
+    func testCheckForUpdatesButtonKeepsActionsWithinTheContentWidth() throws {
         let suite = "StatusTrioCoreTests.AboutActions.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removeTestSuite(named: suite) }
@@ -23,10 +23,10 @@ final class AboutActionsLayoutTests: XCTestCase {
             localization: localization
         )
 
-        XCTAssertGreaterThanOrEqual(
+        XCTAssertLessThanOrEqual(
             withUpdateHeight,
-            linksOnlyHeight + 20,
-            "The update button should add its own row below the links"
+            linksOnlyHeight + 32,
+            "The update button joins the wrapping action row instead of a detached empty row"
         )
     }
 

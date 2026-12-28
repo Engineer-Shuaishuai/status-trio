@@ -64,6 +64,11 @@ enum AppMetadata {
 
     static let repositoryDisplayName = "github.com/lingyired/status-trio"
     static let repositoryURL = URL(string: "https://github.com/lingyired/status-trio")!
+    static let forkRepositorySlug = "Engineer-Shuaishuai/status-trio"
+    static let forkRepositoryDisplayName = "github.com/Engineer-Shuaishuai/status-trio"
+    static let forkRepositoryURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio")!
+    static let forkReleasesURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases")!
+    static let syncedUpstreamVersion = "v1.13.2"
     static let projectHomepageURL = URL(string: "https://statustrio.lingai.net/")!
     static let authorName = "lingyired"
     static let authorURL = URL(string: "https://github.com/lingyired")!
@@ -128,9 +133,7 @@ enum AppMetadata {
     }
 
     static func versionDisplayString(from infoDictionary: [String: Any]) -> String {
-        let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "1.0.0"
-        let build = infoDictionary["CFBundleVersion"] as? String ?? "1"
-        return "\(version) (\(build))"
+        versionShortString(from: infoDictionary)
     }
 
     /// Just the marketing version, without the build number. The Settings

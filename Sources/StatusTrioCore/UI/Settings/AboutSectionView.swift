@@ -53,7 +53,7 @@ struct AboutSectionView: View {
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
 
-                            Text(localization.string(.settingsAboutCopyright))
+                            Text(forkAttributionText)
                                 .font(.system(size: 11))
                                 .foregroundStyle(.tertiary)
                                 .padding(.top, 2)
@@ -65,6 +65,7 @@ struct AboutSectionView: View {
 
                     AboutActionsView(
                         canCheckForUpdates: updaterManager.canCheckForUpdates,
+                        supportsGiteeUpdates: updaterManager.supportsGiteeUpdates,
                         onCheckForUpdates: { updaterManager.checkForUpdates(preference: .githubFirst) },
                         onCheckViaGitee: { updaterManager.checkForUpdates(preference: .giteeFirst) }
                     )
@@ -73,30 +74,80 @@ struct AboutSectionView: View {
                 .padding(.vertical, 14)
             }
 
-            SettingsGroup(localization.string(.settingsAboutSocialTitle)) {
-                AboutSocialLinksView()
-                    .padding(.horizontal, SettingsMetrics.rowPaddingH)
-                    .padding(.vertical, 12)
-            }
-
-            if localization.resolvedLanguage.isChinese {
-                SettingsGroup(localization.string(.settingsAboutDonateTitle)) {
-                    AboutDonateView()
-                        .padding(.horizontal, SettingsMetrics.rowPaddingH)
-                        .padding(.vertical, 12)
+            SettingsGroup(
+                isChinese ? "版本说明" : "What’s New",
+                titleHint: "v\(AppMetadata.versionShortString)",
+                footnote: isChinese
+                    ? "已同步上游 \(AppMetadata.syncedUpstreamVersion)，后续会随原作者新版本持续更新。"
+                    : "Synced with upstream \(AppMetadata.syncedUpstreamVersion); future upstream releases will be merged here."
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    AboutFeatureBullet(
+                        icon: "shippingbox.fill",
+                        tint: .accentColor,
+                        title: isChinese ? "个人版本与 GitHub 更新检查" : "Personal Versioning & GitHub Updates",
+                        detail: isChinese
+                            ? "统一使用个人版本号，「检查更新」直接获取个人仓库最新 Release，并提供安装包下载入口。"
+                            : "Uses the fork's own version numbers and checks the fork's GitHub Releases directly, with a one-click package download."
+                    )
+                    AboutFeatureBullet(
+                        icon: "info.circle.fill",
+                        tint: .teal,
+                        title: isChinese ? "精简关于页与一键重启" : "Cleaner About Page & Quick Restart",
+                        detail: isChinese
+                            ? "隐藏原作者社交/打赏信息；在弹窗「…」菜单新增「重新启动」，授权后或状态异常时可一键恢复。"
+                            : "Hides upstream social/donation cards and adds Restart to the popover menu for a quick recovery after permission changes."
+                    )
                 }
+                .padding(.horizontal, SettingsMetrics.rowPaddingH)
+                .padding(.vertical, 14)
             }
 
-            if localization.resolvedLanguage.isChinese {
-                SettingsGroup(localization.string(.settingsAboutCommunityTitle)) {
-                    AboutCommunityView()
+            SettingsGroup(isChinese ? "核心功能" : "Feature Highlights") {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                    spacing: 12
+                ) {
+                    AboutHighlightTile(
+                        icon: "drop.fill",
+                        tint: .blue,
+                        title: isChinese ? "液态玻璃" : "Liquid Glass",
+                        detail: isChinese ? "通透度/材质预设与随系统同步" : "Translucency presets & system sync"
+                    )
+                    AboutHighlightTile(
+                        icon: "checkmark.shield.fill",
+                        tint: .green,
+                        title: isChinese ? "权限总览" : "Permissions Hub",
+                        detail: isChinese ? "集中展示与顺序引导授权" : "Central status & guided setup"
+                    )
+                    AboutHighlightTile(
+                        icon: "bold",
+                        tint: .orange,
+                        title: isChinese ? "字体增强" : "Typography",
+                        detail: isChinese ? "整体加粗与自定义字重" : "Global bold & custom font weights"
+                    )
+                    AboutHighlightTile(
+                        icon: "scroll",
+                        tint: .purple,
+                        title: isChinese ? "防误触调节" : "Scroll Control",
+                        detail: isChinese ? "三种滚轮触发模式" : "Three scroll-wheel trigger modes"
+                    )
                 }
-            }
-
-            SettingsGroup(localization.string(.settingsAboutMoreAppsTitle)) {
-                AboutMoreAppsView()
+                .padding(.horizontal, SettingsMetrics.rowPaddingH)
+                .padding(.vertical, 14)
             }
         }
+    }
+
+    private var isChinese: Bool {
+        localization.resolvedLanguage.isChinese
+    }
+
+    private var forkAttributionText: String {
+        if localization.resolvedLanguage.isChinese {
+            return "基于原作者 lingyired/status-trio（\(AppMetadata.syncedUpstreamVersion)）二次开发"
+        }
+        return "Fork based on lingyired/status-trio (\(AppMetadata.syncedUpstreamVersion))"
     }
 }
 
@@ -104,13 +155,30 @@ struct AboutActionsView: View {
     @EnvironmentObject private var localization: Localization
 
     let canCheckForUpdates: Bool
+    var supportsGiteeUpdates: Bool = false
     let onCheckForUpdates: () -> Void
     var onCheckViaGitee: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             WrappingHStack(spacing: 8, rowSpacing: 8) {
-                Link(destination: AppMetadata.repositoryURL) {
+                if canCheckForUpdates {
+                    Button(localization.string(.settingsUpdatesCheck)) {
+                        onCheckForUpdates()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+
+                    if supportsGiteeUpdates {
+                        Button(localization.string(.settingsUpdatesCheckViaGitee)) {
+                            onCheckViaGitee()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+
+                Link(destination: AppMetadata.forkRepositoryURL) {
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
                             .foregroundStyle(.yellow)
@@ -120,43 +188,77 @@ struct AboutActionsView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
-                Link(destination: AppMetadata.projectHomepageURL) {
-                    Label(localization.string(.settingsAboutProject), systemImage: "globe")
+                Link(destination: AppMetadata.forkReleasesURL) {
+                    Label("Releases", systemImage: "shippingbox")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
                 Link(destination: AppMetadata.repositoryURL) {
-                    Label(localization.string(.settingsAboutRepository), systemImage: "link")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Link(destination: AppMetadata.authorURL) {
-                    Label(AppMetadata.authorName, systemImage: "person.crop.circle")
+                    Label(
+                        localization.resolvedLanguage.isChinese ? "原项目" : "Upstream",
+                        systemImage: "arrow.triangle.branch"
+                    )
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            if canCheckForUpdates {
-                HStack(spacing: 8) {
-                    Button(localization.string(.settingsUpdatesCheck)) {
-                        onCheckForUpdates()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-
-                    Button(localization.string(.settingsUpdatesCheckViaGitee)) {
-                        onCheckViaGitee()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-                .frame(height: 22)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct AboutFeatureBullet: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct AboutHighlightTile: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            SettingsIcon(symbol: icon, tint: tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(detail)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.035))
+        )
     }
 }

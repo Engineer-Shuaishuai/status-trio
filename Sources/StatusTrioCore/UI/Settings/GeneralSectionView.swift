@@ -59,7 +59,7 @@ struct GeneralSectionView: View {
                 localization: localization
             )
             analyticsGroup
-            if updaterManager.canCheckForUpdates {
+            if updaterManager.supportsAutomaticUpdates && updaterManager.canCheckForUpdates {
                 updatesGroup
             }
         }

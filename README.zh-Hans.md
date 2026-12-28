@@ -1,3 +1,18 @@
+> **二次开发说明（Fork）**
+>
+> 本仓库（`Engineer-Shuaishuai/status-trio`）基于原作者 **[lingyired/status-trio](https://github.com/lingyired/status-trio)** 进行二次开发，保留原项目核心功能并持续跟进上游更新，额外增强了液态玻璃自定义与随系统透明度同步、权限总览与引导授权、面板全局字体加粗与字重自定义、防误触滚轮调节、切换桌面状态栏防闪烁修复以及本地自签名特权辅助程序。
+>
+> - **本分支版本下载**：[GitHub Releases](https://github.com/Engineer-Shuaishuai/status-trio/releases)
+> - **原作者项目**：[lingyired/status-trio](https://github.com/lingyired/status-trio)
+>
+> **上游版本同步记录**
+>
+> | 个人版本 | 已同步原作者版本 | 上游提交 | 说明 |
+> | --- | --- | --- | --- |
+> | `1.0.2` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 应用内版本号与「检查更新」切换至个人仓库，精简关于页展示 |
+> | `1.0.1` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 修复左右滑动切换桌面时状态栏图标闪烁黑字 |
+> | `1.0.0` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 首次拉取并合并上游 `v1.13.2` 全部代码及液态玻璃等增强功能 |
+
 <p align="center">
   <img src="screenshots/status-trio-dock-state-strip-symmetric-two-row.png" width="1000" alt="Status Trio 十六种程序坞图标状态，深色与浅色背景对称排列，包含 Wi-Fi、蓝牙音频、电池、圆点和圆弧状态">
 </p>

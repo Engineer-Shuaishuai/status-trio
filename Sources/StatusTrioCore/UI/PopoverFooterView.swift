@@ -84,11 +84,13 @@ struct PopoverFooterView: View {
                 // wants; while idle it enables itself again.
                 .disabled(!updaterManager.canCheckForUpdates)
 
-                Button(localization.string(.menuCheckViaGitee)) {
-                    dismissPanel()
-                    updaterManager.checkForUpdates(preference: .giteeFirst)
+                if updaterManager.supportsGiteeUpdates {
+                    Button(localization.string(.menuCheckViaGitee)) {
+                        dismissPanel()
+                        updaterManager.checkForUpdates(preference: .giteeFirst)
+                    }
+                    .disabled(!updaterManager.canCheckForUpdates)
                 }
-                .disabled(!updaterManager.canCheckForUpdates)
 
                 Button(localization.format(.menuAbout, AppMetadata.name)) {
                     dismissPanel()
@@ -101,6 +103,15 @@ struct PopoverFooterView: View {
                 }
 
                 Divider()
+
+                Button(
+                    localization.resolvedLanguage.isChinese
+                        ? "重新启动 \(AppMetadata.name)"
+                        : "Restart \(AppMetadata.name)"
+                ) {
+                    dismissPanel()
+                    AppRelauncher.restart()
+                }
 
                 Button(localization.string(.menuQuit), action: quit)
                     .keyboardShortcut("q", modifiers: .command)
