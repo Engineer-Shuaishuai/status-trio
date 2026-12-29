@@ -84,4 +84,58 @@ struct PanelFocusDismissPolicyTests {
             #expect(policy.shouldDismiss(for: transition) == false)
         }
     }
+
+    // MARK: - Key-resign dismissal (Space swipe / app focus loss)
+
+    @Test func dismissesImmediatelyWhenNoAppWindowOwnsKeyFocus() {
+        let context = PanelFocusDismissPolicy.ResignKeyContext(
+            currentKeyWindow: nil,
+            keepsPanelOpenWhenOpeningSettings: true
+        )
+        #expect(policy.shouldDismissOnKeyResign(for: context))
+    }
+
+    @Test func keepsPanelWhenKeyMovesToAttachedDetailPanel() {
+        let context = PanelFocusDismissPolicy.ResignKeyContext(
+            currentKeyWindow: candidate(isPanel: true)
+        )
+        #expect(policy.shouldDismissOnKeyResign(for: context) == false)
+    }
+
+    @Test func keepsPanelWhenKeyMovesToSettingsAndKeepOpenPreferenceIsEnabled() {
+        let context = PanelFocusDismissPolicy.ResignKeyContext(
+            currentKeyWindow: candidate(),
+            keepsPanelOpenWhenOpeningSettings: true
+        )
+        #expect(policy.shouldDismissOnKeyResign(for: context) == false)
+    }
+
+    @Test func dismissesWhenKeyMovesToSettingsAndKeepOpenPreferenceIsDisabled() {
+        let context = PanelFocusDismissPolicy.ResignKeyContext(
+            currentKeyWindow: candidate(),
+            keepsPanelOpenWhenOpeningSettings: false
+        )
+        #expect(policy.shouldDismissOnKeyResign(for: context))
+    }
+
+    @Test func keepsPanelDuringMenusPopoversSettingsHandoffAndStatusItemTogglePress() {
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: nil, hasVisibleAttachedPanelWindow: true)
+        ) == false)
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: nil, isMenuOrEventTracking: true)
+        ) == false)
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: nil, isOpeningSettingsHandoff: true)
+        ) == false)
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: nil, shouldDeferDismissalOnFocusLoss: true)
+        ) == false)
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: candidate(hasParent: true))
+        ) == false)
+        #expect(policy.shouldDismissOnKeyResign(
+            for: .init(currentKeyWindow: candidate(level: .floating))
+        ) == false)
+    }
 }

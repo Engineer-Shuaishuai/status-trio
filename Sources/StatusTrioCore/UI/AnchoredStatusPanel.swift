@@ -178,6 +178,7 @@ final class AnchoredStatusPanel: NSPanel {
     /// AppKit 60 Hz animator, so page switches track the same clock as the
     /// 120 Hz disclosure lists.
     private let detailResizeCoordinator = StatusPanelResizeCoordinator()
+    private let spaceTransitionMonitor: any SpaceTransitionMonitoring
     private var detailResizeCancellable: AnyCancellable?
     private lazy var layoutCoordinator = StatusPanelLayoutCoordinator(
         scheduler: layoutUpdateScheduler,
@@ -200,11 +201,15 @@ final class AnchoredStatusPanel: NSPanel {
         contentHost === host
     }
 
-    init(layoutUpdateScheduler: StatusPanelLayoutUpdateScheduler? = nil) {
+    init(
+        layoutUpdateScheduler: StatusPanelLayoutUpdateScheduler? = nil,
+        spaceTransitionMonitor: (any SpaceTransitionMonitoring)? = nil
+    ) {
         self.layoutUpdateScheduler = layoutUpdateScheduler
             ?? StatusPanelLayoutUpdateScheduler { operation in
                 Task { @MainActor in operation() }
             }
+        self.spaceTransitionMonitor = spaceTransitionMonitor ?? SpaceTransitionMonitor()
         super.init(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -849,6 +854,7 @@ final class AnchoredStatusPanel: NSPanel {
 
     private func handlePlacementEnvironmentChange() {
         guard isVisible else { return }
+        spaceTransitionMonitor.refreshDisplays()
         lockedResizeAnchor = nil
         lockedResizeFrame = nil
         lockedResizeEdge = nil
@@ -997,6 +1003,11 @@ final class AnchoredStatusPanel: NSPanel {
                 self?.handleOcclusionStateDidChange()
             }
             .store(in: &showCancellables)
+        if !disablesDismissOnSpaceChangeForTesting && detailPlacement == nil {
+            spaceTransitionMonitor.start { [weak self] in
+                self?.handleSpaceTransitionDidBegin()
+            }
+        }
         // The window's content view controller drives the window's height from
         // the hosting view's preferred size. When that size grows after
         // presentation AppKit resizes the window while keeping the top-left
@@ -1045,6 +1056,7 @@ final class AnchoredStatusPanel: NSPanel {
     /// toggle will handle (issue #224 follow-up).
     private func dismissForFocusLossIfNeeded() {
         guard isShown else { return }
+        if detailPlacement != nil { return }
         if shouldDeferDismissalOnFocusLoss?() == true { return }
         performClose(nil)
     }
@@ -1059,6 +1071,11 @@ final class AnchoredStatusPanel: NSPanel {
         performClose(nil)
     }
 
+    private func handleSpaceTransitionDidBegin() {
+        guard isShown, !disablesDismissOnSpaceChangeForTesting, detailPlacement == nil else { return }
+        performClose(nil)
+    }
+
     private func handleOcclusionStateDidChange() {
         guard isShown, !pendingReveal else { return }
         guard !disablesDismissOnSpaceChangeForTesting, detailPlacement == nil else { return }
@@ -1068,6 +1085,7 @@ final class AnchoredStatusPanel: NSPanel {
 
     private func removeShowObservers() {
         showCancellables.removeAll()
+        spaceTransitionMonitor.stop()
     }
 }
 

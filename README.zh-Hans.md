@@ -10,6 +10,7 @@
 >
 > | 个人版本 | 已同步原作者版本 | 上游提交 | 说明 |
 > | --- | --- | --- | --- |
+> | `1.0.6` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 通过 Dock 过渡窗口检测在触控板滑动开始即收起状态面板，保留桌面与失焦兜底，监测仅在面板展开时运行 |
 > | `1.0.5` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 修复切换桌面后切回原桌面仍残留面板、关于页检查更新按钮检查期间不再消失跳动、优化底栏菜单顺序与文案 |
 > | `1.0.4` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 优化切换桌面状态面板即时退场、修复更新说明卡片高度与排版、精简 Gitee 单独更新入口、「自动检查更新」置顶 |
 > | `1.0.3` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 支持应用内自动更新与 Gitee 镜像加速、非阻塞更新窗、中间图标自定义回退与去重、切换桌面自动收起面板 |

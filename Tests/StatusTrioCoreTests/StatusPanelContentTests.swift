@@ -233,6 +233,32 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertTrue(panel.isShown)
     }
 
+    func testAttachedDetailPanelDoesNotCloseIndependentlyOnApplicationResignActive() {
+        let panel = AnchoredStatusPanel()
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        let placement = StatusPanelDetailPlacement.Placement(
+            side: .left,
+            frame: NSRect(x: 120, y: 400, width: 320, height: 240),
+            limitsToSummaryHeight: false
+        )
+        panel.showAsDetail(in: placement, revealingWithSummary: false)
+        defer { panel.hideDetail() }
+
+        XCTAssertTrue(panel.isShown)
+
+        NotificationCenter.default.post(
+            name: NSApplication.didResignActiveNotification,
+            object: NSApp
+        )
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(panel.isShown)
+    }
+
     func testAttachedDetailPanelDoesNotCloseIndependentlyOnActiveSpaceDidChange() {
         let panel = AnchoredStatusPanel()
         panel.avoidsOrderFrontRegardlessForTesting = true

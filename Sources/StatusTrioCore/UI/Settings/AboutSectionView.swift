@@ -84,28 +84,28 @@ struct AboutSectionView: View {
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     AboutFeatureBullet(
-                        icon: "macwindow.on.rectangle",
+                        icon: "hand.draw.fill",
                         tint: .accentColor,
-                        title: isChinese ? "修复切换桌面后返回仍残留面板" : "Fix Panel Lingering on Original Space",
+                        title: isChinese ? "滑动开始即收起状态面板" : "Dismiss Panel as Space Swipe Begins",
                         detail: isChinese
-                            ? "改为使用显式展示状态追踪面板开关，离开原桌面时即使系统报告不可见也会彻底关闭回收，切回不再残留。"
-                            : "Tracks panel presentation explicitly so switching Spaces fully closes the panel instead of leaving it on the original Space."
+                            ? "检测 Dock 在桌面过渡开始时创建的窗口，不再等待系统动画结束通知，避免面板跟随桌面横向移动。"
+                            : "Detects Dock transition windows at the start of a Space swipe instead of waiting for the system animation to finish."
                     )
                     AboutFeatureBullet(
-                        icon: "arrow.clockwise.circle.fill",
+                        icon: "macwindow.on.rectangle",
                         tint: .teal,
-                        title: isChinese ? "关于页检查更新按钮常驻不跳动" : "Stable Check-for-Updates Button",
+                        title: isChinese ? "保留桌面与失焦双重兜底" : "Keep Space and Focus Fallbacks",
                         detail: isChinese
-                            ? "点击「检查更新…」期间仅置灰禁用不再移出布局，避免操作栏按钮左右跳动。"
-                            : "Keeps the Check for Updates button disabled in place while checking instead of removing it from the row."
+                            ? "同时保留 Space、显示动画和窗口失焦检测；设置交接、菜单及详情弹窗不会被误关闭。"
+                            : "Retains Space, display-animation, and focus-loss detection while protecting Settings handoffs, menus, and detail popovers."
                     )
                     AboutFeatureBullet(
-                        icon: "ellipsis.circle.fill",
+                        icon: "stop.circle.fill",
                         tint: .indigo,
-                        title: isChinese ? "优化底栏「…」菜单排序与文案" : "Refined Popover Menu Order & Naming",
+                        title: isChinese ? "按需监测，关闭面板即停止" : "On-Demand Monitoring",
                         detail: isChinese
-                            ? "按 macOS 规范分组排序（关于/检查更新 → 打开系统菜单栏 → 重启/退出），统一名称为 StatusTrio。"
-                            : "Grouped the popover menu by macOS conventions (About/Updates → Menu Bar Settings → Restart/Quit) with consistent naming."
+                            ? "轻量检测仅在主状态面板展开时运行，关闭面板后立即停止，不增加闲置后台轮询。"
+                            : "Lightweight detection runs only while the main status panel is open and stops immediately when it closes."
                     )
                 }
                 .padding(.horizontal, SettingsMetrics.rowPaddingH)

@@ -30,6 +30,23 @@ struct PanelFocusDismissPolicy: Equatable {
         var hasParent: Bool
     }
 
+    /// Snapshot of app and window focus state evaluated after a window resigns
+    /// key status (`NSWindow.didResignKeyNotification`).
+    struct ResignKeyContext: Equatable {
+        /// The window that currently owns key focus in this app, if any.
+        var currentKeyWindow: FocusedWindow?
+        /// True while the panel owns a visible attached sheet or child popover.
+        var hasVisibleAttachedPanelWindow: Bool = false
+        /// True while an `NSMenu` or modal event-tracking loop is active.
+        var isMenuOrEventTracking: Bool = false
+        /// True when the user enabled "keep panel open when opening Settings".
+        var keepsPanelOpenWhenOpeningSettings: Bool = false
+        /// True while a handoff to Settings is in flight.
+        var isOpeningSettingsHandoff: Bool = false
+        /// True when the status item itself is currently being pressed (`#224`).
+        var shouldDeferDismissalOnFocusLoss: Bool = false
+    }
+
     /// A window transition must only dismiss when it brings a real, normal,
     /// top-level window to the front. Never dismiss on:
     ///
@@ -49,5 +66,34 @@ struct PanelFocusDismissPolicy: Equatable {
             return false
         }
         return true
+    }
+
+    /// Decides whether losing key focus should dismiss the status panel immediately.
+    ///
+    /// Switching to another app or losing key focus to another window revokes key
+    /// status (`currentKeyWindow == nil` or another top-level window). Dismissing
+    /// here keeps internal popovers, menus, side details, and optional Settings
+    /// side-by-side comparison intact while complementing `SpaceTransitionMonitor`
+    /// for immediate Space-swipe dismissal.
+    func shouldDismissOnKeyResign(for context: ResignKeyContext) -> Bool {
+        if context.shouldDeferDismissalOnFocusLoss
+            || context.isMenuOrEventTracking
+            || context.hasVisibleAttachedPanelWindow
+            || context.isOpeningSettingsHandoff {
+            return false
+        }
+        guard let currentKeyWindow = context.currentKeyWindow else {
+            return true
+        }
+        if currentKeyWindow.isPanel
+            || currentKeyWindow.hasSheetParent
+            || currentKeyWindow.hasParent
+            || currentKeyWindow.level != .normal {
+            return false
+        }
+        if context.keepsPanelOpenWhenOpeningSettings && currentKeyWindow.isVisible {
+            return false
+        }
+        return shouldDismiss(for: currentKeyWindow)
     }
 }

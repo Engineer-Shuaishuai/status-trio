@@ -413,6 +413,8 @@ final class StatusBarController: NSObject {
     /// Observes other app windows coming to the front so the panel closes when
     /// the user clicks a real window such as Settings (issue #267).
     private var appWindowFrontmostCancellables: Set<AnyCancellable> = []
+    private var activeMenuTrackingDepth = 0
+    private var settingsHandoffSuppressionDeadline: Date?
     private let inputSourceController: InputSourceController
     /// How a presentation resolves the appearance it rasterizes in.
     ///
@@ -2296,7 +2298,8 @@ final class StatusBarController: NSObject {
         // observers before the window is ordered in.
         let isBackgroundStatusPanel =
             backgroundUITesting.isEnabled && backgroundUITesting.opensStatusPanel
-        popover.disablesDismissOnResignForTesting = isBackgroundStatusPanel || settings.keepsPanelOpenWhenOpeningSettings
+        settingsHandoffSuppressionDeadline = nil
+        popover.disablesDismissOnResignForTesting = isBackgroundStatusPanel
         popover.disablesDismissOnSpaceChangeForTesting = isBackgroundStatusPanel
         popover.disablesKeyWindowForTesting = isBackgroundStatusPanel
         popover.avoidsOrderFrontRegardlessForTesting = isBackgroundStatusPanel
@@ -2424,6 +2427,35 @@ final class StatusBarController: NSObject {
         center.publisher(for: NSWindow.didBecomeMainNotification)
             .sink(receiveValue: handle)
             .store(in: &appWindowFrontmostCancellables)
+        center.publisher(for: NSMenu.didBeginTrackingNotification)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.activeMenuTrackingDepth += 1
+                }
+            }
+            .store(in: &appWindowFrontmostCancellables)
+        center.publisher(for: NSMenu.didEndTrackingNotification)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.activeMenuTrackingDepth = max(0, self.activeMenuTrackingDepth - 1)
+                }
+            }
+            .store(in: &appWindowFrontmostCancellables)
+        center.publisher(for: NSWindow.didResignKeyNotification)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self,
+                          self.popover.isShown,
+                          !self.isPopoverClosing,
+                          !self.popover.disablesDismissOnResignForTesting,
+                          !self.isMenuOrEventTrackingActive else { return }
+                    DispatchQueue.main.async { [weak self] in
+                        self?.dismissPanelAfterKeyResignIfNeeded(policy: policy)
+                    }
+                }
+            }
+            .store(in: &appWindowFrontmostCancellables)
     }
 
     /// Closes the panel when a real, independent window (Settings) is brought to
@@ -2438,16 +2470,68 @@ final class StatusBarController: NSObject {
               // up while the user works; it must not be closed by a focus change.
               !popover.disablesDismissOnResignForTesting,
               let candidateWindow = notification.object as? NSWindow else { return }
-        let panelWindow = popover.contentViewController?.view.window
-        let candidate = PanelFocusDismissPolicy.FocusedWindow(
-            isPanel: candidateWindow === panelWindow || candidateWindow === detailPanel,
-            isVisible: candidateWindow.isVisible,
-            level: candidateWindow.level,
-            hasSheetParent: candidateWindow.sheetParent != nil,
-            hasParent: candidateWindow.parent != nil
-        )
+        let candidate = focusedWindowDescriptor(for: candidateWindow)
+        if !candidate.isPanel, candidate.isVisible, candidate.level == .normal {
+            settingsHandoffSuppressionDeadline = nil
+        }
+        guard !settings.keepsPanelOpenWhenOpeningSettings else { return }
         guard policy.shouldDismiss(for: candidate) else { return }
         popover.performClose(nil)
+    }
+
+    private var isMenuOrEventTrackingActive: Bool {
+        activeMenuTrackingDepth > 0 || RunLoop.current.currentMode == .eventTracking
+    }
+
+    private func focusedWindowDescriptor(
+        for window: NSWindow
+    ) -> PanelFocusDismissPolicy.FocusedWindow {
+        let panelWindow = popover.contentViewController?.view.window
+        let detailWindow = detailPanel.contentViewController?.view.window
+        return PanelFocusDismissPolicy.FocusedWindow(
+            isPanel: window === popover
+                || window === panelWindow
+                || window === detailPanel
+                || window === detailWindow,
+            isVisible: window.isVisible,
+            level: window.level,
+            hasSheetParent: window.sheetParent != nil,
+            hasParent: window.parent != nil
+        )
+    }
+
+    private func hasVisibleAttachedPanelWindow() -> Bool {
+        let panels = [
+            popover.contentViewController?.view.window,
+            detailPanel.contentViewController?.view.window
+        ].compactMap { $0 }
+        return panels.contains { panel in
+            if panel.attachedSheet?.isVisible == true {
+                return true
+            }
+            if let children = panel.childWindows,
+               children.contains(where: { $0.isVisible && $0 !== popover && $0 !== detailPanel }) {
+                return true
+            }
+            return false
+        }
+    }
+
+    private func dismissPanelAfterKeyResignIfNeeded(policy: PanelFocusDismissPolicy) {
+        guard popover.isShown,
+              !isPopoverClosing,
+              !popover.disablesDismissOnResignForTesting else { return }
+        let isOpeningSettingsHandoff = settingsHandoffSuppressionDeadline.map { Date() < $0 } ?? false
+        let context = PanelFocusDismissPolicy.ResignKeyContext(
+            currentKeyWindow: NSApp.keyWindow.map { focusedWindowDescriptor(for: $0) },
+            hasVisibleAttachedPanelWindow: hasVisibleAttachedPanelWindow(),
+            isMenuOrEventTracking: isMenuOrEventTrackingActive,
+            keepsPanelOpenWhenOpeningSettings: settings.keepsPanelOpenWhenOpeningSettings,
+            isOpeningSettingsHandoff: isOpeningSettingsHandoff,
+            shouldDeferDismissalOnFocusLoss: popover.shouldDeferDismissalOnFocusLoss?() ?? false
+        )
+        guard policy.shouldDismissOnKeyResign(for: context) else { return }
+        closePopover()
     }
 
     private func installPopoverWindowFocusObservers(_ window: NSWindow?) {
@@ -2968,6 +3052,7 @@ final class StatusBarController: NSObject {
             """
         )
         popoverWindowFocusCancellables.removeAll()
+        settingsHandoffSuppressionDeadline = nil
         isPopoverClosing = false
         popoverPresentedByHover = false
         cancelHoverTransition()
@@ -3481,8 +3566,9 @@ final class StatusBarController: NSObject {
 
     @objc private func handleOpenSettings() {
         if settings.keepsPanelOpenWhenOpeningSettings {
-            // Keep the panel alive across the key/main handoff to Settings.
-            popover.disablesDismissOnResignForTesting = true
+            // Keep the panel alive across the key/main handoff to Settings while
+            // still allowing Space switches and app switches to dismiss it.
+            settingsHandoffSuppressionDeadline = Date().addingTimeInterval(0.35)
         } else {
             popover.performClose(nil)
         }
