@@ -20,6 +20,7 @@ final class MenuBarInstancesSceneCache {
 
     private struct Entry {
         var scene: IconSceneState
+        var menuBarTooltip: MenuBarIconTooltipDescriptor
         var inputsVersion: Int
         var fields: IconLayerFields
         var liveInputs: IconInstanceLiveInputs
@@ -65,6 +66,10 @@ final class MenuBarInstancesSceneCache {
         cache[id]?.scene
     }
 
+    func cachedTooltip(for id: UUID) -> MenuBarIconTooltipDescriptor? {
+        cache[id]?.menuBarTooltip
+    }
+
     /// Resolves every enabled, hosted ring instance once for this data frame.
     ///
     /// Returns the instances whose scene carries the charging effect; the caller
@@ -82,11 +87,11 @@ final class MenuBarInstancesSceneCache {
         where instance.isEnabled && instance.hasVisibleContent {
             guard case .ring(let fields) = instance.content,
                   enabledIDs.contains(instance.id) else { continue }
-            let scene = refreshScene(
+            let resolved = refreshScene(
                 for: instance, fields: fields, liveInputs: liveInputs,
                 environment: environment, now: now
             )
-            if scene.outerRing?.effect != nil {
+            if resolved.scene.outerRing?.effect != nil {
                 charging.insert(instance.id)
             }
         }
@@ -111,7 +116,7 @@ final class MenuBarInstancesSceneCache {
         return refreshScene(
             for: instance, fields: fields, liveInputs: liveInputs,
             environment: environment, now: now
-        )
+        ).scene
     }
 
     private func refreshScene(
@@ -120,7 +125,7 @@ final class MenuBarInstancesSceneCache {
         liveInputs: IconInstanceLiveInputs,
         environment: IconInstanceSceneEnvironment,
         now: Date
-    ) -> IconSceneState {
+    ) -> IconInstanceResolvedScene {
         let plan = plan(for: instance.id, fields: fields, environment: environment)
         var projected = liveInputs
         if let ids = plan.metricIDs {
@@ -132,7 +137,10 @@ final class MenuBarInstancesSceneCache {
            cached.inputsVersion == settingsVersion,
            cached.fields == fields,
            cached.liveInputs == projected {
-            return cached.scene
+            return IconInstanceResolvedScene(
+                scene: cached.scene,
+                menuBarTooltip: cached.menuBarTooltip
+            )
         }
         return build(
             id: instance.id,
@@ -214,13 +222,13 @@ final class MenuBarInstancesSceneCache {
         liveInputs: IconInstanceLiveInputs,
         environment: IconInstanceSceneEnvironment,
         now: Date
-    ) -> IconSceneState {
+    ) -> IconInstanceResolvedScene {
         let tracker = trackers[id] ?? {
             let tracker = HardwareRingStatusTracker()
             trackers[id] = tracker
             return tracker
         }()
-        let scene = IconInstanceSceneBuilder.scene(
+        let resolved = IconInstanceSceneBuilder.resolved(
             fields: fields,
             store: settings,
             now: now,
@@ -228,9 +236,13 @@ final class MenuBarInstancesSceneCache {
             tracker: tracker
         )
         cache[id] = Entry(
-            scene: scene, inputsVersion: settingsVersion, fields: fields, liveInputs: liveInputs
+            scene: resolved.scene,
+            menuBarTooltip: resolved.menuBarTooltip,
+            inputsVersion: settingsVersion,
+            fields: fields,
+            liveInputs: liveInputs
         )
         sceneBuilds += 1
-        return scene
+        return resolved
     }
 }

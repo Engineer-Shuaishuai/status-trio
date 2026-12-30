@@ -52,11 +52,11 @@ This document is the authoritative inventory of every persisted / user-visible s
 
 | Item | Phase 0 baseline | Target |
 |---|---|---|
-| User-visible settings with a semantic descriptor | 125 / 125 public (2 internalState 已归类排除) | 125 / 125 |
-| Persisted properties with an explicit class | 153 / 153 (this doc) | 153 / 153 |
+| User-visible settings with a semantic descriptor | 126 / 126 public (2 internalState 已归类排除) | 126 / 126 |
+| Persisted properties with an explicit class | 154 / 154 (this doc) | 154 / 154 |
 | Exclusions documented with reason | 100% listed below | 100% |
 
-> `SettingsSemanticCatalog` describes 185 preferences = all public user-visible settings (the residual 2 are `internalState` and excluded; `menuBarRightClickAction` is covered by `general.menuBarRightClickAction`) (see `.agents/skills/status-trio-settings/references/settings-schema.json`). The remaining user-visible settings are the coverage backlog tracked by this inventory. See `docs/settings/settings-semantic-infrastructure.md` for the phase report.
+> `SettingsSemanticCatalog` describes 186 preferences = all public user-visible settings (the residual 2 are `internalState` and excluded; `menuBarRightClickAction` is covered by `general.menuBarRightClickAction`) (see `.agents/skills/status-trio-settings/references/settings-schema.json`). The remaining user-visible settings are the coverage backlog tracked by this inventory. See `docs/settings/settings-semantic-infrastructure.md` for the phase report.
 
 ## General / 通用
 
@@ -83,6 +83,7 @@ This document is the authoritative inventory of every persisted / user-visible s
 | `returnsToSummaryOnOpen` | `Bool` | `init` | `returnsToSummaryOnOpen` | SettingsStore.swift:1975 | `publicPreference` | — |
 | `showsPanelDetailsAlongside` | `Bool` | `init` | `showsPanelDetailsAlongside` | SettingsStore.swift:1992 | `publicPreference` | ✅ |
 | `showsPanelOnHover` | `Bool` | `init` | `showsPanelOnHover` | SettingsStore.swift:2002 | `publicPreference` | ✅ |
+| `showsMenuBarIconTooltip` | `Bool` | `true` | `showsMenuBarIconTooltip` | SettingsStore.swift:3451 | `publicPreference`（仅菜单栏悬停说明，不改变 Dock 图标或共享场景） | ✅ |
 | `statusPanelBoldTextEnabled` | `Bool` | `init` | `statusPanelBoldTextEnabled.v2` | SettingsStore.swift:2011 | `publicPreference` | ✅ |
 | `statusPanelMediumTextEnabled` | `Bool` | `init` | `statusPanelMediumTextEnabled.v2` | SettingsStore.swift:2020 | `publicPreference` | ✅ |
 | `statusPanelShortcut` | `StatusPanelShortcut?` | `init` | `statusPanelShortcut.v1` | SettingsStore.swift:408 | `restricted` | ✅ |
@@ -144,7 +145,7 @@ This document is the authoritative inventory of every persisted / user-visible s
 | `allowLidSleepOnBattery` | `Bool` | `init` | `allowLidSleepOnBattery` | SettingsStore.swift:642 | `publicPreference` | ✅ |
 | `appleBatteryRefreshIntervalMinutes` | `Int` | `init` | `appleBatteryRefreshIntervalMinutes` | SettingsStore.swift:1151 | `publicPreference` | ✅ |
 | `autoDisableLidSleepOnLowBattery` | `Bool` | `init` | `autoDisableLidSleepOnLowBattery` | SettingsStore.swift:646 | `publicPreference` | ✅ |
-| `turnsOffBuiltinDisplayOnLidClose` | `Bool` | `true` | `turnsOffBuiltinDisplayOnLidClose` | SettingsStore.swift:775 | `publicPreference`（系统副作用，不进入导出/导入） | ✅ |
+| `turnsOffBuiltinDisplayOnLidClose` | `Bool` | `true` | `turnsOffBuiltinDisplayOnLidClose` | SettingsStore.swift:775 | `publicPreference`（系统副作用，进入导出/导入；导入后仍由用户操作触发） | ✅ |
 | `autoEnablesLowPowerMode` | `Bool` | `init` | `autoEnablesLowPowerMode` | SettingsStore.swift:1120 | `publicPreference` | ✅ |
 | `autoLowPowerThreshold` | `Double` | `init` | `autoLowPowerThreshold` | SettingsStore.swift:862 | `publicPreference` | ✅ |
 | `batteryBottomIndicatorStyle` | `VolumeDisplayStyle` | `init` | `batteryBottomIndicatorStyle` | SettingsStore.swift:1658 | `publicPreference` | ✅ |
@@ -173,7 +174,7 @@ This document is the authoritative inventory of every persisted / user-visible s
 | `showsChargeToFullNowButton` | `Bool` | `init` | `showsChargeToFullNowButton` | SettingsStore.swift:671 | `publicPreference` | ✅ |
 | `showsChargingBoltHeartbeat` | `Bool` | `init` | `showsChargingBoltHeartbeat` | SettingsStore.swift:724 | `publicPreference` | ✅ |
 | `showsDockChargingEffect` | `Bool` | `init` | `showsDockChargingEffect` | SettingsStore.swift:702 | `publicPreference` | ✅ |
-| `quickActionIDs` | `[QuickActionID]` | `QuickActionID.defaultOrder` | `quickActionIDs` | SettingsStore.swift | `publicPreference`（面板布局，不进入导出/导入） | ✅ |
+| `quickActionIDs` | `[QuickActionID]` | `QuickActionID.defaultOrder` | `quickActionIDs` | SettingsStore.swift | `publicPreference`（面板布局，进入导出/导入） | ✅ |
 | `quickActionColumns` | `QuickActionColumns` | `init` | `quickActionColumns` | SettingsStore.swift | `publicPreference`（面板网格每行 4/5 个，进入导出/导入） | ✅ |
 | `cleanKeyboardBlocksPointer` | `Bool` | `false` | `cleanKeyboardBlocksPointer` | SettingsStore.swift:875 | `publicPreference`（清洁键盘时同时屏蔽触控板与鼠标，进入导出/导入） | ✅ |
 | `showsHighEnergyApps` | `Bool` | `init` | `showsHighEnergyApps` | SettingsStore.swift:630 | `publicPreference` | ✅ |
@@ -358,7 +359,7 @@ These keys are still read for migration/data continuity but are **not** the auth
 | `statusPanelShortcut` | restricted | global shortcut, device/OS-scoped, excluded from transfer |
 | `lastBackupURL`, `preview` | internalState | transient runtime state |
 | Legacy storage keys (see table above) | legacy | migration/data continuity only |
-| `SettingsPreferenceCatalog` allowlist | — | export/import allowlist is deliberately narrower than persistence; unrelated to this inventory's writability |
+| `SettingsPreferenceCatalog` allowlist | — | export/import covers ordinary portable preferences; permissions, device identities/paths, helper/login/shortcut state, privacy/onboarding, development previews and migration-only values stay local |
 
 ## Source references
 

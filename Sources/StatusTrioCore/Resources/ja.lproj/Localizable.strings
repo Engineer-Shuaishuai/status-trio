@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "有効にすると、詳細ページはステータスパネルの右側、次に左側に開きます。どちらにも収まらない場合はパネル内に表示します。";
 "settings.panel.showsPanelOnHover" = "ホバーでパネルを表示";
 "settings.panel.showsPanelOnHover.description" = "メニューバーのアイコンにポインタを約0.3秒置くとパネルが開きます。パネル内に移動すると開いたままになり、両方から離れると少し遅れて閉じます。クリックは従来どおり切り替えです。";
+"settings.panel.showsMenuBarIconTooltip" = "ホバーでアイコン説明を表示";
+"settings.panel.showsMenuBarIconTooltip.description" = "ポインタを置くと、アイコン上部・中央・下部の意味と現在の値を表示します。ホバーでパネルを表示する設定が優先されます。";
+"menuBar.tooltip.topAndRing" = "上部 / リング";
+"menuBar.tooltip.center" = "中央";
+"menuBar.tooltip.bottom" = "下部";
+"menuBar.tooltip.topLine" = "上段";
+"menuBar.tooltip.bottomLine" = "下段";
+"menuBar.tooltip.content" = "表示内容";
+"menuBar.tooltip.airPodsLeft" = "左側の AirPod";
+"menuBar.tooltip.airPodsRight" = "右側の AirPod";
 "settings.popup.volumeScroll.group" = "パネルのスクロール";
 "settings.audio.volumeScroll.group" = "音量スクロール";
 "settings.popup.panelScroll" = "パネルのスクロールで音量を調整";

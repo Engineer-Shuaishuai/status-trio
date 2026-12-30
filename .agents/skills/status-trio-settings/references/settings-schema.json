@@ -4648,6 +4648,27 @@
         "uiAccessible" : true
       },
       "category" : "panel",
+      "defaultValue" : true,
+      "description" : "停留片刻后显示菜单栏图标各区域的含义和当前读数；悬停展开状态面板优先。",
+      "id" : "panel.behavior.showIconTooltip",
+      "provider" : "core",
+      "storageKey" : "showsMenuBarIconTooltip",
+      "title" : "悬停显示图标说明",
+      "type" : "boolean",
+      "uiPath" : "设置 › 状态面板 › 打开行为 › 悬停显示图标说明"
+    },
+    {
+      "accessPolicy" : {
+        "containsSensitiveInfo" : false,
+        "developmentProfile" : true,
+        "externalRead" : true,
+        "externalWrite" : false,
+        "requiresConfirmation" : false,
+        "systemSideEffect" : false,
+        "transferable" : true,
+        "uiAccessible" : true
+      },
+      "category" : "panel",
       "description" : "鼠标悬停菜单栏图标时自动展开状态面板。",
       "id" : "panel.behavior.showOnHover",
       "provider" : "core",

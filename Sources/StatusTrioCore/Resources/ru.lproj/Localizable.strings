@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "Если включено, страницы деталей открываются справа от панели состояния, затем слева. Если места нет с обеих сторон, они открываются внутри панели.";
 "settings.panel.showsPanelOnHover" = "Показывать панель при наведении";
 "settings.panel.showsPanelOnHover.description" = "Если задержать указатель на значке строки меню примерно на 0,3 секунды, панель откроется. При переходе в неё она остаётся открытой; при уходе с обоих закроется с небольшой задержкой. Щелчок по-прежнему переключает.";
+"settings.panel.showsMenuBarIconTooltip" = "Показывать описание значка при наведении";
+"settings.panel.showsMenuBarIconTooltip.description" = "После короткой паузы показывает назначение и текущие значения верхней, центральной и нижней областей. Панель при наведении имеет приоритет.";
+"menuBar.tooltip.topAndRing" = "Верх / Кольцо";
+"menuBar.tooltip.center" = "Центр";
+"menuBar.tooltip.bottom" = "Низ";
+"menuBar.tooltip.topLine" = "Верхняя строка";
+"menuBar.tooltip.bottomLine" = "Нижняя строка";
+"menuBar.tooltip.content" = "Содержимое";
+"menuBar.tooltip.airPodsLeft" = "Левый AirPod";
+"menuBar.tooltip.airPodsRight" = "Правый AirPod";
 "settings.popup.volumeScroll.group" = "Прокрутка панели";
 "settings.audio.volumeScroll.group" = "Прокрутка громкости";
 "settings.popup.panelScroll" = "Прокрутка панели для изменения громкости";

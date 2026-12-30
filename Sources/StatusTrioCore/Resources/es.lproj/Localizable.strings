@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "Si se activa, las páginas de detalle se abren a la derecha del panel de estado y luego a la izquierda. Si no cabe en ningún lado, se abren dentro del panel.";
 "settings.panel.showsPanelOnHover" = "Mostrar el panel al pasar el cursor";
 "settings.panel.showsPanelOnHover.description" = "Mantener el puntero unos 0,3 segundos sobre el icono de la barra abre el panel. Entrar en él lo mantiene abierto; salir de ambos lo cierra tras una breve pausa. Hacer clic sigue alternando.";
+"settings.panel.showsMenuBarIconTooltip" = "Mostrar descripción del icono al pasar el cursor";
+"settings.panel.showsMenuBarIconTooltip.description" = "Muestra tras una breve pausa el significado y los valores de las zonas superior, central e inferior. El panel al pasar el cursor tiene prioridad.";
+"menuBar.tooltip.topAndRing" = "Superior / Anillo";
+"menuBar.tooltip.center" = "Centro";
+"menuBar.tooltip.bottom" = "Inferior";
+"menuBar.tooltip.topLine" = "Línea superior";
+"menuBar.tooltip.bottomLine" = "Línea inferior";
+"menuBar.tooltip.content" = "Contenido";
+"menuBar.tooltip.airPodsLeft" = "AirPod izquierdo";
+"menuBar.tooltip.airPodsRight" = "AirPod derecho";
 "settings.popup.volumeScroll.group" = "Desplazamiento del panel";
 "settings.audio.volumeScroll.group" = "Desplazamiento de volumen";
 "settings.popup.panelScroll" = "Desplazar el panel para ajustar el volumen";

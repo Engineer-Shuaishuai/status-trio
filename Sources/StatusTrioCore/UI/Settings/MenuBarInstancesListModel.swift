@@ -10,7 +10,11 @@ struct MenuBarInstancesListModel {
     /// The text instances this page lists. Ring instances moved to the App
     /// Icon page and must never appear as row editors here.
     var instances: [MenuBarInstance] {
-        store.menuBarInstances.instances.filter { !$0.content.isRing }
+        let textInstances = store.menuBarInstances.instances.filter { !$0.content.isRing }
+        return MenuBarInstanceOrdering.applyingDefaultGroupOrder(
+            to: textInstances,
+            groups: store.menuBarGroups
+        )
     }
 
     /// The ceiling is shared by every instance kind, so hidden ring rows still

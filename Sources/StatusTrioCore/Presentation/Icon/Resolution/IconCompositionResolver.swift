@@ -121,6 +121,8 @@ enum IconCompositionResolver {
                 center: center.trace,
                 footer: footer.trace
             ),
+            centerSource: center.source,
+            resolvedCenterMetric: center.resolvedMetric,
             dependencies: dependencies(
                 for: [ring.trace, center.trace, footer.trace],
                 configuration: configuration,

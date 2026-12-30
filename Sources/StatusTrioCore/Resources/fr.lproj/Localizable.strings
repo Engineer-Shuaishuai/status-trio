@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "Lorsque cette option est activée, les pages de détail s’ouvrent à droite du panneau d’état, puis à gauche. Si aucun côté ne convient, elles s’affichent dans le panneau.";
 "settings.panel.showsPanelOnHover" = "Afficher le panneau au survol";
 "settings.panel.showsPanelOnHover.description" = "Laisser le pointeur environ 0,3 seconde sur l’icône de la barre des menus ouvre le panneau. Y entrer le garde ouvert ; quitter les deux le ferme après un court délai. Un clic continue de basculer.";
+"settings.panel.showsMenuBarIconTooltip" = "Afficher la description de l’icône au survol";
+"settings.panel.showsMenuBarIconTooltip.description" = "Affiche après un court délai la signification et les valeurs des zones supérieure, centrale et inférieure. Le panneau au survol reste prioritaire.";
+"menuBar.tooltip.topAndRing" = "Haut / Anneau";
+"menuBar.tooltip.center" = "Centre";
+"menuBar.tooltip.bottom" = "Bas";
+"menuBar.tooltip.topLine" = "Ligne supérieure";
+"menuBar.tooltip.bottomLine" = "Ligne inférieure";
+"menuBar.tooltip.content" = "Contenu";
+"menuBar.tooltip.airPodsLeft" = "AirPod gauche";
+"menuBar.tooltip.airPodsRight" = "AirPod droit";
 "settings.popup.volumeScroll.group" = "Défilement du panneau";
 "settings.audio.volumeScroll.group" = "Défilement du volume";
 "settings.popup.panelScroll" = "Faire défiler le panneau pour régler le volume";

@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "Wenn aktiviert, öffnen sich Detailseiten rechts neben dem Statuspanel, dann links. Passt keine Seite, öffnen sie sich im Panel.";
 "settings.panel.showsPanelOnHover" = "Panel beim Überfahren anzeigen";
 "settings.panel.showsPanelOnHover.description" = "Ruht der Zeiger etwa 0,3 Sekunden auf dem Menüleisten-Symbol, öffnet sich das Panel. Hineinbewegen hält es offen; Verlassen beider schließt es nach kurzer Verzögerung. Klicken schaltet weiterhin um.";
+"settings.panel.showsMenuBarIconTooltip" = "Symbolerklärung beim Überfahren";
+"settings.panel.showsMenuBarIconTooltip.description" = "Zeigt nach kurzer Verzögerung Bedeutung und aktuelle Werte der oberen, mittleren und unteren Symbolbereiche. Das Panel beim Überfahren hat Vorrang.";
+"menuBar.tooltip.topAndRing" = "Oben / Ring";
+"menuBar.tooltip.center" = "Mitte";
+"menuBar.tooltip.bottom" = "Unten";
+"menuBar.tooltip.topLine" = "Obere Zeile";
+"menuBar.tooltip.bottomLine" = "Untere Zeile";
+"menuBar.tooltip.content" = "Inhalt";
+"menuBar.tooltip.airPodsLeft" = "Linker AirPod";
+"menuBar.tooltip.airPodsRight" = "Rechter AirPod";
 "settings.popup.volumeScroll.group" = "Panel-Scrollen";
 "settings.audio.volumeScroll.group" = "Lautstärke-Scrollen";
 "settings.popup.panelScroll" = "Durch Scrollen im Panel die Lautstärke ändern";

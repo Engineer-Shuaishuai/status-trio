@@ -14,6 +14,7 @@ Generated from `SettingsSemanticCatalog`. Do not edit by hand.
 | `panel.behavior.openAnimation` | 面板打开动画 | `enumeration` | — | panelOpenAnimation |
 | `panel.behavior.scrollWheelAdjustsSliders` | 滚轮调节滑杆 | `boolean` | true | popupPanelScrollWheelAdjustsSliders |
 | `panel.behavior.scrollWheelStepPercent` | 滚轮步进百分比 | `number` | — | popupScrollWheelStepPercent |
+| `panel.behavior.showIconTooltip` | 悬停显示图标说明 | `boolean` | true | showsMenuBarIconTooltip |
 | `panel.behavior.showOnHover` | 悬停展开状态面板 | `boolean` | — | showsPanelOnHover |
 | `panel.behavior.sliderScrollTrigger` | 滑杆滚轮触发方式 | `enumeration` | `hover` | popupPanelSliderScrollTrigger |
 | `panel.levelSliderColor` | 面板滑块颜色 | `taggedUnion` | — | panelLevelSliderColor |

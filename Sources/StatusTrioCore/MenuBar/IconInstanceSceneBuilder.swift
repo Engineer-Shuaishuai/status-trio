@@ -1,5 +1,10 @@
 import Foundation
 
+struct IconInstanceResolvedScene {
+    let scene: IconSceneState
+    let menuBarTooltip: MenuBarIconTooltipDescriptor
+}
+
 /// The live status data a ring instance's scene is resolved from.
 ///
 /// A ring instance owns its three layers; the status is shared. These are the
@@ -447,21 +452,48 @@ enum IconInstanceSceneBuilder {
         environment: IconInstanceSceneEnvironment,
         tracker: HardwareRingStatusTracker
     ) -> IconSceneState {
+        resolved(
+            fields: fields,
+            store: store,
+            now: now,
+            environment: environment,
+            tracker: tracker
+        ).scene
+    }
+
+    static func resolved(
+        fields: IconLayerFields,
+        store: SettingsStore,
+        now: Date,
+        environment: IconInstanceSceneEnvironment,
+        tracker: HardwareRingStatusTracker
+    ) -> IconInstanceResolvedScene {
         let settings = presentationSettings(fields: fields, store: store)
+        let inputs = resolutionInputs(
+            fields: fields,
+            store: store,
+            environment: environment,
+            tracker: tracker,
+            now: now
+        )
+        let registry = environment.registry()
         let resolution = IconCompositionResolver.resolve(
-            inputs: resolutionInputs(
-                fields: fields,
-                store: store,
-                environment: environment,
-                tracker: tracker,
-                now: now
-            ),
+            inputs: inputs,
             configuration: settings.iconConfiguration,
             now: now,
             bindings: settings.slotBindings,
-            registry: environment.registry()
+            registry: registry
         )
-        return resolution.scene
+        return IconInstanceResolvedScene(
+            scene: resolution.scene,
+            menuBarTooltip: MenuBarIconTooltipBuilder.resolved(
+                configuration: settings.iconConfiguration,
+                inputs: inputs.system,
+                resolution: resolution,
+                now: now,
+                registry: registry
+            )
+        )
     }
 
     // MARK: - Helpers

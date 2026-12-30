@@ -41,6 +41,8 @@ struct IconResolutionTrace: Equatable, Sendable {
 struct IconResolutionOutput: Equatable, Sendable {
     var scene: IconSceneState
     var trace: IconResolutionTrace
+    var centerSource: CenterSource? = nil
+    var resolvedCenterMetric: HardwareMonitorMetric? = nil
     /// The dependencies of the slots that actually resolved. The runtime uses
     /// this rather than re-deriving demand from the configured composition, so a
     /// source selected through an external binding is not lost.

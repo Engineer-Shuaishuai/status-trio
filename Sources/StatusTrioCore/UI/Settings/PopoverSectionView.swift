@@ -138,6 +138,14 @@ struct PopoverSectionView: View {
             )
             SettingsDivider()
             SettingsToggleRow(
+                symbol: "questionmark.bubble",
+                tint: .purple,
+                title: localization.string(.settingsPanelShowsMenuBarIconTooltip),
+                subtitle: localization.string(.settingsPanelShowsMenuBarIconTooltipDescription),
+                isOn: $store.showsMenuBarIconTooltip
+            )
+            SettingsDivider()
+            SettingsToggleRow(
                 symbol: "rectangle.split.2x1",
                 tint: .purple,
                 title: localization.string(.settingsPanelShowsDetailsAlongside),

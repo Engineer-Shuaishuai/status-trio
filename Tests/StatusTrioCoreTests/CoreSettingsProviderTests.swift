@@ -26,6 +26,16 @@ struct CoreSettingsProviderTests {
         #expect(provider.value(for: "panel.behavior.showOnHover") == .bool(false))
     }
 
+    @Test("Menu-bar icon tooltip preference round-trips through the provider")
+    func menuBarIconTooltipRoundTrip() {
+        let (store, _) = makeStore()
+        let provider = CoreSettingsProvider(store: store)
+        #expect(store.showsMenuBarIconTooltip)
+        provider.setValue(.bool(false), for: "panel.behavior.showIconTooltip")
+        #expect(!store.showsMenuBarIconTooltip)
+        #expect(provider.value(for: "panel.behavior.showIconTooltip") == .bool(false))
+    }
+
     @Test("Independent icon visibility switches round-trip through the provider")
     func iconVisibilityRoundTrip() {
         let (store, _) = makeStore()

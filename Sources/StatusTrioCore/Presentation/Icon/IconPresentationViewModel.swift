@@ -14,10 +14,16 @@ typealias IconSceneMapper = @MainActor (
 struct IconSceneMapping: Equatable, Sendable {
     var scene: IconSceneState
     var demand: IconPresentationDemand = .none
+    var menuBarTooltip: MenuBarIconTooltipDescriptor?
 
-    init(scene: IconSceneState, demand: IconPresentationDemand = .none) {
+    init(
+        scene: IconSceneState,
+        demand: IconPresentationDemand = .none,
+        menuBarTooltip: MenuBarIconTooltipDescriptor? = nil
+    ) {
         self.scene = scene
         self.demand = demand
+        self.menuBarTooltip = menuBarTooltip
     }
 }
 
@@ -84,6 +90,7 @@ struct IconPresentationOutput: Equatable, Sendable {
     var menuBarTestScene: IconSceneState? = nil
     let menuBarSize: Double
     var demand: IconPresentationDemand = .none
+    var menuBarTooltip: MenuBarIconTooltipDescriptor? = nil
 
     /// Demand is published separately (even when the pixels are unchanged), so
     /// equality for repaint deduplication deliberately ignores it.
@@ -91,6 +98,7 @@ struct IconPresentationOutput: Equatable, Sendable {
         lhs.scene == rhs.scene
             && lhs.menuBarTestScene == rhs.menuBarTestScene
             && lhs.menuBarSize == rhs.menuBarSize
+            && lhs.menuBarTooltip == rhs.menuBarTooltip
     }
 }
 
@@ -430,7 +438,8 @@ final class IconPresentationViewModel: ObservableObject {
             scene: scene,
             menuBarTestScene: menuBarTestScene,
             menuBarSize: settings.menuBarSize,
-            demand: mapping.demand
+            demand: mapping.demand,
+            menuBarTooltip: mapping.menuBarTooltip
         )
     }
 

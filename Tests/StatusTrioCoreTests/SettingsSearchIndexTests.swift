@@ -58,6 +58,13 @@ final class SettingsSearchIndexTests: XCTestCase {
         XCTAssertTrue(containsSetting(matches, .settingsIconSize))
     }
 
+    func testFindsMenuBarIconTooltipByLocalizedTitle() throws {
+        let zh = try makeLocalization(["zh-Hans"])
+        let matches = results("图标说明", zh)
+        XCTAssertTrue(containsSetting(matches, .settingsPanelShowsMenuBarIconTooltip))
+        XCTAssertEqual(matches.first?.entry?.reveal, "popover.group.openBehavior")
+    }
+
     // MARK: - Page matches
 
     func testFindsPageByLocalizedTitle() throws {

@@ -174,6 +174,7 @@ final class CoreSettingsProvider: SettingsStateProvider {
         "panel.behavior.sliderScrollTrigger",
         "panel.behavior.scrollWheelStepPercent",
         "panel.behavior.showOnHover",
+        "panel.behavior.showIconTooltip",
         "panel.modules.enabled",
         "panel.modules.hardwareMonitor",
         "quickActions.columns",
@@ -217,6 +218,8 @@ final class CoreSettingsProvider: SettingsStateProvider {
             return .bool(store.statusPanelMediumTextEnabled)
         case "panel.behavior.showOnHover":
             return .bool(store.showsPanelOnHover)
+        case "panel.behavior.showIconTooltip":
+            return .bool(store.showsMenuBarIconTooltip)
         case "panel.behavior.keepOpenWhenOpeningSettings":
             return .bool(store.keepsPanelOpenWhenOpeningSettings)
         case "icon.menuBarGroups.autoJoin":
@@ -578,6 +581,8 @@ final class CoreSettingsProvider: SettingsStateProvider {
             if case .bool(let flag) = value { store.statusPanelMediumTextEnabled = flag }
         case "panel.behavior.showOnHover":
             if case .bool(let flag) = value { store.showsPanelOnHover = flag }
+        case "panel.behavior.showIconTooltip":
+            if case .bool(let flag) = value { store.showsMenuBarIconTooltip = flag }
         case "panel.behavior.keepOpenWhenOpeningSettings":
             if case .bool(let flag) = value { store.keepsPanelOpenWhenOpeningSettings = flag }
         case "icon.menuBarGroups.autoJoin":

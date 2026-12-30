@@ -10,6 +10,7 @@
 >
 > | Fork Version | Synced Upstream Version | Upstream Commit | Notes |
 > | --- | --- | --- | --- |
+> | `1.0.7` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added a native frosted Settings titlebar, fixed menu-bar icon ordering, completed portable settings export, and introduced region-aware icon tooltips with compact Liquid Glass styling |
 > | `1.0.6` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Dismisses the status panel at the start of interactive Space swipes using Dock transition-window detection, with Space/focus fallbacks and on-demand monitoring |
 > | `1.0.5` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Fixed panel lingering on the original Space after Space switch, kept About check-for-updates button disabled in place, and refined popover menu order & naming |
 > | `1.0.4` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Improved Space-switch panel dismissal without linger, fixed update release-notes card height, consolidated update actions, and moved auto-update toggle to top of General settings |

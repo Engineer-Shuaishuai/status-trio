@@ -712,8 +712,27 @@ struct SettingsView: View {
 
     // MARK: - Detail
 
-    @ViewBuilder
     private var detail: some View {
+        VStack(spacing: 0) {
+            Text(navigation.selectedSection.title(localization))
+                .font(.system(size: 15, weight: .semibold))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .frame(height: SettingsMetrics.detailHeaderHeight)
+                .background(SettingsDetailMaterial())
+                .overlay(alignment: .bottom) {
+                    Divider()
+                        .opacity(0.35)
+                }
+                .accessibilityAddTraits(.isHeader)
+
+            detailContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
         switch navigation.selectedSection {
         case .appIcon:
             AppIconSectionView(

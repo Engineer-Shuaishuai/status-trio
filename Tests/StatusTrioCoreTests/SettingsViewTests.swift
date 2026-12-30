@@ -42,6 +42,7 @@ final class SettingsViewTests: XCTestCase {
         XCTAssertEqual(SettingsView.sidebarWidth, 196)
         XCTAssertEqual(SettingsView.width, 1000)
         XCTAssertEqual(SettingsView.height, 650)
+        XCTAssertEqual(SettingsMetrics.detailHeaderHeight, 52)
         // The window opens at its minimum; a live drag can shrink it down to
         // the 900 pt drag floor, but the next open raises it back to 1000.
         XCTAssertEqual(SettingsView.minimumWidth, 1000)
@@ -383,6 +384,24 @@ final class SettingsViewTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
 
         XCTAssertNotNil(hostingView.subviews)
+    }
+
+    func testDetailHeaderUsesActiveTitlebarMaterial() throws {
+        let hostingView = NSHostingView(rootView: SettingsDetailMaterial())
+        hostingView.frame = NSRect(x: 0, y: 0, width: 800, height: SettingsMetrics.detailHeaderHeight)
+        hostingView.layoutSubtreeIfNeeded()
+        func firstMaterial(in root: NSView) -> NSVisualEffectView? {
+            if let material = root as? NSVisualEffectView { return material }
+            for child in root.subviews {
+                if let material = firstMaterial(in: child) { return material }
+            }
+            return nil
+        }
+        let view = try XCTUnwrap(firstMaterial(in: hostingView))
+
+        XCTAssertEqual(view.material, NSVisualEffectView.Material.titlebar)
+        XCTAssertEqual(view.blendingMode, NSVisualEffectView.BlendingMode.withinWindow)
+        XCTAssertEqual(view.state, NSVisualEffectView.State.followsWindowActiveState)
     }
 
     func testGeneralPaneRendersTheShortcutRecorderAndClearAction() throws {
@@ -864,6 +883,24 @@ final class SettingsViewTests: XCTestCase {
         XCTAssertLessThan(items.lowerBound, sliders.lowerBound)
         XCTAssertLessThan(sliders.lowerBound, scroll.lowerBound)
         XCTAssertLessThan(scroll.lowerBound, behavior.lowerBound)
+    }
+
+    func testMenuBarIconTooltipSwitchSitsNextToHoverPanelBehavior() throws {
+        let base = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/StatusTrioCore/UI/Settings/PopoverSectionView.swift")
+        let source = try String(contentsOf: base, encoding: .utf8)
+        let behavior = try XCTUnwrap(source.range(of: "private var openBehaviorGroup"))
+        let nextGroup = try XCTUnwrap(source.range(of: "private var backgroundStyleGroup"))
+        let group = source[behavior.lowerBound..<nextGroup.lowerBound]
+        let hover = try XCTUnwrap(group.range(of: "$store.showsPanelOnHover"))
+        let tooltip = try XCTUnwrap(group.range(of: "$store.showsMenuBarIconTooltip"))
+        let details = try XCTUnwrap(group.range(of: "$store.showsPanelDetailsAlongside"))
+
+        XCTAssertLessThan(hover.lowerBound, tooltip.lowerBound)
+        XCTAssertLessThan(tooltip.lowerBound, details.lowerBound)
     }
 
     /// The Bluetooth settings-demand token is owned by the category container,

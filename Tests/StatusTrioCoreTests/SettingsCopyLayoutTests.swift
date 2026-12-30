@@ -41,6 +41,8 @@ final class SettingsCopyLayoutTests: XCTestCase {
         .settingsPopupScrollWheelStepDescription,
         .settingsPopupVolumeScrollNaturalDescription,
         .settingsPanelShowsPanelOnHoverDescription,
+        .settingsPanelShowsMenuBarIconTooltip,
+        .settingsPanelShowsMenuBarIconTooltipDescription,
         .settingsPanelReturnsToSummaryOnOpenDescription,
         .settingsStatusCheckTitle,
         .settingsRefreshInterval,

@@ -125,13 +125,17 @@ final class IconInstancesListModel: ObservableObject {
 
     // MARK: - Rows
 
-    /// The main icon first, then the ring instances in their stored order.
+    /// The main icon first, then ring instances in their visible menu-bar order.
     var rows: [IconInstanceRow] {
         [.main] + ringInstances.map { .instance($0) }
     }
 
     var ringInstances: [MenuBarInstance] {
-        store.menuBarInstances.instances.filter { $0.content.isRing }
+        let rings = store.menuBarInstances.instances.filter { $0.content.isRing }
+        return MenuBarInstanceOrdering.applyingDefaultGroupOrder(
+            to: rings,
+            groups: store.menuBarGroups
+        )
     }
 
     /// The total instance count counts text rows too: the ceiling is shared,

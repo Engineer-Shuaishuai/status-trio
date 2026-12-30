@@ -400,6 +400,12 @@ enum SettingsSearchIndex {
             )
         ),
         .init(.popover, .settingsPanelShowsPanelOnHover, reveal: "popover.group.openBehavior"),
+        .init(
+            .popover,
+            .settingsPanelShowsMenuBarIconTooltip,
+            keywords: ["tooltip", "icon", "help", "悬停", "图标", "说明"],
+            reveal: "popover.group.openBehavior"
+        ),
         .init(.popover, .settingsPanelOpenAnimationTitle, reveal: "popover.group.openAnimation", isGroup: true),
         .init(.popover, .settingsPanelLevelSliderColor, reveal: "popover.group.levelSlider"),
         .init(.popover, .settingsPanelLevelSliderThickness, reveal: "popover.group.levelSlider"),

@@ -175,6 +175,28 @@ final class MenuBarInstancesListModelTests: XCTestCase {
         )
     }
 
+    func testTextRowsFollowDefaultGroupOrderBeforeAndAfterDragging() throws {
+        let store = scratchStore()
+        let model = MenuBarInstancesListModel(store: store)
+        let first = ordinary(.cpu)
+        let second = ordinary(.memory)
+        for instance in [first, second] {
+            store.updateMenuBarInstance(instance)
+            XCTAssertTrue(store.setMenuBarInstanceGroup(instance.id, groupID: MenuBarGroup.defaultID))
+        }
+        store.moveMenuBarGroupMember(.instance(second.id), toPosition: 0, in: MenuBarGroup.defaultID)
+
+        XCTAssertEqual(model.instances.map(\.id), [second.id, first.id])
+
+        model.move(from: 0, to: 2)
+
+        XCTAssertEqual(model.instances.map(\.id), [first.id, second.id])
+        XCTAssertEqual(
+            store.menuBarGroups.group(id: MenuBarGroup.defaultID)?.members,
+            [.instance(first.id), .mainIcon, .instance(second.id)]
+        )
+    }
+
     func testDeleteAndMovePersist() {
         let store = scratchStore()
         let model = MenuBarInstancesListModel(store: store)

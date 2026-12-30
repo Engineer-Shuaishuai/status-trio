@@ -836,13 +836,25 @@ final class AppEnvironment {
                 )
             },
             mapScene: { inputs, _, iconConfiguration, slotBindings in
+                let now = Date()
                 let resolution = IconCompositionResolver.resolve(
                     inputs: IconResolutionInputs(system: inputs, sources: inputs.sources),
                     configuration: iconConfiguration,
+                    now: now,
                     bindings: slotBindings,
                     registry: localIconPluginRuntime.registry
                 )
-                return IconSceneMapping(scene: resolution.scene, demand: resolution.demand)
+                return IconSceneMapping(
+                    scene: resolution.scene,
+                    demand: resolution.demand,
+                    menuBarTooltip: MenuBarIconTooltipBuilder.resolved(
+                        configuration: iconConfiguration,
+                        inputs: inputs,
+                        resolution: resolution,
+                        now: now,
+                        registry: localIconPluginRuntime.registry
+                    )
+                )
             }
         )
         let chargingEffectClock = ChargingEffectClock()

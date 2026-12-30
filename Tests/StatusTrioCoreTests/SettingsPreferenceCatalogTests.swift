@@ -148,7 +148,7 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                 "menuBarRightClickAction", "iconSize", "batteryOnBatteryMarker",
                 "batteryChargingMarker", "batteryConnectedMarker", "batteryNoBatteryMarker",
                 "showsBatteryPowerFlow", "showsBatteryPowerInfoBar", "showsHighEnergyApps",
-                "showsPanelDetailsAlongside", "showsPanelOnHover", "panelOpenAnimation",
+                "showsPanelDetailsAlongside", "showsPanelOnHover", "showsMenuBarIconTooltip", "panelOpenAnimation",
                 "includesPurgeableInMemoryUsed",
                 "highEnergyAppsRefreshIntervalSeconds", "showsChargeToFullNowButton",
                 "showsBatteryPowerModeButtons",
@@ -161,7 +161,9 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                 "showsWiFiIconForEthernet", "showsWiFiIconForHotspot",
                 "showsWiFiIconForTemporaryConnection", "showsWiFiIconForInternetSharing",
                 "showsLocalIPAddress", "showsSpatialAudioControls", "showsConversationAwarenessControls",
-                "connectionCenterSource", "connectionCenterCustomIcon", "connectionCenterMetric", "inputSourceMarkerStyle", "inputSourceCaseDisplay", "prioritizesNetworkErrors",
+                "connectionCenterSource", "connectionCenterCustomIcon", "connectionCenterMetric",
+                "connectionCenterFallback", "connectionCenterFallbackMetric", "hidesDuplicateTopMarker",
+                "inputSourceMarkerStyle", "inputSourceCaseDisplay", "prioritizesNetworkErrors",
                 "bluetoothIconColor", "usesBluetoothAudioVolumeColor", "bluetoothVolumeColor", "showsBluetoothBatteryLevels",
                 "showsWiFiPowerControl", "confirmsWiFiPowerOff", "showsBluetoothPowerControl",
                 "autoEnablesLowPowerMode", "autoDisablesLowPowerModeAtThreshold",
@@ -177,9 +179,23 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                 "popupVolumeNaturalScrolling", "popupVolumeScrollFeedbackOverride", "popupScrollWheelStepPercent", "menuBarInstances",
                 "menuBarGroups",
                 "showsLegacyChargeToFullButton", "legacySleepPolicy",
-                "statusPanelBoldAllTextEnabled", "statusPanelAllTextWeight"
+                "statusPanelBoldAllTextEnabled", "statusPanelAllTextWeight",
+                "statusPanelBoldTextEnabled", "statusPanelMediumTextEnabled",
+                "keepsPanelOpenWhenOpeningSettings", "quickActionOrder", "quickActionIDs",
+                "allowLidSleepOnBattery", "autoDisableLidSleepOnLowBattery",
+                "turnsOffBuiltinDisplayOnLidClose", "enablesChargeToFullCancel",
+                "chargeToFullRestoreLimit", "showsNearbyBluetoothBatteryDevices",
+                "showsMobileDeviceBatteryLevels", "outerRingContent", "airPodsRingUsesDualRing",
+                "showsAirPodsTopSymbolInRing", "airPodsRingFallback", "airPodsLeftArcColor",
+                "airPodsRightArcColor", "airPodsSingleArcColor", "bottomIndicatorSource",
+                "hardwareRingConfiguration", "hardwareMonitorMetricColors", "hardwareDiskRingColor",
+                "hardwareSSDIncludeExternalInPercent", "hardwareMonitorMetricOrder",
+                "enabledHardwareMonitorMetrics"
             ]
-            XCTAssertEqual(Set(snapshot.keys), expected)
+            let actual = Set(snapshot.keys)
+            XCTAssertEqual(expected.subtracting(actual), [], "Missing portable preference keys")
+            XCTAssertEqual(actual.subtracting(expected), [], "Unexpected portable preference keys")
+            XCTAssertEqual(actual, expected)
         }
     }
 
@@ -424,10 +440,8 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
             "externalVolumeConfigurations", "externalBrightnessConfigurations", "hiddenBrightnessDisplayIDs",
             "bluetoothDeviceOrder", "hiddenBluetoothDeviceAddresses", "revealedGhostBluetoothDeviceAddresses",
             "bluetoothNetworkIconDeviceAddress", "bluetoothNetworkIconSymbolName",
-            "showsNearbyBluetoothBatteryDevices", "showsMobileDeviceBatteryLevels",
             "refreshIntervalSeconds", "bluetoothSymbolScale", "showsChargingEffect",
-            "popupVolumeScrollDirection", "chargeToFullRestoreLimit",
-            "enablesChargeToFullCancel",
+            "popupVolumeScrollDirection",
             "showsBatteryPercentage", "showsChargingIndicator", "batteryConnectedIndicator"
         ]
         let prepared = SettingsPreferenceCatalog.prepare(Dictionary(uniqueKeysWithValues: excluded.map { ($0, .bool(true)) }))
@@ -485,7 +499,9 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
             store.iconSize = 34
             let invalid = Dictionary(uniqueKeysWithValues: shipped.keys.map { ($0, SettingsTransferValue.string("invalid")) })
             let result = SettingsPreferenceCatalog.prepare(invalid)
-            XCTAssertEqual(result.values, shipped)
+            for key in shipped.keys.sorted() {
+                XCTAssertEqual(result.values[key], shipped[key], key)
+            }
             XCTAssertEqual(result.warnings.count, shipped.count)
             XCTAssertEqual(store.iconSize, 34)
         }
@@ -670,6 +686,20 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
         }
     }
 
+    func testStructuredColorsRejectUnknownMetricsAndOutOfRangeComponents() {
+        withStore { store, _ in
+            let shipped = SettingsPreferenceCatalog.snapshot(store)
+            let result = SettingsPreferenceCatalog.prepare([
+                "hardwareDiskRingColor": .string(#"{"red":2,"green":0.5,"blue":0.5,"alpha":1}"#),
+                "hardwareMonitorMetricColors": .string(#"{"unknownMetric":{"red":0.1,"green":0.2,"blue":0.3,"alpha":1}}"#),
+            ])
+
+            XCTAssertEqual(result.values["hardwareDiskRingColor"], shipped["hardwareDiskRingColor"])
+            XCTAssertEqual(result.values["hardwareMonitorMetricColors"], shipped["hardwareMonitorMetricColors"])
+            XCTAssertEqual(result.warnings.count, 2)
+        }
+    }
+
     func testPanelArraysRejectDuplicatesUnknownElementsAndIncompleteOrder() {
         for invalid: SettingsTransferValue in [.array([.string("battery"), .string("battery")]), .array([.string("unknown")]), .array([.bool(true)])] {
             let result = SettingsPreferenceCatalog.prepare(["enabledPopupSections": invalid])
@@ -741,6 +771,30 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
 
             let invalid = SettingsPreferenceCatalog.prepare(["showsPanelOnHover": .string("yes")])
             XCTAssertEqual(invalid.values["showsPanelOnHover"], .bool(false))
+        }
+    }
+
+    func testMenuBarIconTooltipPreferenceIsPortableAndDefaultsOn() {
+        withStore { store, defaults in
+            XCTAssertTrue(store.showsMenuBarIconTooltip)
+            XCTAssertEqual(
+                SettingsPreferenceCatalog.snapshot(store)["showsMenuBarIconTooltip"],
+                .bool(true)
+            )
+
+            store.showsMenuBarIconTooltip = false
+            let saved = SettingsPreferenceCatalog.snapshot(store)
+            let reopened = SettingsStore(defaults: defaults, systemChargeLimit: { nil })
+            XCTAssertFalse(reopened.showsMenuBarIconTooltip)
+
+            reopened.showsMenuBarIconTooltip = true
+            SettingsPreferenceCatalog.apply(saved, to: reopened)
+            XCTAssertFalse(reopened.showsMenuBarIconTooltip)
+
+            let invalid = SettingsPreferenceCatalog.prepare([
+                "showsMenuBarIconTooltip": .string("yes"),
+            ])
+            XCTAssertEqual(invalid.values["showsMenuBarIconTooltip"], .bool(true))
         }
     }
 
@@ -832,6 +886,75 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                 SettingsPreferenceCatalog.apply(prepared.values, to: target)
                 XCTAssertTrue(target.statusPanelBoldAllTextEnabled)
                 XCTAssertEqual(target.statusPanelAllTextWeight, .bold)
+            }
+        }
+    }
+
+    func testAllRemainingPortablePreferencesRoundTripAndPersist() {
+        withStore { source, _ in
+            source.statusPanelBoldTextEnabled = true
+            source.statusPanelMediumTextEnabled = false
+            source.keepsPanelOpenWhenOpeningSettings = true
+            source.allowLidSleepOnBattery = false
+            source.autoDisableLidSleepOnLowBattery = false
+            source.turnsOffBuiltinDisplayOnLidClose = false
+            source.enablesChargeToFullCancel = true
+            source.chargeToFullRestoreLimit = 85
+            source.showsNearbyBluetoothBatteryDevices = true
+            source.showsMobileDeviceBatteryLevels = true
+
+            let lastQuickAction = QuickActionID.catalogOrder.count - 1
+            source.moveQuickActions(fromOffsets: IndexSet(integer: lastQuickAction), toOffset: 0)
+            source.setQuickAction(.cleanKeyboard, enabled: true)
+            source.setQuickAction(.lowPowerMode, enabled: false)
+
+            source.outerRingContent = .airPodsBattery
+            source.airPodsRingUsesDualRing = false
+            source.showsAirPodsTopSymbolInRing = false
+            source.airPodsRingFallback = .hardwareMonitor
+            source.airPodsLeftArcColor = .custom(.init(hue: 0.1, saturation: 0.4, brightness: 0.9))
+            source.airPodsRightArcColor = .systemBlue
+            source.airPodsSingleArcColor = .custom(.init(hue: 0.6, saturation: 0.3, brightness: 0.8))
+            source.bottomIndicatorSource = .hidden
+
+            var ring = HardwareRingConfiguration(
+                layout: .dual,
+                primaryMetric: .cpuUsage,
+                secondaryMetric: .gpuUsage,
+                topContent: .memoryPressure,
+                topMarkerScale: 1.25,
+                temperatureUnitStyle: .full
+            )
+            ring.color.memoryPressureNormalColor = IconRGBA(red: 0.2, green: 0.5, blue: 0.7, alpha: 1)
+            source.hardwareRingConfiguration = ring
+            source.setHardwareColor(IconRGBA(red: 0.3, green: 0.4, blue: 0.5, alpha: 1), for: .cpuUsage)
+            source.hardwareDiskRingColor = IconRGBA(red: 0.7, green: 0.6, blue: 0.5, alpha: 1)
+            source.hardwareSSDIncludeExternalInPercent = true
+            source.moveHardwareMonitorMetrics(
+                fromOffsets: IndexSet(integer: HardwareMonitorMetric.allCases.count - 1),
+                toOffset: 0
+            )
+            source.setHardwareMonitorMetric(.memoryPressure, enabled: true)
+            source.setHardwareMonitorMetric(.gpuUsage, enabled: false)
+
+            let snapshot = SettingsPreferenceCatalog.snapshot(source)
+            let prepared = SettingsPreferenceCatalog.prepare(snapshot)
+            XCTAssertTrue(prepared.warnings.isEmpty)
+            withStore { target, defaults in
+                SettingsPreferenceCatalog.apply(prepared.values, to: target)
+                XCTAssertEqual(target.quickActionOrder, source.quickActionOrder)
+                XCTAssertEqual(target.quickActionIDs, source.quickActionIDs)
+                XCTAssertEqual(target.hardwareMonitorMetricOrder, source.hardwareMonitorMetricOrder)
+                XCTAssertEqual(target.enabledHardwareMonitorMetrics, source.enabledHardwareMonitorMetrics)
+                XCTAssertEqual(target.hardwareRingConfiguration, source.hardwareRingConfiguration)
+                XCTAssertEqual(target.hardwareMonitorMetricColors, source.hardwareMonitorMetricColors)
+                XCTAssertEqual(SettingsPreferenceCatalog.snapshot(target), snapshot)
+
+                let reloaded = SettingsStore(defaults: defaults, systemChargeLimit: { nil })
+                XCTAssertEqual(SettingsPreferenceCatalog.snapshot(reloaded), snapshot)
+                XCTAssertTrue(reloaded.enablesChargeToFullCancel)
+                XCTAssertTrue(reloaded.keepsPanelOpenWhenOpeningSettings)
+                XCTAssertFalse(reloaded.statusPanelMediumTextEnabled)
             }
         }
     }

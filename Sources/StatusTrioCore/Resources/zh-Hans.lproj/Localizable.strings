@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "开启后，详情页优先显示在状态面板右侧，其次左侧；两侧都放不下时，在面板内显示。";
 "settings.panel.showsPanelOnHover" = "悬停显示状态面板";
 "settings.panel.showsPanelOnHover.description" = "鼠标在菜单栏图标上停留约 0.3 秒即打开状态面板；移入面板不会收起，离开图标与面板后短暂延迟再收起。点击仍为切换。";
+"settings.panel.showsMenuBarIconTooltip" = "悬停显示图标说明";
+"settings.panel.showsMenuBarIconTooltip.description" = "鼠标停留片刻后显示图标上、中、下各部分的含义和当前读数；开启悬停显示状态面板时不重复显示。";
+"menuBar.tooltip.topAndRing" = "上部 / 圆环";
+"menuBar.tooltip.center" = "中间";
+"menuBar.tooltip.bottom" = "底部";
+"menuBar.tooltip.topLine" = "上排文字";
+"menuBar.tooltip.bottomLine" = "下排文字";
+"menuBar.tooltip.content" = "显示内容";
+"menuBar.tooltip.airPodsLeft" = "左耳 AirPod";
+"menuBar.tooltip.airPodsRight" = "右耳 AirPod";
 "settings.popup.volumeScroll.group" = "面板滚动";
 "settings.audio.volumeScroll.group" = "音量滚动";
 "settings.popup.panelScroll" = "在面板中滚动调节音量";

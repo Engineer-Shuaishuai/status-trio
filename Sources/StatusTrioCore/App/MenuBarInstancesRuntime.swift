@@ -361,6 +361,9 @@ final class MenuBarInstancesRuntime: NSObject {
         statusBarController.menuBarInstanceHoverProvider = { [weak self] in
             self?.instanceHoverTargets() ?? []
         }
+        statusBarController.menuBarIconTooltipProvider = { [weak self] in
+            self?.menuBarIconTooltipTargets() ?? []
+        }
         // The default group hosts the main icon on its own native item. The
         // controller forwards scene changes for composition and visibility
         // changes so the group can appear, disappear or omit the main ink.
@@ -1862,6 +1865,81 @@ final class MenuBarInstancesRuntime: NSObject {
         return targets
     }
 
+    func menuBarIconTooltipTargets() -> [MenuBarIconTooltipTarget] {
+        var targets: [MenuBarIconTooltipTarget] = []
+        for instance in configuration.instances
+        where instance.isEnabled && instance.hasVisibleContent {
+            guard let descriptor = tooltipDescriptor(for: instance),
+                  !descriptor.isEmpty,
+                  let button = buttonByInstance[instance.id],
+                  let window = button.window else { continue }
+            let contentFrame: NSRect
+            if let textView = textViews[instance.id] {
+                contentFrame = textView.frame
+            } else {
+                contentFrame = button.bounds
+            }
+            let frame = window.convertToScreen(button.convert(contentFrame, to: nil))
+            guard frame.width > 0, frame.height > 0 else { continue }
+            targets.append(MenuBarIconTooltipTarget(
+                kind: .instance(instance.id),
+                frame: frame,
+                descriptor: descriptor
+            ))
+        }
+
+        for (groupID, button) in groupButtons {
+            guard let composition = groupCompositions[groupID],
+                  let window = button.window else { continue }
+            let buttonFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
+            let contentFrame = overlayPresenters[groupID]?.currentContentFrame
+                ?? systemLayerPresenters[groupID]?.currentContentFrame
+            for entry in composition.memberRanges {
+                let descriptor: MenuBarIconTooltipDescriptor?
+                let kind: MenuBarHoverTargetKind
+                switch entry.member {
+                case .mainIcon:
+                    descriptor = statusBarController.menuBarIconTooltipDescriptor
+                    kind = .mainItem
+                case let .instance(instanceID):
+                    guard let instance = configuration.instances.first(where: { $0.id == instanceID }) else {
+                        continue
+                    }
+                    descriptor = tooltipDescriptor(for: instance)
+                    kind = .instance(instanceID)
+                }
+                guard let descriptor, !descriptor.isEmpty else { continue }
+                let frame = MenuBarIconTooltipTarget.groupMemberFrame(
+                    buttonFrame: buttonFrame,
+                    contentFrame: contentFrame,
+                    compositionSize: composition.size,
+                    range: entry.range
+                )
+                guard frame.width > 0, frame.height > 0 else { continue }
+                targets.append(MenuBarIconTooltipTarget(
+                    kind: kind,
+                    frame: frame,
+                    descriptor: descriptor
+                ))
+            }
+        }
+        return targets
+    }
+
+    private func tooltipDescriptor(for instance: MenuBarInstance) -> MenuBarIconTooltipDescriptor? {
+        switch instance.content {
+        case .ring:
+            return scenes.cachedTooltip(for: instance.id)
+        case let .lines(content):
+            let readings = provider.readings(
+                for: instance.allMetrics,
+                hardware: latestHardware,
+                status: latestStatus
+            )
+            return MenuBarIconTooltipBuilder.text(content, readings: readings)
+        }
+    }
+
     /// Tears the runtime down.
     ///
     /// Callers **must** call this: it is the only path that releases the
@@ -1936,6 +2014,7 @@ final class MenuBarInstancesRuntime: NSObject {
 
     private func cancelableRemoveAll() {
         statusBarController.menuBarInstanceHoverProvider = nil
+        statusBarController.menuBarIconTooltipProvider = nil
         buttonByInstance.removeAll()
         groupButtons.removeAll()
         groupCompositions.removeAll()

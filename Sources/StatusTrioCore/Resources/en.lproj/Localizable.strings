@@ -589,6 +589,16 @@
 "settings.panel.showsDetailsAlongside.description" = "When enabled, detail pages open to the right of the status panel, then the left. If neither side fits, they open inside the panel.";
 "settings.panel.showsPanelOnHover" = "Show Panel on Hover";
 "settings.panel.showsPanelOnHover.description" = "Resting the pointer on the menu bar icon for about 0.3 seconds opens the panel. Moving into it keeps it open; leaving both closes it after a short delay. Clicking still toggles it.";
+"settings.panel.showsMenuBarIconTooltip" = "Show Icon Help on Hover";
+"settings.panel.showsMenuBarIconTooltip.description" = "Rest the pointer on a menu bar icon to see what its upper, middle, and lower regions mean and their current readings. Hover-to-show panel takes priority.";
+"menuBar.tooltip.topAndRing" = "Upper / Ring";
+"menuBar.tooltip.center" = "Middle";
+"menuBar.tooltip.bottom" = "Lower";
+"menuBar.tooltip.topLine" = "Upper Line";
+"menuBar.tooltip.bottomLine" = "Lower Line";
+"menuBar.tooltip.content" = "Content";
+"menuBar.tooltip.airPodsLeft" = "Left AirPod";
+"menuBar.tooltip.airPodsRight" = "Right AirPod";
 "settings.popup.volumeScroll.group" = "Panel Scrolling";
 "settings.audio.volumeScroll.group" = "Volume Scrolling";
 "settings.popup.panelScroll" = "Scroll Panel to Adjust Volume";

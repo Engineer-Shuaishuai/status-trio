@@ -625,6 +625,16 @@
 "settings.panel.showsDetailsAlongside.description" = "켜면 세부 정보 페이지가 상태 패널 오른쪽, 다음으로 왼쪽에 열립니다. 양쪽에 공간이 없으면 패널 안에 표시합니다.";
 "settings.panel.showsPanelOnHover" = "가리키면 패널 표시";
 "settings.panel.showsPanelOnHover.description" = "메뉴 막대 아이콘에 포인터를 약 0.3초 두면 패널이 열립니다. 패널로 이동하면 열린 상태가 유지되고, 둘 다 벗어나면 잠시 후 닫힙니다. 클릭은 계속 전환입니다.";
+"settings.panel.showsMenuBarIconTooltip" = "아이콘 위에 설명 표시";
+"settings.panel.showsMenuBarIconTooltip.description" = "포인터를 잠시 올려두면 아이콘 위쪽, 가운데, 아래쪽의 의미와 현재 값을 표시합니다. 호버 패널 표시가 우선합니다.";
+"menuBar.tooltip.topAndRing" = "위쪽 / 링";
+"menuBar.tooltip.center" = "가울데";
+"menuBar.tooltip.bottom" = "아래쪽";
+"menuBar.tooltip.topLine" = "위쪽 줄";
+"menuBar.tooltip.bottomLine" = "아래쪽 줄";
+"menuBar.tooltip.content" = "표시 내용";
+"menuBar.tooltip.airPodsLeft" = "왼쪽 AirPod";
+"menuBar.tooltip.airPodsRight" = "오른쪽 AirPod";
 "settings.popup.volumeScroll.group" = "패널 스크롤";
 "settings.audio.volumeScroll.group" = "음량 스크롤";
 "settings.popup.panelScroll" = "패널 스크롤로 음량 조절";

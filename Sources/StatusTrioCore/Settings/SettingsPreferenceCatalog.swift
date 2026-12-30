@@ -6,9 +6,8 @@ import Foundation
 /// Helper opt-in, consent, telemetry, onboarding, shortcuts, development/test
 /// state, migration inputs and device identities are not portable. Language
 /// belongs to Localization and is handled by the transfer document/session.
-/// `enablesChargeToFullCancel` is deliberately device-local too: enabling it
-/// writes a system charge limit on cancel, so it keeps the confirmation the
-/// Settings switch exists for instead of arriving through an import.
+/// Ordinary appearance, layout, ordering and interaction preferences must be
+/// listed explicitly so a new installation can reproduce the settings pages.
 @MainActor
 enum SettingsPreferenceCatalog {
     private typealias Value = SettingsTransferValue
@@ -235,6 +234,21 @@ enum SettingsPreferenceCatalog {
             boolean("usesBatteryStatusColors", \.usesBatteryStatusColors, default: true),
             optionalBoolean("monochromeChargingRing", \.monochromeChargingRing),
             batteryColorsPreference,
+            enumeration("outerRingContent", \.outerRingContent, default: .systemBattery,
+                        allowed: OuterRingContent.allCases),
+            boolean("airPodsRingUsesDualRing", \.airPodsRingUsesDualRing, default: true),
+            boolean("showsAirPodsTopSymbolInRing", \.showsAirPodsTopSymbolInRing, default: true),
+            enumeration("airPodsRingFallback", \.airPodsRingFallback, default: .battery,
+                        allowed: AirPodsRingFallback.allCases),
+            bluetoothColorPreference(
+                "airPodsLeftArcColor", path: \.airPodsLeftArcColor, default: .systemBlue
+            ),
+            bluetoothColorPreference(
+                "airPodsRightArcColor", path: \.airPodsRightArcColor, default: .primary
+            ),
+            bluetoothColorPreference(
+                "airPodsSingleArcColor", path: \.airPodsSingleArcColor, default: .primary
+            ),
             enumeration("connectionCenterSource", \.connectionCenterSource, default: .network),
             customCenterIconPreference,
             enumeration("connectionCenterMetric", \.connectionCenterMetric,
@@ -250,11 +264,7 @@ enum SettingsPreferenceCatalog {
             enumeration("inputSourceMarkerStyle", \.inputSourceMarkerStyle, default: .systemIcon),
             enumeration("inputSourceCaseDisplay", \.inputSourceCaseDisplay, default: .follow),
             boolean("prioritizesNetworkErrors", \.prioritizesNetworkErrors, default: true),
-            bluetoothColorPreference,
-            // Deliberately excluded: the AirPods ring arc colours (left / right /
-            // single) are part of the icon appearance rebuilt from the settings
-            // surface, like the ring source, dual layout and fallback, so they
-            // stay out of the transfer document.
+            bluetoothColorPreference("bluetoothIconColor", path: \.bluetoothIconColor, default: .default),
             mapped("bluetoothAudioIconChoiceRawValue", \.bluetoothAudioIconChoiceRawValue,
                    default: BluetoothAudioIconChoice.automatic.rawValue,
                    decode: { value in
@@ -263,6 +273,9 @@ enum SettingsPreferenceCatalog {
                    }, encode: { .string($0) }),
             boolean("usesBluetoothAudioVolumeColor", \.usesBluetoothAudioVolumeColor, default: false),
             mapped("bluetoothVolumeColor", \.bluetoothVolumeColor, default: BluetoothVolumeColorSelection.default, decode: { value in guard case let .string(raw) = value else { return nil }; let parsed = BluetoothVolumeColorSelection(storageValue: raw); return parsed.storageValue == raw ? parsed : nil }, encode: { .string($0.storageValue) }),
+            enumeration("bottomIndicatorSource", \.bottomIndicatorSource,
+                        default: SettingsStore.defaultBottomIndicatorSource,
+                        allowed: BottomIndicatorSource.allCases),
             enumeration("volumeDisplayStyle", \.volumeDisplayStyle, default: SettingsStore.defaultVolumeDisplayStyle),
             enumeration("wifiBottomIndicatorStyle", \.wifiBottomIndicatorStyle,
                         default: SettingsStore.defaultWifiBottomIndicatorStyle),
@@ -288,6 +301,9 @@ enum SettingsPreferenceCatalog {
             boolean("showsLegacyChargeToFullButton", \.showsLegacyChargeToFullButton, default: false),
             enumeration("legacySleepPolicy", \.legacySleepPolicy, default: .pauseCharging),
             boolean("showsBatteryPowerModeButtons", \.showsBatteryPowerModeButtons, default: true),
+            boolean("allowLidSleepOnBattery", \.allowLidSleepOnBattery, default: true),
+            boolean("autoDisableLidSleepOnLowBattery", \.autoDisableLidSleepOnLowBattery, default: true),
+            boolean("turnsOffBuiltinDisplayOnLidClose", \.turnsOffBuiltinDisplayOnLidClose, default: true),
             number("batteryCriticalThreshold", \.batteryCriticalThreshold,
                    default: SettingsStore.defaultBatteryCriticalThreshold, range: SettingsStore.batteryCriticalThresholdRange, step: 1),
             number("autoLowPowerThreshold", \.autoLowPowerThreshold,
@@ -297,7 +313,11 @@ enum SettingsPreferenceCatalog {
             number("lowPowerAutoDisableThreshold", \.lowPowerAutoDisableThreshold,
                    default: SettingsStore.defaultLowPowerAutoDisableThreshold, range: SettingsStore.lowPowerAutoDisableThresholdRange, step: 1),
             boolean("autoEnablesLowPowerMode", \.autoEnablesLowPowerMode, default: false),
-            boolean("autoDisablesLowPowerModeAtThreshold", \.autoDisablesLowPowerModeAtThreshold, default: false)
+            boolean("autoDisablesLowPowerModeAtThreshold", \.autoDisablesLowPowerModeAtThreshold, default: false),
+            boolean("enablesChargeToFullCancel", \.enablesChargeToFullCancel, default: false),
+            number("chargeToFullRestoreLimit", \.chargeToFullRestoreLimit,
+                   default: SettingsStore.defaultChargeToFullRestoreLimit,
+                   range: SettingsStore.chargeToFullRestoreLimitRange, step: 5)
         ]
     }
 
@@ -333,6 +353,8 @@ enum SettingsPreferenceCatalog {
             boolean("showsBluetoothListeningMode", \.showsBluetoothListeningMode, default: true),
             boolean("showsBluetoothDeviceList", \.showsBluetoothDeviceList, default: true),
             boolean("hidesGhostBluetoothDevices", \.hidesGhostBluetoothDevices, default: true),
+            boolean("showsNearbyBluetoothBatteryDevices", \.showsNearbyBluetoothBatteryDevices, default: false),
+            boolean("showsMobileDeviceBatteryLevels", \.showsMobileDeviceBatteryLevels, default: false),
             integer("maxVisibleBluetoothDevices", \.maxVisibleBluetoothDevices,
                     default: SettingsStore.defaultMaxVisibleBluetoothDevices, range: SettingsStore.bluetoothDeviceLimitRange)
         ]
@@ -344,6 +366,10 @@ enum SettingsPreferenceCatalog {
             enabledSectionsPreference,
             menuBarInstancesPreference,
             menuBarGroupsPreference,
+            quickActionOrderPreference,
+            quickActionIDsPreference,
+            hardwareMonitorMetricOrderPreference,
+            enabledHardwareMonitorMetricsPreference,
             boolean("popupPanelScrollAdjustsVolume", \.popupPanelScrollAdjustsVolume,
                     default: SettingsStore.defaultPopupPanelScrollAdjustsVolume),
             boolean("popupPanelScrollWheelAdjustsSliders", \.popupPanelScrollWheelAdjustsSliders,
@@ -357,6 +383,10 @@ enum SettingsPreferenceCatalog {
             boolean("cleanKeyboardBlocksPointer", \.cleanKeyboardBlocksPointer, default: false),
             boolean("showsPanelDetailsAlongside", \.showsPanelDetailsAlongside, default: false),
             boolean("showsPanelOnHover", \.showsPanelOnHover, default: false),
+            boolean("showsMenuBarIconTooltip", \.showsMenuBarIconTooltip, default: true),
+            boolean("statusPanelBoldTextEnabled", \.statusPanelBoldTextEnabled, default: false),
+            boolean("statusPanelMediumTextEnabled", \.statusPanelMediumTextEnabled, default: true),
+            boolean("keepsPanelOpenWhenOpeningSettings", \.keepsPanelOpenWhenOpeningSettings, default: false),
             enumeration("panelOpenAnimation", \.panelOpenAnimation, default: .fade,
                         allowed: PanelOpenAnimation.allCases),
             number("popupScrollWheelStepPercent", \.popupScrollWheelStepPercent,
@@ -468,9 +498,13 @@ enum SettingsPreferenceCatalog {
             enumeration("ssdRingDisplayMode", \.ssdRingDisplayMode,
                         default: .used, allowed: RingValueDisplayMode.allCases),
             boolean("hardwareRingSplitGapProgress", \.hardwareRingSplitGapProgress, default: false),
+            boolean("hardwareSSDIncludeExternalInPercent", \.hardwareSSDIncludeExternalInPercent, default: false),
+            // Restore availability before any ring or metric that references temperature.
             boolean("hardwareTemperatureMonitoringEnabled",
                     \.hardwareTemperatureMonitoringEnabled, default: true),
-            // Apply the temperature switch before restoring the metric it makes available.
+            hardwareRingConfigurationPreference,
+            hardwareMonitorMetricColorsPreference,
+            hardwareDiskRingColorPreference,
             enumeration("bottomIndicatorMetric", \.bottomIndicatorMetric,
                         default: SettingsStore.defaultBottomIndicatorMetric,
                         allowed: BottomIndicatorMetric.allCases.filter { $0.hardwareMetric?.usesStatusSnapshot != true }),
@@ -478,10 +512,6 @@ enum SettingsPreferenceCatalog {
                         default: .temperature, allowed: HardwareRingCenterContent.allCases),
             enumeration("gpuRingCenterContent", \.gpuRingCenterContent,
                         default: .temperature, allowed: HardwareRingCenterContent.allCases)
-            // Appearance-only ring colours (hardwareMonitorMetricColors,
-            // hardwareDiskRingColor and the #398 memory-pressure colours) are
-            // intentionally excluded from settings transfer: they are
-            // per-surface cosmetics, not portable preferences.
         ]
     }
 
@@ -536,6 +566,38 @@ enum SettingsPreferenceCatalog {
                        guard let decoded = decode(value) else { return }
                        store[keyPath: path] = decoded
                    })
+    }
+
+    private static func jsonPreference<T: Codable & Equatable>(
+        _ key: String,
+        _ path: ReferenceWritableKeyPath<SettingsStore, T>,
+        default defaultValue: T,
+        normalized: @escaping (T) -> T
+    ) -> Preference {
+        func encode(_ value: T) -> Value {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            guard let data = try? encoder.encode(normalized(value)),
+                  let json = String(data: data, encoding: .utf8) else { return .string("") }
+            return .string(json)
+        }
+        func decode(_ value: Value) -> T? {
+            guard case let .string(json) = value,
+                  let data = json.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(T.self, from: data) else { return nil }
+            let result = normalized(decoded)
+            return result == decoded ? result : nil
+        }
+        return Preference(
+            key: key,
+            defaultValue: encode(defaultValue),
+            read: { encode($0[keyPath: path]) },
+            isValid: { decode($0) != nil },
+            write: { value, store in
+                guard let decoded = decode(value) else { return }
+                store[keyPath: path] = decoded
+            }
+        )
     }
 
     private static func boolean(
@@ -635,12 +697,67 @@ enum SettingsPreferenceCatalog {
         }, encode: { .number(Double($0)) })
     }
 
-    private static var bluetoothColorPreference: Preference {
-        mapped("bluetoothIconColor", \.bluetoothIconColor, default: .default, decode: { value in
+    private static func bluetoothColorPreference(
+        _ key: String,
+        path: ReferenceWritableKeyPath<SettingsStore, BluetoothIconColorSelection>,
+        default defaultValue: BluetoothIconColorSelection
+    ) -> Preference {
+        mapped(key, path, default: defaultValue, decode: { value in
             guard case let .string(raw) = value,
                   raw == "blue" || raw == "primary" || validCustomColor(raw) else { return nil }
             return BluetoothIconColorSelection(storageValue: raw)
         }, encode: { .string($0.storageValue) })
+    }
+
+    private static var hardwareRingConfigurationPreference: Preference {
+        jsonPreference(
+            "hardwareRingConfiguration",
+            \.hardwareRingConfiguration,
+            default: HardwareRingConfiguration.default.migratingLegacyTopIcon(),
+            normalized: { $0.normalized().migratingLegacyTopIcon() }
+        )
+    }
+
+    private static var hardwareDiskRingColorPreference: Preference {
+        jsonPreference(
+            "hardwareDiskRingColor",
+            \.hardwareDiskRingColor,
+            default: HardwareRingColorConfiguration.solidStateDriveColor,
+            normalized: { $0.normalized() }
+        )
+    }
+
+    private static var hardwareMonitorMetricColorsPreference: Preference {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        func encode(_ colors: [HardwareMonitorMetric: IconRGBA]) -> Value {
+            let keyed = Dictionary(uniqueKeysWithValues: colors.map { ($0.key.rawValue, $0.value.normalized()) })
+            guard let data = try? encoder.encode(keyed),
+                  let json = String(data: data, encoding: .utf8) else { return .string("") }
+            return .string(json)
+        }
+        func decode(_ value: Value) -> [HardwareMonitorMetric: IconRGBA]? {
+            guard case let .string(json) = value,
+                  let data = json.data(using: .utf8),
+                  let keyed = try? JSONDecoder().decode([String: IconRGBA].self, from: data) else { return nil }
+            var colors: [HardwareMonitorMetric: IconRGBA] = [:]
+            for (raw, color) in keyed {
+                guard let metric = HardwareMonitorMetric(rawValue: raw),
+                      color.normalized() == color else { return nil }
+                colors[metric] = color
+            }
+            return colors
+        }
+        return Preference(
+            key: "hardwareMonitorMetricColors",
+            defaultValue: encode([:]),
+            read: { encode($0.hardwareMonitorMetricColors) },
+            isValid: { decode($0) != nil },
+            write: { value, store in
+                guard let colors = decode(value) else { return }
+                store.hardwareMonitorMetricColors = colors
+            }
+        )
     }
 
     private static var panelLevelSliderColorPreference: Preference {
@@ -765,6 +882,112 @@ enum SettingsPreferenceCatalog {
 
     private static func sectionValues(_ sections: [PopupSection]) -> Value {
         .array(sections.map { .string($0.rawValue) })
+    }
+
+    private static func identifiers<T: RawRepresentable & Hashable>(
+        _ value: Value,
+        allowed: [T],
+        requiresFullOrder: Bool,
+        allowsEmpty: Bool
+    ) -> [T]? where T.RawValue == String {
+        guard case let .array(elements) = value, allowsEmpty || !elements.isEmpty else { return nil }
+        var result: [T] = []
+        var seen: Set<T> = []
+        for element in elements {
+            guard case let .string(raw) = element,
+                  let item = allowed.first(where: { $0.rawValue == raw }),
+                  seen.insert(item).inserted else { return nil }
+            result.append(item)
+        }
+        if requiresFullOrder, seen != Set(allowed) { return nil }
+        return result
+    }
+
+    private static func identifierValues<T: RawRepresentable>(_ values: [T]) -> Value where T.RawValue == String {
+        .array(values.map { .string($0.rawValue) })
+    }
+
+    private static var quickActionOrderPreference: Preference {
+        Preference(
+            key: "quickActionOrder",
+            defaultValue: identifierValues(QuickActionID.catalogOrder),
+            read: { identifierValues($0.quickActionOrder) },
+            isValid: {
+                identifiers($0, allowed: QuickActionID.catalogOrder, requiresFullOrder: true, allowsEmpty: false) != nil
+            },
+            write: { value, store in
+                guard let order = identifiers(
+                    value, allowed: QuickActionID.catalogOrder, requiresFullOrder: true, allowsEmpty: false
+                ) else { return }
+                for (destination, action) in order.enumerated() {
+                    guard let source = store.quickActionOrder.firstIndex(of: action), source != destination else { continue }
+                    store.moveQuickActions(fromOffsets: IndexSet(integer: source), toOffset: destination)
+                }
+            }
+        )
+    }
+
+    private static var quickActionIDsPreference: Preference {
+        Preference(
+            key: "quickActionIDs",
+            defaultValue: identifierValues(QuickActionID.defaultEnabledOrder),
+            read: { identifierValues($0.quickActionIDs) },
+            isValid: {
+                identifiers($0, allowed: QuickActionID.catalogOrder, requiresFullOrder: false, allowsEmpty: true) != nil
+            },
+            write: { value, store in
+                guard let selected = identifiers(
+                    value, allowed: QuickActionID.catalogOrder, requiresFullOrder: false, allowsEmpty: true
+                ) else { return }
+                let enabled = Set(selected)
+                for action in QuickActionID.catalogOrder {
+                    store.setQuickAction(action, enabled: enabled.contains(action))
+                }
+            }
+        )
+    }
+
+    private static var hardwareMonitorMetricOrderPreference: Preference {
+        Preference(
+            key: "hardwareMonitorMetricOrder",
+            defaultValue: identifierValues(SettingsStore.defaultHardwareMonitorMetricOrder),
+            read: { identifierValues($0.hardwareMonitorMetricOrder) },
+            isValid: {
+                identifiers($0, allowed: HardwareMonitorMetric.allCases, requiresFullOrder: true, allowsEmpty: false) != nil
+            },
+            write: { value, store in
+                guard let order = identifiers(
+                    value, allowed: HardwareMonitorMetric.allCases, requiresFullOrder: true, allowsEmpty: false
+                ) else { return }
+                for (destination, metric) in order.enumerated() {
+                    guard let source = store.hardwareMonitorMetricOrder.firstIndex(of: metric), source != destination else { continue }
+                    store.moveHardwareMonitorMetrics(fromOffsets: IndexSet(integer: source), toOffset: destination)
+                }
+            }
+        )
+    }
+
+    private static var enabledHardwareMonitorMetricsPreference: Preference {
+        Preference(
+            key: "enabledHardwareMonitorMetrics",
+            defaultValue: identifierValues(SettingsStore.defaultEnabledHardwareMonitorMetrics.sorted { $0.rawValue < $1.rawValue }),
+            read: { identifierValues($0.enabledHardwareMonitorMetrics.sorted { $0.rawValue < $1.rawValue }) },
+            isValid: {
+                identifiers($0, allowed: HardwareMonitorMetric.allCases, requiresFullOrder: false, allowsEmpty: false) != nil
+            },
+            write: { value, store in
+                guard let selected = identifiers(
+                    value, allowed: HardwareMonitorMetric.allCases, requiresFullOrder: false, allowsEmpty: false
+                ) else { return }
+                let enabled = Set(selected)
+                for metric in HardwareMonitorMetric.allCases where enabled.contains(metric) {
+                    store.setHardwareMonitorMetric(metric, enabled: true)
+                }
+                for metric in HardwareMonitorMetric.allCases where !enabled.contains(metric) {
+                    store.setHardwareMonitorMetric(metric, enabled: false)
+                }
+            }
+        )
     }
 
     private static var popupOrderPreference: Preference {

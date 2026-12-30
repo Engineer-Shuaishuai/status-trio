@@ -61,6 +61,11 @@ final class AnchoredStatusPanel: NSPanel {
     /// `nil` keeps the native "always dismiss on focus loss" behaviour.
     var shouldDeferDismissalOnFocusLoss: (() -> Bool)?
 
+    /// Consulted after the status-item press guard. Returning `false` keeps the
+    /// panel open for Settings handoffs and side-by-side use; `nil` preserves
+    /// the default "always dismiss on focus loss" behaviour.
+    var shouldDismissOnFocusLoss: (() -> Bool)?
+
     /// Set only for the Debug background-testing route. A visible nonactivating
     /// panel can still become key when AppKit orders it in; refusing key status
     /// keeps application activation and keyboard focus with the user's app.
@@ -1058,6 +1063,7 @@ final class AnchoredStatusPanel: NSPanel {
         guard isShown else { return }
         if detailPlacement != nil { return }
         if shouldDeferDismissalOnFocusLoss?() == true { return }
+        if shouldDismissOnFocusLoss?() == false { return }
         performClose(nil)
     }
 
@@ -1311,6 +1317,7 @@ final class AdaptiveGlassEffectView: NSGlassEffectView {
 @MainActor
 final class StatusPanelContentViewController: NSViewController {
     let hostingController: NSViewController
+    let cornerRadius: CGFloat
 
     /// The user's chosen style. The effective style can differ when Reduce
     /// Transparency forces a solid fill.
@@ -1329,11 +1336,13 @@ final class StatusPanelContentViewController: NSViewController {
         hostingController: NSViewController,
         backgroundStyle: PanelBackgroundStyle,
         liquidGlassAppearance: LiquidGlassAppearance = .standard,
+        cornerRadius: CGFloat = AnchoredStatusPanel.cornerRadius,
         isReduceTransparencyEnabled: @escaping () -> Bool = {
             NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         }
     ) {
         self.hostingController = hostingController
+        self.cornerRadius = cornerRadius
         self.backgroundStyle = backgroundStyle
         self.liquidGlassAppearance = liquidGlassAppearance
         self.isReduceTransparencyEnabled = isReduceTransparencyEnabled
@@ -1351,7 +1360,7 @@ final class StatusPanelContentViewController: NSViewController {
         // Clip at the window's root as well as at the glass surface. The
         // glass rounds its own material; it does not round its ancestor's
         // backing layer or rectangular descendant drawing outside the curve.
-        container.layer?.cornerRadius = AnchoredStatusPanel.cornerRadius
+        container.layer?.cornerRadius = cornerRadius
         container.layer?.masksToBounds = true
         view = container
 
@@ -1435,7 +1444,7 @@ final class StatusPanelContentViewController: NSViewController {
             return
         }
 
-        container.layer?.cornerRadius = AnchoredStatusPanel.cornerRadius
+        container.layer?.cornerRadius = cornerRadius
         container.layer?.masksToBounds = true
         let background = makeBackgroundView(in: container)
         background.autoresizingMask = [.width, .height]
@@ -1462,7 +1471,7 @@ final class StatusPanelContentViewController: NSViewController {
         case .liquidGlass:
             if #available(macOS 26.0, *) {
                 let glass = AdaptiveGlassEffectView(frame: container.bounds)
-                glass.cornerRadius = AnchoredStatusPanel.cornerRadius
+                glass.cornerRadius = cornerRadius
                 glass.liquidGlassAppearance = liquidGlassAppearance
                 glass.applyGlassAppearance()
                 // Keep the SwiftUI hosting view one plain container away from
@@ -1488,7 +1497,7 @@ final class StatusPanelContentViewController: NSViewController {
         case .solid:
             let solid = SolidPanelBackgroundView(frame: container.bounds)
             solid.wantsLayer = true
-            solid.layer?.cornerRadius = AnchoredStatusPanel.cornerRadius
+            solid.layer?.cornerRadius = cornerRadius
             solid.layer?.masksToBounds = true
             return solid
         }
@@ -1500,7 +1509,7 @@ final class StatusPanelContentViewController: NSViewController {
         effect.blendingMode = .behindWindow
         effect.state = .active
         effect.wantsLayer = true
-        effect.layer?.cornerRadius = AnchoredStatusPanel.cornerRadius
+        effect.layer?.cornerRadius = cornerRadius
         effect.layer?.masksToBounds = true
         return effect
     }

@@ -22,6 +22,8 @@ enum SettingsMetrics {
     /// The page's top margin, owned by the pinned menu bar preview when the page
     /// has one.
     static let pageTopMargin: CGFloat = 20
+    /// Fixed title area above the current detail page, matching System Settings.
+    static let detailHeaderHeight: CGFloat = 52
     /// How far the selection ring is drawn outside its card: the gap plus the
     /// stroke, on every side.
     static let selectionRingInset: CGFloat = 5
@@ -1191,6 +1193,19 @@ struct SidebarMaterial: NSViewRepresentable {
         let view = NSVisualEffectView()
         view.material = .sidebar
         view.blendingMode = .behindWindow
+        view.state = .followsWindowActiveState
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
+/// Translucent title material for the fixed header above a settings detail page.
+struct SettingsDetailMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .titlebar
+        view.blendingMode = .withinWindow
         view.state = .followsWindowActiveState
         return view
     }

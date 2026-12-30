@@ -590,6 +590,16 @@
 "settings.panel.showsDetailsAlongside.description" = "عند التفعيل، تُفتح صفحات التفاصيل يمين لوحة الحالة ثم يسارها. وإذا لم يتسع أي جانب، تُفتح داخل اللوحة.";
 "settings.panel.showsPanelOnHover" = "إظهار اللوحة عند التمرير";
 "settings.panel.showsPanelOnHover.description" = "إبقاء المؤشر على أيقونة شريط القوائم نحو 0.3 ثانية يفتح اللوحة. الانتقال إليها يبقيها مفتوحة؛ مغادرة الاثنين يغلقها بعد تأخير قصير. النقر ما زال يبدّلها.";
+"settings.panel.showsMenuBarIconTooltip" = "إظهار وصف الأيقونة عند التمرير";
+"settings.panel.showsMenuBarIconTooltip.description" = "يعرض بعد توقف قصير معنى المناطق العلوية والوسطى والسفلية وقيمها الحالية. تظل لوحة التمرير لها الأولوية.";
+"menuBar.tooltip.topAndRing" = "الأعلى / الحلقة";
+"menuBar.tooltip.center" = "الوسط";
+"menuBar.tooltip.bottom" = "الأسفل";
+"menuBar.tooltip.topLine" = "السطر العلوي";
+"menuBar.tooltip.bottomLine" = "السطر السفلي";
+"menuBar.tooltip.content" = "المحتوى";
+"menuBar.tooltip.airPodsLeft" = "AirPod اليسرى";
+"menuBar.tooltip.airPodsRight" = "AirPod اليمنى";
 "settings.popup.volumeScroll.group" = "تمرير اللوحة";
 "settings.audio.volumeScroll.group" = "تمرير مستوى الصوت";
 "settings.popup.panelScroll" = "تمرير اللوحة لضبط مستوى الصوت";

@@ -259,6 +259,45 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertTrue(panel.isShown)
     }
 
+    func testApplicationFocusLossUsesControllerDismissalPolicy() {
+        let anchorWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 800, width: 40, height: 24),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        let anchorView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 24))
+        anchorWindow.contentView = anchorView
+
+        let panel = AnchoredStatusPanel()
+        panel.avoidsOrderFrontRegardlessForTesting = true
+        panel.disablesKeyWindowForTesting = true
+        var allowsFocusDismissal = false
+        panel.shouldDismissOnFocusLoss = { allowsFocusDismissal }
+        panel.installContent(
+            StatusPanelHostingController(rootView: FixedContent()),
+            backgroundStyle: .solid
+        )
+        panel.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY, revealStyle: .none)
+        defer { panel.performClose(nil) }
+
+        NotificationCenter.default.post(
+            name: NSApplication.didResignActiveNotification,
+            object: NSApp
+        )
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(panel.isShown)
+
+        allowsFocusDismissal = true
+        let didClose = expectation(forNotification: AnchoredStatusPanel.didCloseNotification, object: panel)
+        NotificationCenter.default.post(
+            name: NSApplication.didResignActiveNotification,
+            object: NSApp
+        )
+        wait(for: [didClose], timeout: 1.0)
+        XCTAssertFalse(panel.isShown)
+    }
+
     func testAttachedDetailPanelDoesNotCloseIndependentlyOnActiveSpaceDidChange() {
         let panel = AnchoredStatusPanel()
         panel.avoidsOrderFrontRegardlessForTesting = true

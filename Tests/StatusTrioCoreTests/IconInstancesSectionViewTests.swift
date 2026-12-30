@@ -261,6 +261,31 @@ final class IconInstancesSectionViewTests: XCTestCase {
         )
     }
 
+    func testRingRowsFollowDefaultGroupOrderBeforeAndAfterDragging() throws {
+        let suite = makeSuite()
+        defer { clear(suite) }
+        let localization = makeLocalization(suite.defaults)
+        let store = makeStore(suite.defaults)
+        let first = ringInstance(name: "First", store: store)
+        let second = ringInstance(name: "Second", store: store)
+        for instance in [first, second] {
+            store.updateMenuBarInstance(instance)
+            XCTAssertTrue(store.setMenuBarInstanceGroup(instance.id, groupID: MenuBarGroup.defaultID))
+        }
+        store.moveMenuBarGroupMember(.instance(second.id), toPosition: 0, in: MenuBarGroup.defaultID)
+        let list = model(store, localization)
+
+        XCTAssertEqual(list.ringInstances.map(\.id), [second.id, first.id])
+
+        list.move(from: 1, to: 3)
+
+        XCTAssertEqual(list.ringInstances.map(\.id), [first.id, second.id])
+        XCTAssertEqual(
+            store.menuBarGroups.group(id: MenuBarGroup.defaultID)?.members,
+            [.instance(first.id), .mainIcon, .instance(second.id)]
+        )
+    }
+
     func testMainRowCannotBeMoved() {
         let suite = makeSuite()
         defer { clear(suite) }

@@ -212,6 +212,11 @@ final class StatusBarController: NSObject {
     private var isHoverPresentationEnabled = false
     private var hoverIntent = PopoverHoverIntent()
     private var hoverTask: Task<Void, Never>?
+    private var isMenuBarIconTooltipEnabled = false
+    private let menuBarIconTooltipController = MenuBarIconTooltipController()
+    private var menuBarIconTooltipHoverState = MenuBarIconTooltipHoverState()
+    private var menuBarIconTooltipTask: Task<Void, Never>?
+    private var menuBarIconTooltipTarget: MenuBarIconTooltipTarget?
     /// True only while the panel was opened by hovering and is still in its
     /// auto-hide form. Clicking the status item pins it into the normal,
     /// click-opened state instead of closing it.
@@ -231,6 +236,7 @@ final class StatusBarController: NSObject {
     /// instances runs through one global mouse-moved monitor; `NSTrackingArea`
     /// never fires on status-bar buttons.
     var menuBarInstanceHoverProvider: (() -> [MenuBarInstanceHoverTarget])?
+    var menuBarIconTooltipProvider: (() -> [MenuBarIconTooltipTarget])?
     /// The reveal animation the current presentation actually uses, so the
     /// attached detail can fade for exactly as long as the summary.
     private var statusItemHoverTracking: PopoverHoverTracking?
@@ -351,6 +357,9 @@ final class StatusBarController: NSObject {
     var isMenuBarVisible: Bool { isMainIconRequestedVisible }
     private var accessibilityKey: StatusBarAccessibilityKey?
     private var latestIconOutput: IconPresentationOutput
+    var menuBarIconTooltipDescriptor: MenuBarIconTooltipDescriptor? {
+        latestIconOutput.menuBarTooltip
+    }
     /// While every display is asleep the status item is not visible; AppKit
     /// snapshots and icon rasterization would be pure idle work. Wake
     /// re-renders immediately, and a settings change during display sleep is
@@ -683,12 +692,14 @@ final class StatusBarController: NSObject {
             .sink { [weak self] style in
                 self?.popover.applyBackgroundStyle(style)
                 self?.detailPanel.applyBackgroundStyle(style)
+                self?.menuBarIconTooltipController.applyBackgroundStyle(style)
             }
 
         panelLiquidGlassCancellable = settings.panelLiquidGlassAppearancePublisher
             .sink { [weak self] appearance in
                 self?.popover.applyLiquidGlassAppearance(appearance)
                 self?.detailPanel.applyLiquidGlassAppearance(appearance)
+                self?.menuBarIconTooltipController.applyLiquidGlassAppearance(appearance)
             }
 
         systemColorsCancellable = NotificationCenter.default
@@ -697,6 +708,7 @@ final class StatusBarController: NSObject {
             .sink { [weak self] _ in
                 self?.popover.refreshLiquidGlassAppearanceForSystemColors()
                 self?.detailPanel.refreshLiquidGlassAppearanceForSystemColors()
+                self?.menuBarIconTooltipController.refreshLiquidGlassAppearanceForSystemColors()
             }
 
         // Issue #406: the status panel and its attached detail panel follow the
@@ -717,6 +729,7 @@ final class StatusBarController: NSObject {
             .sink { [weak self] _ in
                 self?.popover.refreshBackgroundForAccessibilityChange()
                 self?.detailPanel.refreshBackgroundForAccessibilityChange()
+                self?.menuBarIconTooltipController.refreshBackgroundForAccessibilityChange()
             }
 
         // Drive the lid-sleep battery policy from Settings.
@@ -854,7 +867,7 @@ final class StatusBarController: NSObject {
             isStatusItemVisible = true
             statusItem.isVisible = true
             installStatusItemHoverTracking()
-            if isHoverPresentationEnabled { installHoverMouseMonitors() }
+            updateHoverInteraction()
         } else {
             StatusItemPlacement.rememberCurrentPosition(
                 defaults: statusItemDefaults,
@@ -871,7 +884,8 @@ final class StatusBarController: NSObject {
             removeStatusItemHoverTracking()
             cancelHoverTransition()
             removePanelHoverTracking()
-            removeHoverMouseMonitors()
+            updateHoverInteraction()
+            hideMenuBarIconTooltip()
             hoverGroupTracker.reset()
         }
         visibilityDidChange?()
@@ -897,7 +911,7 @@ final class StatusBarController: NSObject {
             resetStaticPresentation()
             renderLatestScene()
             installStatusItemHoverTracking()
-            if isHoverPresentationEnabled { installHoverMouseMonitors() }
+            updateHoverInteraction()
         } else {
             StatusItemPlacement.rememberCurrentPosition(
                 defaults: statusItemDefaults,
@@ -925,8 +939,8 @@ final class StatusBarController: NSObject {
             removeStatusItemHoverTracking()
             cancelHoverTransition()
             removePanelHoverTracking()
-            // A hidden icon has no hover to track; stop the global monitor too.
-            removeHoverMouseMonitors()
+            updateHoverInteraction()
+            hideMenuBarIconTooltip()
             hoverGroupTracker.reset()
         }
         visibilityDidChange?()
@@ -1123,6 +1137,7 @@ final class StatusBarController: NSObject {
         isPopoverClosing = false
         popoverPresentedByHover = false
         cancelHoverTransition()
+        hideMenuBarIconTooltip()
         popoverToggleGate = PopoverToggleGate(lockout: Self.popoverToggleLockoutInterval)
     }
 
@@ -1292,6 +1307,10 @@ final class StatusBarController: NSObject {
                 isMouseButtonDown: NSEvent.pressedMouseButtons != 0
             )
         }
+        let focusPolicy = PanelFocusDismissPolicy()
+        popover.shouldDismissOnFocusLoss = { [weak self] in
+            self?.shouldDismissPanelForFocusLoss(policy: focusPolicy) ?? true
+        }
         configureDetailPanel()
     }
 
@@ -1299,9 +1318,20 @@ final class StatusBarController: NSObject {
 
     private func configureHoverPresentation() {
         hoverPreferenceCancellable = settings.$showsPanelOnHover
-            .removeDuplicates()
-            .sink { [weak self] enabled in
-                self?.setHoverPresentationEnabled(enabled)
+            .combineLatest(settings.$showsMenuBarIconTooltip)
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] panelHoverEnabled, tooltipEnabled in
+                guard let self else { return }
+                isMenuBarIconTooltipEnabled = tooltipEnabled
+                setHoverPresentationEnabled(panelHoverEnabled)
+                updateHoverInteraction()
+                if !MenuBarIconTooltipHoverState.allowsTooltip(
+                    settingEnabled: tooltipEnabled,
+                    panelHoverEnabled: panelHoverEnabled,
+                    panelShown: popover.isShown
+                ) {
+                    hideMenuBarIconTooltip()
+                }
             }
     }
 
@@ -1310,14 +1340,20 @@ final class StatusBarController: NSObject {
         isHoverPresentationEnabled = enabled
         if enabled {
             installStatusItemHoverTracking()
-            installHoverMouseMonitors()
             refreshPanelHoverTracking()
         } else {
             removeStatusItemHoverTracking()
-            removeHoverMouseMonitors()
             removePanelHoverTracking()
             cancelHoverTransition()
             hoverGroupTracker.reset()
+        }
+    }
+
+    private func updateHoverInteraction() {
+        if isHoverPresentationEnabled || isMenuBarIconTooltipEnabled {
+            installHoverMouseMonitors()
+        } else {
+            removeHoverMouseMonitors()
         }
     }
 
@@ -1342,19 +1378,31 @@ final class StatusBarController: NSObject {
         guard hoverMouseLocalMonitor == nil, hoverMouseGlobalMonitor == nil else { return }
         // Local events cover our own windows (the real status item when this app
         // is active); global events cover the mirrored items on other displays.
-        hoverMouseLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) {
+        let eventTypes: NSEvent.EventTypeMask = [
+            .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown,
+        ]
+        hoverMouseLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: eventTypes) {
             [weak self] event in
             MainActor.assumeIsolated {
-                self?.refreshStatusItemHoverState()
+                self?.handleHoverMouseEvent(event.type)
             }
             return event
         }
-        hoverMouseGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) {
-            [weak self] _ in
+        hoverMouseGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: eventTypes) {
+            [weak self] event in
+            let eventType = event.type
             Task { @MainActor [weak self] in
-                self?.refreshStatusItemHoverState()
+                self?.handleHoverMouseEvent(eventType)
             }
         }
+    }
+
+    private func handleHoverMouseEvent(_ eventType: NSEvent.EventType) {
+        guard eventType == .mouseMoved else {
+            hideMenuBarIconTooltip()
+            return
+        }
+        refreshStatusItemHoverState()
     }
 
     private func removeHoverMouseMonitors() {
@@ -1370,30 +1418,125 @@ final class StatusBarController: NSObject {
     }
 
     private func refreshStatusItemHoverState() {
-        guard isHoverPresentationEnabled else { return }
+        guard isHoverPresentationEnabled || isMenuBarIconTooltipEnabled else { return }
         let point = NSEvent.mouseLocation
         let regions = statusItemHoverRegions()
-        let instanceTargets = menuBarInstanceHoverProvider?() ?? []
-        let presentation = PopoverHoverPresentation(
-            statusItemFrames: regions + instanceTargets.map(\.frame),
-            panelFrames: panelWindowFrames)
-        // Group state comes first so entering any hover target from outside
-        // cancels a stale hide before the target path schedules a show.
-        switch hoverGroupTracker.update(inside: presentation.isWithinHoverArea(point)) {
-        case .cancelPending:
-            cancelHoverTransition()
-        case .scheduleHide:
-            if popover.isShown, popoverPresentedByHover {
-                scheduleHoverTransition(.hide)
+        let instanceTargets = isHoverPresentationEnabled
+            ? (menuBarInstanceHoverProvider?() ?? [])
+            : []
+        if isHoverPresentationEnabled {
+            let presentation = PopoverHoverPresentation(
+                statusItemFrames: regions + instanceTargets.map(\.frame),
+                panelFrames: panelWindowFrames)
+            // Group state comes first so entering any hover target from outside
+            // cancels a stale hide before the target path schedules a show.
+            switch hoverGroupTracker.update(inside: presentation.isWithinHoverArea(point)) {
+            case .cancelPending:
+                cancelHoverTransition()
+            case .scheduleHide:
+                if popover.isShown, popoverPresentedByHover {
+                    scheduleHoverTransition(.hide)
+                }
+            case .none:
+                break
             }
-        case .none:
-            break
+            let kind = MenuBarHoverTargetResolver.kind(
+                at: point,
+                mainRects: regions,
+                instanceTargets: instanceTargets)
+            setPointerHoverTarget(kind)
+        } else if pointerHoverTargetKind != nil {
+            setPointerHoverTarget(nil)
         }
-        let kind = MenuBarHoverTargetResolver.kind(
-            at: point,
-            mainRects: regions,
-            instanceTargets: instanceTargets)
-        setPointerHoverTarget(kind)
+        refreshMenuBarIconTooltip(at: point, mainRegions: regions)
+    }
+
+    private func refreshMenuBarIconTooltip(at point: NSPoint, mainRegions: [NSRect]) {
+        guard MenuBarIconTooltipHoverState.allowsTooltip(
+            settingEnabled: isMenuBarIconTooltipEnabled,
+            panelHoverEnabled: isHoverPresentationEnabled,
+            panelShown: popover.isShown
+        ) else {
+            hideMenuBarIconTooltip()
+            return
+        }
+
+        let instanceTargets = menuBarIconTooltipProvider?() ?? []
+        var target = instanceTargets.first {
+            PopoverHoverPresentation.containsInclusive($0.frame, point)
+        }
+        if target == nil, let descriptor = menuBarIconTooltipDescriptor,
+           let frame = mainRegions.first(where: {
+               PopoverHoverPresentation.containsInclusive($0, point)
+           }) {
+            target = MenuBarIconTooltipTarget(
+                kind: .mainItem,
+                frame: frame,
+                descriptor: descriptor
+            )
+        }
+        let identity = target.flatMap { target -> MenuBarIconTooltipHoverState.Identity? in
+            guard let region = target.descriptor.region(at: point, in: target.frame) else {
+                return nil
+            }
+            return MenuBarIconTooltipHoverState.Identity(kind: target.kind, region: region)
+        }
+        let action = menuBarIconTooltipHoverState.update(to: identity)
+        if let target { menuBarIconTooltipTarget = target }
+        switch action {
+        case .none:
+            if menuBarIconTooltipController.isVisible, let target, let identity {
+                menuBarIconTooltipController.show(
+                    target.descriptor,
+                    highlightedRegion: identity.region,
+                    localization: localization,
+                    anchoredTo: target.frame
+                )
+            }
+        case .schedule:
+            menuBarIconTooltipTask?.cancel()
+            menuBarIconTooltipController.hide()
+            guard let identity else { return }
+            menuBarIconTooltipTask = Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: MenuBarIconTooltipController.showDelay)
+                } catch {
+                    return
+                }
+                guard let self, !Task.isCancelled,
+                      menuBarIconTooltipHoverState.current == identity else { return }
+                showHoveredMenuBarIconTooltip()
+            }
+        case .show:
+            menuBarIconTooltipTask?.cancel()
+            showHoveredMenuBarIconTooltip()
+        case .hide:
+            hideMenuBarIconTooltip()
+        }
+    }
+
+    private func showHoveredMenuBarIconTooltip() {
+        guard MenuBarIconTooltipHoverState.allowsTooltip(
+            settingEnabled: isMenuBarIconTooltipEnabled,
+            panelHoverEnabled: isHoverPresentationEnabled,
+            panelShown: popover.isShown
+        ), let target = menuBarIconTooltipTarget,
+           let identity = menuBarIconTooltipHoverState.current else { return }
+        menuBarIconTooltipController.show(
+            target.descriptor,
+            highlightedRegion: identity.region,
+            localization: localization,
+            anchoredTo: target.frame
+        )
+        menuBarIconTooltipHoverState.didShow()
+    }
+
+    private func hideMenuBarIconTooltip() {
+        menuBarIconTooltipTask?.cancel()
+        menuBarIconTooltipTask = nil
+        menuBarIconTooltipTarget = nil
+        menuBarIconTooltipHoverState.reset()
+        menuBarIconTooltipController.hide()
     }
 
     private func setPointerHoverTarget(_ kind: MenuBarHoverTargetKind?) {
@@ -2250,6 +2393,7 @@ final class StatusBarController: NSObject {
         presentedFromDock: Bool = false,
         instancePanelMode: InstancePanelMode? = nil
     ) {
+        hideMenuBarIconTooltip()
         hasPresentedPopover = true
         coldOpenPrewarmTask?.cancel()
         coldOpenPrewarmTask = nil
@@ -2470,11 +2614,11 @@ final class StatusBarController: NSObject {
               // up while the user works; it must not be closed by a focus change.
               !popover.disablesDismissOnResignForTesting,
               let candidateWindow = notification.object as? NSWindow else { return }
+        guard !settings.keepsPanelOpenWhenOpeningSettings else { return }
         let candidate = focusedWindowDescriptor(for: candidateWindow)
         if !candidate.isPanel, candidate.isVisible, candidate.level == .normal {
             settingsHandoffSuppressionDeadline = nil
         }
-        guard !settings.keepsPanelOpenWhenOpeningSettings else { return }
         guard policy.shouldDismiss(for: candidate) else { return }
         popover.performClose(nil)
     }
@@ -2517,10 +2661,7 @@ final class StatusBarController: NSObject {
         }
     }
 
-    private func dismissPanelAfterKeyResignIfNeeded(policy: PanelFocusDismissPolicy) {
-        guard popover.isShown,
-              !isPopoverClosing,
-              !popover.disablesDismissOnResignForTesting else { return }
+    private func shouldDismissPanelForFocusLoss(policy: PanelFocusDismissPolicy) -> Bool {
         let isOpeningSettingsHandoff = settingsHandoffSuppressionDeadline.map { Date() < $0 } ?? false
         let context = PanelFocusDismissPolicy.ResignKeyContext(
             currentKeyWindow: NSApp.keyWindow.map { focusedWindowDescriptor(for: $0) },
@@ -2530,7 +2671,14 @@ final class StatusBarController: NSObject {
             isOpeningSettingsHandoff: isOpeningSettingsHandoff,
             shouldDeferDismissalOnFocusLoss: popover.shouldDeferDismissalOnFocusLoss?() ?? false
         )
-        guard policy.shouldDismissOnKeyResign(for: context) else { return }
+        return policy.shouldDismissOnKeyResign(for: context)
+    }
+
+    private func dismissPanelAfterKeyResignIfNeeded(policy: PanelFocusDismissPolicy) {
+        guard popover.isShown,
+              !isPopoverClosing,
+              !popover.disablesDismissOnResignForTesting,
+              shouldDismissPanelForFocusLoss(policy: policy) else { return }
         closePopover()
     }
 

@@ -244,6 +244,45 @@ final class DefaultMenuBarGroupTests: XCTestCase {
         )
     }
 
+    func testMovingInstanceSynchronizesOnlyDefaultGroupOrder() throws {
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = makeStore(defaults)
+        let a = MenuBarInstance(name: "A")
+        let b = MenuBarInstance(name: "B")
+        let c = MenuBarInstance(name: "C")
+        let d = MenuBarInstance(name: "D")
+        store.menuBarInstances = MenuBarInstancesConfiguration(instances: [a, b, c, d])
+        let custom = try XCTUnwrap(store.addMenuBarGroup(name: "Custom"))
+        XCTAssertTrue(store.setMenuBarInstanceGroup(a.id, groupID: MenuBarGroup.defaultID))
+        XCTAssertTrue(store.setMenuBarInstanceGroup(b.id, groupID: MenuBarGroup.defaultID))
+        XCTAssertTrue(store.setMenuBarInstanceGroup(c.id, groupID: custom.id))
+        XCTAssertTrue(store.setMenuBarInstanceGroup(d.id, groupID: custom.id))
+        store.moveMenuBarGroupMember(in: custom.id, from: 1, to: 0)
+        store.moveMenuBarGroupMember(.instance(a.id), toPosition: 0, in: MenuBarGroup.defaultID)
+        XCTAssertEqual(
+            try defaultGroup(in: store).members,
+            [.instance(a.id), .mainIcon, .instance(b.id)]
+        )
+        XCTAssertEqual(
+            store.menuBarGroups.group(id: custom.id)?.members,
+            [.instance(d.id), .instance(c.id)]
+        )
+
+        store.moveMenuBarInstance(from: 0, to: 2)
+
+        XCTAssertEqual(store.menuBarInstances.instances.map(\.id), [b.id, c.id, a.id, d.id])
+        XCTAssertEqual(
+            try defaultGroup(in: store).members,
+            [.instance(b.id), .mainIcon, .instance(a.id)]
+        )
+        XCTAssertEqual(
+            store.menuBarGroups.group(id: custom.id)?.members,
+            [.instance(d.id), .instance(c.id)],
+            "Custom groups keep their independently configured order."
+        )
+    }
+
     func testSetMenuBarInstanceGroupSharesStandaloneAndDeleteRules() throws {
         let (defaults, suite) = makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

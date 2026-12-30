@@ -222,6 +222,13 @@ enum SettingsSemanticCatalog {
             d.accessPolicy = .transferable
             d.provider = "core"
         },
+        pref("panel.behavior.showIconTooltip", "悬停显示图标说明", "panel", .boolean, "停留片刻后显示菜单栏图标各区域的含义和当前读数；悬停展开状态面板优先。") { d in
+            d.uiPath = "设置 › 状态面板 › 打开行为 › 悬停显示图标说明"
+            d.storageKey = "showsMenuBarIconTooltip"
+            d.defaultValue = b(true)
+            d.accessPolicy = .transferable
+            d.provider = "core"
+        },
         pref("panel.behavior.openAnimation", "面板打开动画", "panel", .enumeration, "打开状态面板时的过渡效果。选择“无动画”后面板立即显示。") { d in
             d.uiPath = "设置 › 状态面板 › 打开动画"
             d.options = [

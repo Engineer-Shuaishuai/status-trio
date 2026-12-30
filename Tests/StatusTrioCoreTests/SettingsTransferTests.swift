@@ -442,4 +442,60 @@ struct SettingsTransferSessionTests {
         #expect(!targetStore.panelLiquidGlassUsesSystemTranslucency)
         #expect(targetStore.panelLiquidGlassTranslucency == LiquidGlassAppearance.defaultTranslucency)
     }
+
+    @Test func completePortableLayoutAndAppearanceRoundTripThroughFileAndUndo() throws {
+        let (source, sourceLocalization, sourceDirectory, sourceDefaults, sourceName) = try fixture()
+        defer { sourceDefaults.removePersistentDomain(forName: sourceName) }
+        source.statusPanelBoldTextEnabled = true
+        source.statusPanelMediumTextEnabled = false
+        source.keepsPanelOpenWhenOpeningSettings = true
+        source.showsMenuBarIconTooltip = false
+        source.airPodsRingUsesDualRing = false
+        source.airPodsRingFallback = .hardwareMonitor
+        source.hardwareSSDIncludeExternalInPercent = true
+        source.setHardwareColor(IconRGBA(red: 0.2, green: 0.4, blue: 0.6, alpha: 1), for: .cpuUsage)
+        source.moveQuickActions(
+            fromOffsets: IndexSet(integer: QuickActionID.catalogOrder.count - 1),
+            toOffset: 0
+        )
+        source.setQuickAction(.cleanKeyboard, enabled: true)
+        source.setQuickAction(.lowPowerMode, enabled: false)
+
+        let exporter = SettingsTransferSession(
+            store: source, localization: sourceLocalization, backupDirectory: sourceDirectory)
+        let exported = try exporter.exportData()
+        let document = try SettingsTransferDocument.decode(exported)
+        #expect(document.preferences["statusPanelBoldTextEnabled"] == .bool(true))
+        #expect(document.preferences["statusPanelMediumTextEnabled"] == .bool(false))
+        #expect(document.preferences["keepsPanelOpenWhenOpeningSettings"] == .bool(true))
+        #expect(document.preferences["showsMenuBarIconTooltip"] == .bool(false))
+        #expect(document.preferences["airPodsRingUsesDualRing"] == .bool(false))
+        #expect(document.preferences["hardwareSSDIncludeExternalInPercent"] == .bool(true))
+        #expect(document.preferences["quickActionOrder"] != nil)
+        #expect(document.preferences["hardwareMonitorMetricColors"] != nil)
+        #expect(document.preferences["bluetoothDeviceOrder"] == nil)
+        #expect(document.preferences["hiddenOutputDeviceUIDs"] == nil)
+
+        let (target, targetLocalization, targetDirectory, targetDefaults, targetName) = try fixture()
+        defer { targetDefaults.removePersistentDomain(forName: targetName) }
+        let importer = SettingsTransferSession(
+            store: target, localization: targetLocalization, backupDirectory: targetDirectory)
+        let preview = try importer.stageImport(exported)
+        #expect(preview.warnings.isEmpty)
+        _ = try importer.applyImport()
+
+        #expect(SettingsPreferenceCatalog.snapshot(target) == SettingsPreferenceCatalog.snapshot(source))
+        #expect(SettingsPreferenceCatalog.snapshot(SettingsStore(defaults: targetDefaults)) == SettingsPreferenceCatalog.snapshot(source))
+
+        try importer.undoImport()
+        #expect(!target.statusPanelBoldTextEnabled)
+        #expect(target.statusPanelMediumTextEnabled)
+        #expect(!target.keepsPanelOpenWhenOpeningSettings)
+        #expect(target.showsMenuBarIconTooltip)
+        #expect(target.airPodsRingUsesDualRing)
+        #expect(!target.hardwareSSDIncludeExternalInPercent)
+        #expect(target.quickActionOrder == QuickActionID.catalogOrder)
+        #expect(target.quickActionIDs == QuickActionID.defaultEnabledOrder)
+        #expect(target.hardwareMonitorMetricColors.isEmpty)
+    }
 }

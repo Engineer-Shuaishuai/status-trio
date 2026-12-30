@@ -110,7 +110,9 @@ final class SettingsStore: ObservableObject {
         let item = config.instances.remove(at: source)
         let index = min(max(0, destination), config.instances.count)
         config.instances.insert(item, at: index)
-        menuBarInstances = config.validated().config
+        let next = config.validated().config
+        menuBarInstances = next
+        synchronizeDefaultGroupOrder(with: next.instances)
     }
 
     /// Merged menu-bar items (issue #454). Groups reference instances by id and
@@ -361,6 +363,28 @@ final class SettingsStore: ObservableObject {
         let next = menuBarGroups.validated(liveInstanceIDs: liveIDs).config
         guard next != menuBarGroups else { return }
         menuBarGroups = next
+    }
+
+    private func synchronizeDefaultGroupOrder(with instances: [MenuBarInstance]) {
+        let positions = Dictionary(
+            uniqueKeysWithValues: instances.enumerated().map { ($0.element.id, $0.offset) }
+        )
+        var config = normalizedMenuBarGroups(menuBarGroups)
+        guard let index = config.groups.firstIndex(where: { $0.id == MenuBarGroup.defaultID }) else { return }
+        let members = config.groups[index].members
+        let mainIconPosition = members.firstIndex(of: .mainIcon)
+        var reordered = members.filter { $0 != .mainIcon }.sorted { left, right in
+            let leftPosition = left.instanceID.flatMap { positions[$0] } ?? Int.max
+            let rightPosition = right.instanceID.flatMap { positions[$0] } ?? Int.max
+            if leftPosition == rightPosition { return left.key < right.key }
+            return leftPosition < rightPosition
+        }
+        if let mainIconPosition {
+            reordered.insert(.mainIcon, at: min(mainIconPosition, reordered.count))
+        }
+        guard reordered != members else { return }
+        config.groups[index].members = reordered
+        menuBarGroups = normalizedMenuBarGroups(config)
     }
 
     private func applyMenuBarInstanceAssignment(
@@ -888,6 +912,10 @@ final class SettingsStore: ObservableObject {
     /// icon, and hide it when the pointer leaves the icon and panel. Off by
     /// default; click-to-toggle is unchanged.
     static let showsPanelOnHoverDefaultsKey = "showsPanelOnHover"
+
+    /// Shows a region-aware explanation after the pointer rests on a menu-bar
+    /// icon. Hover panel presentation takes priority when both are enabled.
+    static let showsMenuBarIconTooltipDefaultsKey = "showsMenuBarIconTooltip"
 
     /// When false, the status panel renders every title/value in regular weight so
     /// the no-bold look can be compared. Local appearance preference, not exported.
@@ -3420,6 +3448,15 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var showsMenuBarIconTooltip: Bool {
+        didSet {
+            defaults.set(
+                showsMenuBarIconTooltip,
+                forKey: Self.showsMenuBarIconTooltipDefaultsKey
+            )
+        }
+    }
+
     @Published var statusPanelBoldTextEnabled: Bool {
         didSet {
             defaults.set(
@@ -4996,6 +5033,9 @@ final class SettingsStore: ObservableObject {
         self.showsPanelOnHover = defaults.object(
             forKey: Self.showsPanelOnHoverDefaultsKey
         ) as? Bool ?? false
+        self.showsMenuBarIconTooltip = defaults.object(
+            forKey: Self.showsMenuBarIconTooltipDefaultsKey
+        ) as? Bool ?? true
         self.showsPanelDetailsAlongside = defaults.object(
             forKey: Self.showsPanelDetailsAlongsideDefaultsKey
         ) as? Bool ?? false
