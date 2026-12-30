@@ -485,6 +485,7 @@ final class StatusPanelContentTests: XCTestCase {
         XCTAssertTrue(root.subviews.contains { $0 is AdaptiveGlassEffectView })
         XCTAssertEqual(root.layer?.cornerRadius, AnchoredStatusPanel.cornerRadius)
         XCTAssertEqual(root.layer?.masksToBounds, true)
+        XCTAssertEqual(StatusPopoverView.floatingBlockSpacing, 6)
     }
 
     func testApplyingStyleSwapsBackgroundAndKeepsContent() {

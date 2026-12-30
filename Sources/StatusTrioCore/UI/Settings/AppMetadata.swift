@@ -64,10 +64,10 @@ enum AppMetadata {
 
     static let repositoryDisplayName = "github.com/lingyired/status-trio"
     static let repositoryURL = URL(string: "https://github.com/lingyired/status-trio")!
-    static let forkRepositorySlug = "Engineer-Shuaishuai/status-trio"
-    static let forkRepositoryDisplayName = "github.com/Engineer-Shuaishuai/status-trio"
-    static let forkRepositoryURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio")!
-    static let forkReleasesURL = URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases")!
+    static let forkRepositorySlug = "byteStackForge/status-trio"
+    static let forkRepositoryDisplayName = "github.com/byteStackForge/status-trio"
+    static let forkRepositoryURL = URL(string: "https://github.com/byteStackForge/status-trio")!
+    static let forkReleasesURL = URL(string: "https://github.com/byteStackForge/status-trio/releases")!
     static let giteeRepositorySlug = "Engineer-Shuaishuai/status-trio"
     static let giteeRepositoryDisplayName = "gitee.com/Engineer-Shuaishuai/status-trio"
     static let giteeRepositoryURL = URL(string: "https://gitee.com/Engineer-Shuaishuai/status-trio")!

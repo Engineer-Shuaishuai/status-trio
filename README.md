@@ -1,8 +1,8 @@
 > **Fork Notice**
 >
-> This repository (`Engineer-Shuaishuai/status-trio`) is a personal fork developed on top of the original project **[lingyired/status-trio](https://github.com/lingyired/status-trio)**, retaining its core functionality while adding Liquid Glass customization, unified permissions management, enhanced bold typography, scroll-wheel trigger modes, Space-swipe flicker fixes, and a local self-signed privileged helper setup.
+> This repository (`byteStackForge/status-trio`) is a personal fork developed on top of the original project **[lingyired/status-trio](https://github.com/lingyired/status-trio)**, retaining its core functionality while adding Liquid Glass customization, unified permissions management, enhanced bold typography, scroll-wheel trigger modes, Space-swipe flicker fixes, and a local self-signed privileged helper setup.
 >
-> - **Download this fork's releases**: [GitHub Releases](https://github.com/Engineer-Shuaishuai/status-trio/releases)
+> - **Download this fork's releases**: [GitHub Releases](https://github.com/byteStackForge/status-trio/releases)
 > - **China mirror releases**: [Gitee Releases](https://gitee.com/Engineer-Shuaishuai/status-trio/releases)
 > - **Original project**: [lingyired/status-trio](https://github.com/lingyired/status-trio)
 >
@@ -10,6 +10,7 @@
 >
 > | Fork Version | Synced Upstream Version | Upstream Commit | Notes |
 > | --- | --- | --- | --- |
+> | `1.0.8` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Tightened floating Liquid Glass card spacing to 6pt for a unified silhouette and updated GitHub fork references to `byteStackForge/status-trio` |
 > | `1.0.7` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added a native frosted Settings titlebar, fixed menu-bar icon ordering, completed portable settings export, and introduced region-aware icon tooltips with compact Liquid Glass styling |
 > | `1.0.6` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Dismisses the status panel at the start of interactive Space swipes using Dock transition-window detection, with Space/focus fallbacks and on-demand monitoring |
 > | `1.0.5` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Fixed panel lingering on the original Space after Space switch, kept About check-for-updates button disabled in place, and refined popover menu order & naming |

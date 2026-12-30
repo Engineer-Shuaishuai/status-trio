@@ -1,8 +1,8 @@
 > **二次开发说明（Fork）**
 >
-> 本仓库（`Engineer-Shuaishuai/status-trio`）基于原作者 **[lingyired/status-trio](https://github.com/lingyired/status-trio)** 进行二次开发，保留原项目核心功能并持续跟进上游更新，额外增强了液态玻璃自定义与随系统透明度同步、权限总览与引导授权、面板全局字体加粗与字重自定义、防误触滚轮调节、切换桌面状态栏防闪烁修复以及本地自签名特权辅助程序。
+> 本仓库（`byteStackForge/status-trio`）基于原作者 **[lingyired/status-trio](https://github.com/lingyired/status-trio)** 进行二次开发，保留原项目核心功能并持续跟进上游更新，额外增强了液态玻璃自定义与随系统透明度同步、权限总览与引导授权、面板全局字体加粗与字重自定义、防误触滚轮调节、切换桌面状态栏防闪烁修复以及本地自签名特权辅助程序。
 >
-> - **本分支版本下载**：[GitHub Releases](https://github.com/Engineer-Shuaishuai/status-trio/releases)
+> - **本分支版本下载**：[GitHub Releases](https://github.com/byteStackForge/status-trio/releases)
 > - **国内镜像下载**：[Gitee Releases](https://gitee.com/Engineer-Shuaishuai/status-trio/releases)
 > - **原作者项目**：[lingyired/status-trio](https://github.com/lingyired/status-trio)
 >
@@ -10,6 +10,7 @@
 >
 > | 个人版本 | 已同步原作者版本 | 上游提交 | 说明 |
 > | --- | --- | --- | --- |
+> | `1.0.8` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 收紧悬浮分块液态玻璃卡片间距至 6pt 以保持整体感，并将 GitHub 仓库入口与自动更新源统一迁移至 `byteStackForge/status-trio` |
 > | `1.0.7` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 新增原生磨砂设置标题栏、菜单栏图标顺序修复、完整可迁移配置导出，以及区域级悬停图标说明与紧凑液态玻璃样式 |
 > | `1.0.6` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 通过 Dock 过渡窗口检测在触控板滑动开始即收起状态面板，保留桌面与失焦兜底，监测仅在面板展开时运行 |
 > | `1.0.5` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 修复切换桌面后切回原桌面仍残留面板、关于页检查更新按钮检查期间不再消失跳动、优化底栏菜单顺序与文案 |

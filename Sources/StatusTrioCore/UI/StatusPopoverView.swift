@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 
 struct StatusPopoverView: View {
+    static let floatingBlockSpacing: CGFloat = 6
+
     /// Which window hosts this view. The primary window keeps the summary while
     /// a detail is shown beside it; the detail window renders only the page.
     enum Host {
@@ -237,8 +239,8 @@ struct StatusPopoverView: View {
     /// it; an empty summary lets the footer own the whole inset.
     private var routeBottomPadding: CGFloat {
         if panel.usesFloatingGlassCards {
-            guard host == .primary, panel.isSummaryVisible else { return 6 }
-            return displayedSections.isEmpty ? 0 : 8
+            guard host == .primary, panel.isSummaryVisible else { return Self.floatingBlockSpacing }
+            return displayedSections.isEmpty ? 0 : Self.floatingBlockSpacing
         }
         guard host == .primary, panel.isSummaryVisible else { return 14 }
         return displayedSections.isEmpty ? 0 : 12
@@ -247,7 +249,7 @@ struct StatusPopoverView: View {
     private var summary: some View {
         let sections = displayedSections
         let usesFloatingCards = panel.usesFloatingGlassCards
-        return VStack(alignment: .leading, spacing: usesFloatingCards ? 10 : 12) {
+        return VStack(alignment: .leading, spacing: usesFloatingCards ? Self.floatingBlockSpacing : 12) {
             ForEach(sections) { section in
                 if usesFloatingCards {
                     floatingCardSection(section)
@@ -317,7 +319,7 @@ struct StatusPopoverView: View {
                 PopoverFooterView(openSettings: openSettings, quit: quit, dismissPanel: dismissPanel)
             }
             .padding(.horizontal, 6)
-            .padding(.top, 2)
+            .padding(.top, 0)
             .padding(.bottom, 6)
         } else {
             VStack(spacing: 12) {

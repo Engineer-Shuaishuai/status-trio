@@ -9,7 +9,7 @@ fi
 VERSION="$1"
 NOTES_FILE="${2:-}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-GITHUB_REPO="Engineer-Shuaishuai/status-trio"
+GITHUB_REPO="byteStackForge/status-trio"
 GITEE_REPO="Engineer-Shuaishuai/status-trio"
 BRANCH="personal/liquid-glass"
 ASSET_NAME="StatusTrio-LiquidGlass-app.zip"

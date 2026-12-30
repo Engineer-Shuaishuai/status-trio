@@ -18,12 +18,12 @@ struct GitHubReleaseUpdateCheckerTests {
         {
           "tag_name": "1.0.3",
           "name": "1.0.3",
-          "html_url": "https://github.com/Engineer-Shuaishuai/status-trio/releases/tag/1.0.3",
+          "html_url": "https://github.com/byteStackForge/status-trio/releases/tag/1.0.3",
           "body": "## 更新说明\\n- 修复闪屏\\n| 表头 | 值 |\\n- 优化体验",
           "assets": [
             {
               "name": "StatusTrio-LiquidGlass-app.zip",
-              "browser_download_url": "https://github.com/Engineer-Shuaishuai/status-trio/releases/download/1.0.3/StatusTrio-LiquidGlass-app.zip"
+              "browser_download_url": "https://github.com/byteStackForge/status-trio/releases/download/1.0.3/StatusTrio-LiquidGlass-app.zip"
             }
           ]
         }
@@ -32,7 +32,7 @@ struct GitHubReleaseUpdateCheckerTests {
         #expect(release.tagName == "1.0.3")
         #expect(
             GitHubReleaseUpdateChecker.preferredDownloadURL(for: release)?.absoluteString
-                == "https://github.com/Engineer-Shuaishuai/status-trio/releases/download/1.0.3/StatusTrio-LiquidGlass-app.zip"
+                == "https://github.com/byteStackForge/status-trio/releases/download/1.0.3/StatusTrio-LiquidGlass-app.zip"
         )
         let evaluated = GitHubReleaseUpdateChecker.evaluate(release: release, currentVersion: "1.0.2")
         #expect(
@@ -51,7 +51,7 @@ struct GitHubReleaseUpdateCheckerTests {
 
     @Test func resolvesLatestVersionTagFromWebRedirectWithoutAPIQuota() throws {
         let resolved = try #require(
-            URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases/tag/1.0.2")
+            URL(string: "https://github.com/byteStackForge/status-trio/releases/tag/1.0.2")
         )
         #expect(GitHubReleaseUpdateChecker.tag(fromResolvedLatestURL: resolved) == "1.0.2")
         let release = try #require(
@@ -60,14 +60,14 @@ struct GitHubReleaseUpdateCheckerTests {
         #expect(release.tagName == "1.0.2")
         #expect(
             release.htmlURL.absoluteString
-                == "https://github.com/Engineer-Shuaishuai/status-trio/releases/tag/1.0.2"
+                == "https://github.com/byteStackForge/status-trio/releases/tag/1.0.2"
         )
         #expect(
             GitHubReleaseUpdateChecker.preferredDownloadURL(for: release)?.absoluteString
-                == "https://github.com/Engineer-Shuaishuai/status-trio/releases/download/1.0.2/StatusTrio-LiquidGlass-app.zip"
+                == "https://github.com/byteStackForge/status-trio/releases/download/1.0.2/StatusTrio-LiquidGlass-app.zip"
         )
 
-        let notATag = try #require(URL(string: "https://github.com/Engineer-Shuaishuai/status-trio/releases"))
+        let notATag = try #require(URL(string: "https://github.com/byteStackForge/status-trio/releases"))
         #expect(GitHubReleaseUpdateChecker.tag(fromResolvedLatestURL: notATag) == nil)
     }
 
