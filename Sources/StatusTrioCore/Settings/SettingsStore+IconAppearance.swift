@@ -90,6 +90,19 @@ extension SettingsStore {
             updated.iconShape = shape
             return updated
         }
+        .combineLatest($topMarkerColor, $centerContentColor) { appearance, topColor, centerColor in
+            var updated = appearance
+            updated.topMarkerColor = topColor
+            updated.centerContentColor = centerColor
+            return updated
+        }
+        .combineLatest($footerColor, $trackColor, $iconTextWeight) { appearance, footerColor, trackColor, textWeight in
+            var updated = appearance
+            updated.footerColor = footerColor
+            updated.trackColor = trackColor
+            updated.textWeight = textWeight
+            return updated
+        }
         .removeDuplicates()
         .eraseToAnyPublisher()
     }

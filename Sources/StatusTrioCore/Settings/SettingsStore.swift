@@ -633,6 +633,11 @@ final class SettingsStore: ObservableObject {
     static let bluetoothIconColorDefaultsKey = "bluetoothIconColor"
     static let usesBluetoothAudioVolumeColorDefaultsKey = "usesBluetoothAudioVolumeColor"
     static let bluetoothVolumeColorDefaultsKey = "bluetoothVolumeColor"
+    static let topMarkerColorDefaultsKey = "topMarkerColor"
+    static let centerContentColorDefaultsKey = "centerContentColor"
+    static let footerColorDefaultsKey = "footerColor"
+    static let trackColorDefaultsKey = "trackColor"
+    static let iconTextWeightDefaultsKey = "iconTextWeight"
     static let prioritizesNetworkErrorsOverBluetoothAudioDefaultsKey = "prioritizesNetworkErrorsOverBluetoothAudio"
     static let showsBluetoothBatteryLevelsDefaultsKey = "showsBluetoothBatteryLevels"
     static let showsWiFiPowerControlDefaultsKey = "showsWiFiPowerControl"
@@ -1981,6 +1986,41 @@ final class SettingsStore: ObservableObject {
     /// `nil` keeps the normal primary colour.
     var bluetoothVolumeColorRole: IconColorRole? {
         Self.iconColorRole(for: bluetoothVolumeColor)
+    }
+
+    /// Colour override for the main icon's outer-ring top marker (text or symbol).
+    @Published var topMarkerColor: IconElementColorSelection = .automatic {
+        didSet {
+            defaults.set(topMarkerColor.storageValue, forKey: Self.topMarkerColorDefaultsKey)
+        }
+    }
+
+    /// Colour override for the main icon's middle icon or text.
+    @Published var centerContentColor: IconElementColorSelection = .automatic {
+        didSet {
+            defaults.set(centerContentColor.storageValue, forKey: Self.centerContentColorDefaultsKey)
+        }
+    }
+
+    /// Colour override for the main icon's bottom indicator (active dots or arc).
+    @Published var footerColor: IconElementColorSelection = .automatic {
+        didSet {
+            defaults.set(footerColor.storageValue, forKey: Self.footerColorDefaultsKey)
+        }
+    }
+
+    /// Colour / visibility override for the main icon's unfilled tracks.
+    @Published var trackColor: IconTrackColorSelection = .automatic {
+        didSet {
+            defaults.set(trackColor.storageValue, forKey: Self.trackColorDefaultsKey)
+        }
+    }
+
+    /// Font weight override for numeric/text readouts inside the main icon.
+    @Published var iconTextWeight: IconTextWeightOption = .automatic {
+        didSet {
+            defaults.set(iconTextWeight.rawValue, forKey: Self.iconTextWeightDefaultsKey)
+        }
     }
 
     @Published var showsBluetoothBatteryLevels: Bool {
@@ -4767,6 +4807,32 @@ final class SettingsStore: ObservableObject {
             self.bluetoothVolumeColor = legacyBlueEnabled
                 ? .custom(BluetoothVolumeColorSelection.legacyBlue)
                 : .automatic
+        }
+        if let storedTopMarkerColor = defaults.string(forKey: Self.topMarkerColorDefaultsKey) {
+            self.topMarkerColor = IconElementColorSelection(storageValue: storedTopMarkerColor)
+        } else {
+            self.topMarkerColor = .default
+        }
+        if let storedCenterContentColor = defaults.string(forKey: Self.centerContentColorDefaultsKey) {
+            self.centerContentColor = IconElementColorSelection(storageValue: storedCenterContentColor)
+        } else {
+            self.centerContentColor = .default
+        }
+        if let storedFooterColor = defaults.string(forKey: Self.footerColorDefaultsKey) {
+            self.footerColor = IconElementColorSelection(storageValue: storedFooterColor)
+        } else {
+            self.footerColor = .default
+        }
+        if let storedTrackColor = defaults.string(forKey: Self.trackColorDefaultsKey) {
+            self.trackColor = IconTrackColorSelection(storageValue: storedTrackColor)
+        } else {
+            self.trackColor = .default
+        }
+        if let rawTextWeight = defaults.string(forKey: Self.iconTextWeightDefaultsKey),
+           let parsedTextWeight = IconTextWeightOption(rawValue: rawTextWeight) {
+            self.iconTextWeight = parsedTextWeight
+        } else {
+            self.iconTextWeight = .default
         }
         self.showsBluetoothBatteryLevels = defaults.object(
             forKey: Self.showsBluetoothBatteryLevelsDefaultsKey

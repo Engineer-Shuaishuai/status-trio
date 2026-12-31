@@ -228,19 +228,44 @@ struct HardwareRingColorConfiguration: Codable, Equatable, Hashable, Sendable {
     var memoryPressureNormalColor: IconRGBA
     var memoryPressureWarningColor: IconRGBA
     var memoryPressureCriticalColor: IconRGBA
+    /// Per-icon colour override for the single / left ring arc. `.automatic`
+    /// inherits the global per-metric colour.
+    var primaryArcColor: IconElementColorSelection
+    /// Per-icon colour override for the right ring arc in dual layout.
+    var secondaryArcColor: IconElementColorSelection
+    /// Optional custom warning threshold colour (`nil` keeps `#F5A524`).
+    var warningColorOverride: IconRGBA?
+    /// Optional custom critical threshold colour (`nil` keeps `#E45454`).
+    var criticalColorOverride: IconRGBA?
+
+    var effectiveWarningColor: IconRGBA {
+        warningColorOverride?.normalized() ?? Self.warningColor
+    }
+
+    var effectiveCriticalColor: IconRGBA {
+        criticalColorOverride?.normalized() ?? Self.criticalColor
+    }
 
     init(
         monochrome: Bool = false,
         thresholdColors: Bool = false,
         memoryPressureNormalColor: IconRGBA = HardwareRingColorConfiguration.defaultMemoryPressureNormalColor,
         memoryPressureWarningColor: IconRGBA = HardwareRingColorConfiguration.warningColor,
-        memoryPressureCriticalColor: IconRGBA = HardwareRingColorConfiguration.criticalColor
+        memoryPressureCriticalColor: IconRGBA = HardwareRingColorConfiguration.criticalColor,
+        primaryArcColor: IconElementColorSelection = .automatic,
+        secondaryArcColor: IconElementColorSelection = .automatic,
+        warningColorOverride: IconRGBA? = nil,
+        criticalColorOverride: IconRGBA? = nil
     ) {
         self.monochrome = monochrome
         self.thresholdColors = thresholdColors
         self.memoryPressureNormalColor = memoryPressureNormalColor
         self.memoryPressureWarningColor = memoryPressureWarningColor
         self.memoryPressureCriticalColor = memoryPressureCriticalColor
+        self.primaryArcColor = primaryArcColor
+        self.secondaryArcColor = secondaryArcColor
+        self.warningColorOverride = warningColorOverride
+        self.criticalColorOverride = criticalColorOverride
     }
 
     func normalized() -> HardwareRingColorConfiguration { self }
@@ -250,6 +275,7 @@ struct HardwareRingColorConfiguration: Codable, Equatable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case monochrome, thresholdColors, mode
         case memoryPressureNormalColor, memoryPressureWarningColor, memoryPressureCriticalColor
+        case primaryArcColor, secondaryArcColor, warningColorOverride, criticalColorOverride
     }
 
     init(from decoder: Decoder) throws {
@@ -283,6 +309,16 @@ struct HardwareRingColorConfiguration: Codable, Equatable, Hashable, Sendable {
         self.memoryPressureCriticalColor =
             (try container.decodeIfPresent(IconRGBA.self, forKey: .memoryPressureCriticalColor))
             ?? Self.criticalColor
+        self.primaryArcColor =
+            (try container.decodeIfPresent(IconElementColorSelection.self, forKey: .primaryArcColor))
+            ?? .automatic
+        self.secondaryArcColor =
+            (try container.decodeIfPresent(IconElementColorSelection.self, forKey: .secondaryArcColor))
+            ?? .automatic
+        self.warningColorOverride =
+            try container.decodeIfPresent(IconRGBA.self, forKey: .warningColorOverride)
+        self.criticalColorOverride =
+            try container.decodeIfPresent(IconRGBA.self, forKey: .criticalColorOverride)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -292,6 +328,18 @@ struct HardwareRingColorConfiguration: Codable, Equatable, Hashable, Sendable {
         try container.encode(memoryPressureNormalColor, forKey: .memoryPressureNormalColor)
         try container.encode(memoryPressureWarningColor, forKey: .memoryPressureWarningColor)
         try container.encode(memoryPressureCriticalColor, forKey: .memoryPressureCriticalColor)
+        if primaryArcColor != .automatic {
+            try container.encode(primaryArcColor, forKey: .primaryArcColor)
+        }
+        if secondaryArcColor != .automatic {
+            try container.encode(secondaryArcColor, forKey: .secondaryArcColor)
+        }
+        if let warningColorOverride {
+            try container.encode(warningColorOverride, forKey: .warningColorOverride)
+        }
+        if let criticalColorOverride {
+            try container.encode(criticalColorOverride, forKey: .criticalColorOverride)
+        }
     }
 
     // MARK: - Apple-Silicon cool-glass palette (default identity colours)

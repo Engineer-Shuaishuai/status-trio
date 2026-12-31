@@ -680,7 +680,13 @@ final class RingIconInstancesRuntimeTests: XCTestCase {
     }
 
     func testDefaultGroupMainIconPresentsSystemInkAsTemplateImage() throws {
-        let ring = ringInstance()
+        var fields = IconLayerFields.classic
+        fields.outerRingContent = .hardwareMonitor
+        fields.hardwareRingConfiguration = HardwareRingConfiguration(
+            layout: .single,
+            primaryMetric: .cpuUsage
+        )
+        let ring = ringInstance(fields: fields)
         settings.menuBarInstances = MenuBarInstancesConfiguration(instances: [ring])
         let group = MenuBarGroup(
             id: MenuBarGroup.defaultID,
@@ -704,6 +710,56 @@ final class RingIconInstancesRuntimeTests: XCTestCase {
         XCTAssertFalse(
             coloredLayers.isEmpty,
             "chromatic overlay must still sit above the template image view"
+        )
+    }
+
+    func testHardwareRingInstanceSplitsMonochromeTextIntoTemplateLayerStandaloneAndGrouped() throws {
+        var fields = IconLayerFields.classic
+        fields.outerRingContent = .hardwareMonitor
+        fields.hardwareRingConfiguration = HardwareRingConfiguration(
+            layout: .single,
+            primaryMetric: .cpuUsage
+        )
+        fields.topMarkerColor = .primary
+        fields.centerContentColor = .primary
+        let ring = ringInstance(fields: fields)
+
+        // Standalone ring instance: installs both a template NSImageView for
+        // monochrome text/icons/track and a chromatic CALayer for the arc.
+        startRuntime(instances: [ring], appearance: NSAppearance(named: .aqua)!)
+        let handle = try XCTUnwrap(bar.made.first)
+        let button = try XCTUnwrap(handle.button)
+        let templateView = try XCTUnwrap(button.subviews.first { $0 is NSImageView } as? NSImageView)
+        XCTAssertEqual(templateView.image?.isTemplate, true)
+        let standaloneTemplate = try XCTUnwrap(runtime.ringTemplateImageForDiagnostics(for: ring.id))
+        XCTAssertNotNil(runtime.ringLayerImageForDiagnostics(for: ring.id))
+        let standaloneTemplatePixels = try pixels(of: standaloneTemplate)
+        XCTAssertTrue(
+            standaloneTemplatePixels.bytes.contains { $0 > 0 },
+            "monochrome top/center text and track must live in the system template layer"
+        )
+
+        // Grouped ring instance (custom group with only the ring instance):
+        // the group's shared template layer still receives the ring's monochrome
+        // text/icons so all icons in the group re-tint together.
+        runtime.stop()
+        runtime = nil
+        let group = MenuBarGroup(
+            id: UUID(),
+            name: "Rings",
+            members: [.instance(ring.id)]
+        )
+        settings.menuBarGroups = MenuBarGroupsConfiguration(groups: [group])
+        settings.menuBarInstances = MenuBarInstancesConfiguration(instances: [ring])
+        bar = RingRuntimeFakeBar(appearance: NSAppearance(named: .aqua)!)
+        makeRuntime()
+        runtime.start(statusBar: bar, seedPresets: false)
+
+        let groupSystemImage = try XCTUnwrap(runtime.groupSystemLayerImageForDiagnostics(for: group.id))
+        let groupSystemPixels = try pixels(of: groupSystemImage)
+        XCTAssertTrue(
+            groupSystemPixels.bytes.contains { $0 > 0 },
+            "grouped ring monochrome ink must join the shared template layer so all icons re-tint in sync"
         )
     }
 

@@ -57,6 +57,9 @@ final class IconEditorContextTests: XCTestCase {
             primaryMetric: .gpuUsage,
             secondaryMetric: .memoryUsage
         )
+        fields.topMarkerColor = .primary
+        fields.trackColor = .hidden
+        fields.textWeight = .semibold
         // Battery arc.
         fields.batteryOnBatteryMarker = .hidden
         fields.batteryChargingMarker = .percentage
@@ -83,6 +86,7 @@ final class IconEditorContextTests: XCTestCase {
         fields.bluetoothAudioIconChoice = .headphones
         fields.inputSourceMarkerStyle = .zhong
         fields.inputSourceCaseDisplay = .uppercase
+        fields.centerContentColor = .custom(IconRGBA(red: 0.3, green: 0.5, blue: 0.7, alpha: 1))
         // Bottom indicator.
         fields.bottomIndicatorSource = .metric
         fields.bottomIndicatorMetric = .gpuUsage
@@ -91,6 +95,7 @@ final class IconEditorContextTests: XCTestCase {
         fields.metricBottomIndicatorStyle = .dots
         fields.volumeDisplayStyle = .arc
         fields.bluetoothVolumeColor = .custom(IconRGBA(red: 0.2, green: 0.4, blue: 0.6, alpha: 1))
+        fields.footerColor = .primary
         return fields
     }
 
@@ -106,6 +111,9 @@ final class IconEditorContextTests: XCTestCase {
         context.airPodsRightArcColor = fields.airPodsRightArcColor
         context.airPodsSingleArcColor = fields.airPodsSingleArcColor
         context.hardwareRingConfiguration = fields.hardwareRingConfiguration
+        context.topMarkerColor = fields.topMarkerColor ?? .automatic
+        context.trackColor = fields.trackColor ?? .automatic
+        context.textWeight = fields.textWeight ?? .automatic
         context.batteryOnBatteryMarker = fields.batteryOnBatteryMarker
         context.batteryChargingMarker = fields.batteryChargingMarker
         context.batteryConnectedMarker = fields.batteryConnectedMarker
@@ -136,6 +144,7 @@ final class IconEditorContextTests: XCTestCase {
         context.bluetoothAudioIconChoice = fields.bluetoothAudioIconChoice
         context.inputSourceMarkerStyle = fields.inputSourceMarkerStyle
         context.inputSourceCaseDisplay = fields.inputSourceCaseDisplay ?? .follow
+        context.centerContentColor = fields.centerContentColor ?? .automatic
         context.bottomIndicatorSource = fields.bottomIndicatorSource
         context.bottomIndicatorMetric = fields.bottomIndicatorMetric
         context.wifiBottomIndicatorStyle = fields.wifiBottomIndicatorStyle
@@ -143,6 +152,7 @@ final class IconEditorContextTests: XCTestCase {
         context.metricBottomIndicatorStyle = fields.metricBottomIndicatorStyle
         context.volumeDisplayStyle = fields.volumeDisplayStyle
         context.bluetoothVolumeColor = fields.bluetoothVolumeColor
+        context.footerColor = fields.footerColor ?? .automatic
     }
 
     /// The main icon's editor edits the real settings: every protocol write has
@@ -185,14 +195,14 @@ final class IconEditorContextTests: XCTestCase {
 
         XCTAssertEqual(context.fields, expected)
         XCTAssertEqual(snapshots.last, expected)
-        XCTAssertEqual(snapshots.count, 44, "every distinct write reports one new snapshot")
+        XCTAssertEqual(snapshots.count, 49, "every distinct write reports one new snapshot")
         XCTAssertEqual(storeChangeCount, 0, "an instance editor must never touch the store")
         XCTAssertEqual(IconLayerFields(settings: store), before)
 
         // Writing the current value again is not a change and must not persist
         // or report anything.
         context.outerRingContent = expected.outerRingContent
-        XCTAssertEqual(snapshots.count, 44)
+        XCTAssertEqual(snapshots.count, 49)
     }
 
     /// The two contexts are independent: alternating writes never bleed across,

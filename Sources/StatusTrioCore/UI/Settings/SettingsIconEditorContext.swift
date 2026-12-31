@@ -69,6 +69,21 @@ final class SettingsIconEditorContext: IconEditorContext {
         set { store.hardwareRingConfiguration = newValue }
     }
 
+    var topMarkerColor: IconElementColorSelection {
+        get { store.topMarkerColor }
+        set { store.topMarkerColor = newValue }
+    }
+
+    var trackColor: IconTrackColorSelection {
+        get { store.trackColor }
+        set { store.trackColor = newValue }
+    }
+
+    var textWeight: IconTextWeightOption {
+        get { store.iconTextWeight }
+        set { store.iconTextWeight = newValue }
+    }
+
     // MARK: - Battery arc
 
     var batteryOnBatteryMarker: BatteryTopMarker {
@@ -220,6 +235,11 @@ final class SettingsIconEditorContext: IconEditorContext {
         set { store.inputSourceCaseDisplay = newValue }
     }
 
+    var centerContentColor: IconElementColorSelection {
+        get { store.centerContentColor }
+        set { store.centerContentColor = newValue }
+    }
+
     // MARK: - Bottom indicator
 
     var bottomIndicatorSource: BottomIndicatorSource {
@@ -255,6 +275,11 @@ final class SettingsIconEditorContext: IconEditorContext {
     var bluetoothVolumeColor: BluetoothVolumeColorSelection {
         get { store.bluetoothVolumeColor }
         set { store.bluetoothVolumeColor = newValue }
+    }
+
+    var footerColor: IconElementColorSelection {
+        get { store.footerColor }
+        set { store.footerColor = newValue }
     }
 }
 

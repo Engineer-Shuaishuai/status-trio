@@ -91,6 +91,19 @@ struct AppIconBottomIndicatorView: View {
             if editor.bottomIndicatorSource == .battery {
                 batteryColorOptions
             }
+
+            if editor.bottomIndicatorSource != .hidden {
+                SettingsDivider()
+                IconElementColorRow(
+                    titleKey: .settingsBottomIndicatorColor,
+                    subtitleKey: .settingsBottomIndicatorColorDescription,
+                    selection: context.binding(
+                        get: { $0.footerColor },
+                        write: { $0.footerColor = $1 }
+                    )
+                )
+                .settingsRowAnchor("appIcon.bottomIndicatorColor")
+            }
         }
         .onReceive(statusStore.$snapshot.map { $0.battery.isPresent }.removeDuplicates()) {
             hasBatterySlice = $0

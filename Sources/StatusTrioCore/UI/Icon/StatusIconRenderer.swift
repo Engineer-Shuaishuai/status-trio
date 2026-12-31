@@ -614,8 +614,17 @@ enum StatusIconRenderer {
         CGColor(red: 255.0 / 255.0, green: 59.0 / 255.0, blue: 48.0 / 255.0, alpha: 1)
     }
 
-    private static func batteryValueFont(size: CGFloat) -> NSFont {
-        let fallback = NSFont.systemFont(ofSize: size, weight: .bold)
+    private static func resolvedFontWeight(_ weight: IconTextWeightOption) -> NSFont.Weight {
+        switch weight {
+        case .automatic, .bold: .bold
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        }
+    }
+
+    private static func batteryValueFont(size: CGFloat, weight: IconTextWeightOption = .automatic) -> NSFont {
+        let fallback = NSFont.systemFont(ofSize: size, weight: resolvedFontWeight(weight))
         guard let descriptor = fallback.fontDescriptor.withDesign(.rounded) else {
             return fallback
         }
@@ -1440,11 +1449,18 @@ extension StatusIconRenderer {
                 phase: phase,
                 regions: regions,
                 topIndicatorLift: topIndicatorLift,
-                topIndicatorHeadroom: max(0, topIndicatorHeadroom)
+                topIndicatorHeadroom: max(0, topIndicatorHeadroom),
+                textWeight: scene.textWeight
             )
         }
         if let center = scene.center, regions.contains(.center) {
-            drawSceneCenter(center, in: context, foreground: foreground, statusPalette: palette)
+            drawSceneCenter(
+                center,
+                in: context,
+                foreground: foreground,
+                statusPalette: palette,
+                textWeight: scene.textWeight
+            )
         }
         if let footer = scene.footer {
             drawSceneFooter(
@@ -1633,7 +1649,8 @@ extension StatusIconRenderer {
         phase: ChargingEffectPhase?,
         regions: IconSceneRegion,
         topIndicatorLift: CGFloat,
-        topIndicatorHeadroom: CGFloat
+        topIndicatorHeadroom: CGFloat,
+        textWeight: IconTextWeightOption = .automatic
     ) {
         let drawsRing = !regions.isDisjoint(with: [.ringTrack, .ringFill, .ringEffect])
         let drawsAccessory = regions.contains(.ringAccessory) && ring.accessory != nil
@@ -1671,6 +1688,7 @@ extension StatusIconRenderer {
                         color: sceneColor(for: text.color, foreground: foreground, statusPalette: statusPalette),
                         fontSize: fontSize,
                         baseline: StatusIconGeometry.batteryValueBaseline(fontSize: fontSize),
+                        textWeight: textWeight,
                         in: context
                     )
                 }
@@ -1765,6 +1783,7 @@ extension StatusIconRenderer {
                 color: sceneColor(for: text.color, foreground: foreground, statusPalette: statusPalette),
                 fontSize: batteryValueFontSize(scale: text.scale),
                 baseline: StatusIconGeometry.batteryValueBaseline(fontSize: batteryValueFontSize(scale: text.scale)),
+                textWeight: textWeight,
                 in: context
             )
         case let .symbol(symbol):
@@ -1860,7 +1879,8 @@ extension StatusIconRenderer {
         _ center: CenterState,
         in context: CGContext,
         foreground: CGColor,
-        statusPalette: BatteryStatusColorPalette
+        statusPalette: BatteryStatusColorPalette,
+        textWeight: IconTextWeightOption = .automatic
     ) {
         switch center {
         case let .text(text):
@@ -1881,7 +1901,7 @@ extension StatusIconRenderer {
             if text.text.count > 1, text.text.hasSuffix("°") {
                 // Keep the number optically centred and let the degree symbol sit
                 // to its right without shifting the digits left.
-                let numberLine = sceneTextLine(String(text.text.dropLast()), color: color, fontSize: fontSize, font: customFont)
+                let numberLine = sceneTextLine(String(text.text.dropLast()), color: color, fontSize: fontSize, font: customFont, textWeight: textWeight)
                 let numberBounds = CTLineGetBoundsWithOptions(numberLine, [.useGlyphPathBounds])
                 drawSceneAccessoryText(
                     text.text,
@@ -1892,11 +1912,12 @@ extension StatusIconRenderer {
                         y: centerTextInkCenter.y + numberBounds.midY
                     ),
                     degreeLift: -fontSize * 0.42,
+                    textWeight: textWeight,
                     in: context
                 )
                 return
             }
-            let line = sceneTextLine(text.text, color: color, fontSize: fontSize, font: customFont)
+            let line = sceneTextLine(text.text, color: color, fontSize: fontSize, font: customFont, textWeight: textWeight)
             let bounds = CTLineGetBoundsWithOptions(line, [.useGlyphPathBounds])
             context.setFillColor(color)
             // CoreText measures ink y-up while the text matrix flips glyphs, so
@@ -2139,9 +2160,10 @@ extension StatusIconRenderer {
         color: CGColor,
         fontSize: CGFloat,
         baseline: CGPoint,
+        textWeight: IconTextWeightOption = .automatic,
         in context: CGContext
     ) {
-        let line = sceneTextLine(text, color: color, fontSize: fontSize)
+        let line = sceneTextLine(text, color: color, fontSize: fontSize, textWeight: textWeight)
         // Centre the *visible ink*, not the typographic advance box. The advance
         // width includes the first glyph's left bearing and the last glyph's
         // trailing bearing plus the negative `.kern`, so centring on it made each
@@ -2166,19 +2188,20 @@ extension StatusIconRenderer {
         fontSize: CGFloat,
         baseline: CGPoint,
         degreeLift: CGFloat = 0,
+        textWeight: IconTextWeightOption = .automatic,
         in context: CGContext
     ) {
         if text.count > 2, text.hasSuffix("°C") {
             drawTemperatureUnitText(text, color: color, fontSize: fontSize,
-                                    baseline: baseline, degreeLift: degreeLift, in: context)
+                                    baseline: baseline, degreeLift: degreeLift, textWeight: textWeight, in: context)
             return
         }
         guard text.count > 1, text.hasSuffix("°") else {
-            drawSceneText(text, color: color, fontSize: fontSize, baseline: baseline, in: context)
+            drawSceneText(text, color: color, fontSize: fontSize, baseline: baseline, textWeight: textWeight, in: context)
             return
         }
         let number = String(text.dropLast())
-        let numberLine = sceneTextLine(number, color: color, fontSize: fontSize)
+        let numberLine = sceneTextLine(number, color: color, fontSize: fontSize, textWeight: textWeight)
         let numberInk = CTLineGetBoundsWithOptions(numberLine, [.useGlyphPathBounds])
         context.setFillColor(color)
         context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
@@ -2186,7 +2209,7 @@ extension StatusIconRenderer {
         context.textPosition = CGPoint(x: numberX, y: baseline.y)
         CTLineDraw(numberLine, context)
 
-        let degreeLine = sceneTextLine("°", color: color, fontSize: accessoryUnitFontSize(fontSize))
+        let degreeLine = sceneTextLine("°", color: color, fontSize: accessoryUnitFontSize(fontSize), textWeight: textWeight)
         let degreeInk = CTLineGetBoundsWithOptions(degreeLine, [.useGlyphPathBounds])
         let degreeX = numberX + numberInk.maxX + accessoryNumberToUnitGap(fontSize) - degreeInk.minX
         context.textPosition = CGPoint(x: degreeX, y: baseline.y + degreeLift)
@@ -2203,16 +2226,17 @@ extension StatusIconRenderer {
         fontSize: CGFloat,
         baseline: CGPoint,
         degreeLift: CGFloat,
+        textWeight: IconTextWeightOption = .automatic,
         in context: CGContext
     ) {
         let number = String(text.dropLast(2))
-        let numberLine = sceneTextLine(number, color: color, fontSize: fontSize)
+        let numberLine = sceneTextLine(number, color: color, fontSize: fontSize, textWeight: textWeight)
         let numberInk = CTLineGetBoundsWithOptions(numberLine, [.useGlyphPathBounds])
 
         let unitFontSize = accessoryUnitFontSize(fontSize)
-        let degreeLine = sceneTextLine("°", color: color, fontSize: unitFontSize)
+        let degreeLine = sceneTextLine("°", color: color, fontSize: unitFontSize, textWeight: textWeight)
         let degreeInk = CTLineGetBoundsWithOptions(degreeLine, [.useGlyphPathBounds])
-        let unitLetterLine = sceneTextLine("C", color: color, fontSize: unitFontSize)
+        let unitLetterLine = sceneTextLine("C", color: color, fontSize: unitFontSize, textWeight: textWeight)
         let unitLetterInk = CTLineGetBoundsWithOptions(unitLetterLine, [.useGlyphPathBounds])
 
         let numberToUnitGap = accessoryNumberToUnitGap(fontSize)
@@ -2240,9 +2264,10 @@ extension StatusIconRenderer {
         _ text: String,
         color: CGColor,
         fontSize: CGFloat,
-        font resolvedFont: NSFont? = nil
+        font resolvedFont: NSFont? = nil,
+        textWeight: IconTextWeightOption = .automatic
     ) -> CTLine {
-        let font = resolvedFont ?? batteryValueFont(size: fontSize)
+        let font = resolvedFont ?? batteryValueFont(size: fontSize, weight: textWeight)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
             .kern: -fontSize * 0.04,

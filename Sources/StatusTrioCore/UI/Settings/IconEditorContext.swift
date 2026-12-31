@@ -36,6 +36,9 @@ protocol IconEditorContext: ObservableObject {
     var airPodsRightArcColor: BluetoothIconColorSelection { get set }
     var airPodsSingleArcColor: BluetoothIconColorSelection { get set }
     var hardwareRingConfiguration: HardwareRingConfiguration { get set }
+    var topMarkerColor: IconElementColorSelection { get set }
+    var trackColor: IconTrackColorSelection { get set }
+    var textWeight: IconTextWeightOption { get set }
 
     // MARK: - Battery arc
 
@@ -74,6 +77,7 @@ protocol IconEditorContext: ObservableObject {
     var bluetoothAudioIconChoice: BluetoothAudioIconChoice { get set }
     var inputSourceMarkerStyle: InputSourceMarkerStyle { get set }
     var inputSourceCaseDisplay: InputSourceCaseDisplay { get set }
+    var centerContentColor: IconElementColorSelection { get set }
 
     // MARK: - Bottom indicator
 
@@ -84,6 +88,7 @@ protocol IconEditorContext: ObservableObject {
     var metricBottomIndicatorStyle: VolumeDisplayStyle { get set }
     var volumeDisplayStyle: VolumeDisplayStyle { get set }
     var bluetoothVolumeColor: BluetoothVolumeColorSelection { get set }
+    var footerColor: IconElementColorSelection { get set }
 }
 
 /// Derivations the editor pages read: they depend only on layered fields, so

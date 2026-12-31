@@ -31,6 +31,16 @@ struct StatusIconAppearance: Equatable, Sendable {
     /// Broadband caps (Mbps) for network-speed ring progress.
     var hardwareDownloadCapMbps: Double
     var hardwareUploadCapMbps: Double
+    /// Per-icon colour override for the outer ring's top marker (text or symbol).
+    var topMarkerColor: IconElementColorSelection
+    /// Per-icon colour override for the middle icon or text.
+    var centerContentColor: IconElementColorSelection
+    /// Per-icon colour override for the bottom indicator's active dots or arc.
+    var footerColor: IconElementColorSelection
+    /// Per-icon colour / visibility override for unfilled background tracks.
+    var trackColor: IconTrackColorSelection
+    /// Per-icon font weight override for numeric/text readouts inside the ring.
+    var textWeight: IconTextWeightOption
 
     init(
         iconSize: Double,
@@ -49,7 +59,12 @@ struct StatusIconAppearance: Equatable, Sendable {
         hardwareRingConfiguration: HardwareRingConfiguration = .default,
         hardwareMetricColors: [HardwareMonitorMetric: IconRGBA] = [:],
         hardwareDownloadCapMbps: Double = 1000,
-        hardwareUploadCapMbps: Double = 100
+        hardwareUploadCapMbps: Double = 100,
+        topMarkerColor: IconElementColorSelection = .automatic,
+        centerContentColor: IconElementColorSelection = .automatic,
+        footerColor: IconElementColorSelection = .automatic,
+        trackColor: IconTrackColorSelection = .automatic,
+        textWeight: IconTextWeightOption = .automatic
     ) {
         self.iconSize = iconSize
         self.iconShape = iconShape
@@ -68,6 +83,11 @@ struct StatusIconAppearance: Equatable, Sendable {
         self.hardwareMetricColors = hardwareMetricColors
         self.hardwareDownloadCapMbps = hardwareDownloadCapMbps
         self.hardwareUploadCapMbps = hardwareUploadCapMbps
+        self.topMarkerColor = topMarkerColor
+        self.centerContentColor = centerContentColor
+        self.footerColor = footerColor
+        self.trackColor = trackColor
+        self.textWeight = textWeight
     }
 
     /// Reads every icon input straight from the store. Main-actor isolated
@@ -91,7 +111,12 @@ struct StatusIconAppearance: Equatable, Sendable {
             hardwareRingConfiguration: settings.hardwareRingConfiguration,
             hardwareMetricColors: settings.hardwareMonitorMetricColors,
             hardwareDownloadCapMbps: settings.hardwareDownloadCapMbps,
-            hardwareUploadCapMbps: settings.hardwareUploadCapMbps
+            hardwareUploadCapMbps: settings.hardwareUploadCapMbps,
+            topMarkerColor: settings.topMarkerColor,
+            centerContentColor: settings.centerContentColor,
+            footerColor: settings.footerColor,
+            trackColor: settings.trackColor,
+            textWeight: settings.iconTextWeight
         )
     }
 }

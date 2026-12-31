@@ -170,6 +170,8 @@ struct AppIconRingView: View {
                 hasBattery: effectiveHasBattery,
                 embedsInGroup: false
             )
+            SettingsDivider()
+            topMarkerColorRow
         }
     }
 
@@ -196,6 +198,10 @@ struct AppIconRingView: View {
                 isOn: context.binding(get: { $0.showsAirPodsTopSymbolInRing },
                                       write: { $0.showsAirPodsTopSymbolInRing = $1 })
             )
+            if editor.showsAirPodsTopSymbolInRing {
+                SettingsDivider()
+                topMarkerColorRow
+            }
         }
     }
 
@@ -417,8 +423,57 @@ struct AppIconRingView: View {
                     groups: hardwareTopMetricGroups,
                     label: { topReadingLabel($0) }
                 )
+                if isTemperatureMetric(hardwareTopMetric),
+                   case .metric = hardwareTopReading {
+                    SettingsDivider()
+                    hardwareTemperatureUnitRow
+                }
+            }
+            if hardwareTopMode != .hidden {
+                SettingsDivider()
+                topMarkerColorRow
             }
         }
+    }
+
+    private func isTemperatureMetric(_ metric: HardwareMonitorMetric) -> Bool {
+        switch metric {
+        case .cpuTemperature, .gpuTemperature, .batteryTemperature:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var hardwareTemperatureUnitRow: some View {
+        SettingsMenuRow(
+            symbol: "thermometer.medium",
+            tint: .orange,
+            title: localization.string(.hardwareMonitorSettingsTemperatureUnit),
+            subtitle: localization.string(.hardwareMonitorSettingsTemperatureUnitDescription),
+            selection: Binding(
+                get: { editor.hardwareRingConfiguration.temperatureUnitStyle },
+                set: { style in
+                    var configuration = editor.hardwareRingConfiguration
+                    configuration.temperatureUnitStyle = style
+                    editor.hardwareRingConfiguration = configuration
+                }
+            ),
+            options: TemperatureUnitStyle.allCases,
+            label: { localization.string($0.titleKey) }
+        )
+        .settingsRowAnchor("appIcon.hardwareTemperatureUnit")
+    }
+
+    private var topMarkerColorRow: some View {
+        IconElementColorRow(
+            titleKey: .settingsTopMarkerColor,
+            subtitleKey: .settingsTopMarkerColorDescription,
+            selection: context.binding(
+                get: { $0.topMarkerColor },
+                write: { $0.topMarkerColor = $1 }
+            )
+        )
     }
 
     private var hardwareColorGroup: some View {
@@ -472,6 +527,105 @@ struct AppIconRingView: View {
                     .settingsRowAnchor("appIcon.metricColorSecondary")
                 }
             }
+            if !editor.hardwareRingConfiguration.color.monochrome {
+                if editor.hardwareRingConfiguration.primaryMetric != .memoryPressure,
+                   editor.hardwareRingConfiguration.primaryMetric != .batteryLevel {
+                    SettingsDivider()
+                    IconElementColorRow(
+                        titleKey: .settingsHardwareRingPrimaryArcOverride,
+                        subtitleKey: .settingsHardwareRingArcColorOverrideDescription,
+                        symbol: editor.hardwareRingConfiguration.primaryMetric.systemImage,
+                        tint: .purple,
+                        selection: Binding(
+                            get: { editor.hardwareRingConfiguration.color.primaryArcColor },
+                            set: { color in
+                                var configuration = editor.hardwareRingConfiguration
+                                configuration.color.primaryArcColor = color
+                                editor.hardwareRingConfiguration = configuration
+                            }
+                        )
+                    )
+                    .settingsRowAnchor("appIcon.primaryArcColorOverride")
+                }
+                if editor.hardwareRingConfiguration.layout == .dual,
+                   hardwareSecondaryMetric != .memoryPressure,
+                   hardwareSecondaryMetric != .batteryLevel {
+                    SettingsDivider()
+                    IconElementColorRow(
+                        titleKey: .settingsHardwareRingSecondaryArcOverride,
+                        subtitleKey: .settingsHardwareRingArcColorOverrideDescription,
+                        symbol: hardwareSecondaryMetric.systemImage,
+                        tint: .blue,
+                        selection: Binding(
+                            get: { editor.hardwareRingConfiguration.color.secondaryArcColor },
+                            set: { color in
+                                var configuration = editor.hardwareRingConfiguration
+                                configuration.color.secondaryArcColor = color
+                                editor.hardwareRingConfiguration = configuration
+                            }
+                        )
+                    )
+                    .settingsRowAnchor("appIcon.secondaryArcColorOverride")
+                }
+                if editor.hardwareRingConfiguration.color.thresholdColors {
+                    SettingsDivider()
+                    thresholdColorOverrideRow(
+                        titleKey: .settingsHardwareRingWarningColor,
+                        symbol: "exclamationmark.triangle.fill",
+                        tint: .orange,
+                        defaultColor: HardwareRingColorConfiguration.warningColor,
+                        get: { $0.warningColorOverride },
+                        set: { $0.warningColorOverride = $1 }
+                    )
+                    .settingsRowAnchor("appIcon.hardwareWarningColor")
+                    SettingsDivider()
+                    thresholdColorOverrideRow(
+                        titleKey: .settingsHardwareRingCriticalColor,
+                        symbol: "exclamationmark.octagon.fill",
+                        tint: .red,
+                        defaultColor: HardwareRingColorConfiguration.criticalColor,
+                        get: { $0.criticalColorOverride },
+                        set: { $0.criticalColorOverride = $1 }
+                    )
+                    .settingsRowAnchor("appIcon.hardwareCriticalColor")
+                }
+            }
+        }
+    }
+
+    private func thresholdColorOverrideRow(
+        titleKey: LocalizationKey,
+        symbol: String,
+        tint: Color,
+        defaultColor: IconRGBA,
+        get: @escaping (HardwareRingColorConfiguration) -> IconRGBA?,
+        set: @escaping (inout HardwareRingColorConfiguration, IconRGBA?) -> Void
+    ) -> some View {
+        SettingsRow(
+            symbol,
+            tint: tint,
+            title: localization.string(titleKey),
+            subtitle: localization.string(.settingsHardwareRingThresholdColorDescription),
+            subtitlePlacement: .bottom
+        ) {
+            PaletteColorControl(
+                selection: Binding(
+                    get: { get(editor.hardwareRingConfiguration.color) ?? defaultColor },
+                    set: { rgba in
+                        var configuration = editor.hardwareRingConfiguration
+                        let normalized = rgba.normalized()
+                        set(&configuration.color, normalized == defaultColor ? nil : normalized)
+                        editor.hardwareRingConfiguration = configuration
+                    }
+                ),
+                defaultColor: defaultColor,
+                onReset: {
+                    var configuration = editor.hardwareRingConfiguration
+                    set(&configuration.color, nil)
+                    editor.hardwareRingConfiguration = configuration
+                },
+                resetDisabled: get(editor.hardwareRingConfiguration.color) == nil
+            )
         }
     }
 

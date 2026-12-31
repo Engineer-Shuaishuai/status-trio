@@ -136,6 +136,21 @@ final class InstanceIconEditorContext: IconEditorContext {
         set { update { $0.hardwareRingConfiguration = newValue } }
     }
 
+    var topMarkerColor: IconElementColorSelection {
+        get { current.topMarkerColor ?? .automatic }
+        set { update { $0.topMarkerColor = newValue == .automatic ? nil : newValue } }
+    }
+
+    var trackColor: IconTrackColorSelection {
+        get { current.trackColor ?? .automatic }
+        set { update { $0.trackColor = newValue == .automatic ? nil : newValue } }
+    }
+
+    var textWeight: IconTextWeightOption {
+        get { current.textWeight ?? .automatic }
+        set { update { $0.textWeight = newValue == .automatic ? nil : newValue } }
+    }
+
     // MARK: - Battery arc
 
     var batteryOnBatteryMarker: BatteryTopMarker {
@@ -260,6 +275,11 @@ final class InstanceIconEditorContext: IconEditorContext {
         set { update { $0.inputSourceCaseDisplay = newValue } }
     }
 
+    var centerContentColor: IconElementColorSelection {
+        get { current.centerContentColor ?? .automatic }
+        set { update { $0.centerContentColor = newValue == .automatic ? nil : newValue } }
+    }
+
     // MARK: - Bottom indicator
 
     var bottomIndicatorSource: BottomIndicatorSource {
@@ -295,6 +315,11 @@ final class InstanceIconEditorContext: IconEditorContext {
     var bluetoothVolumeColor: BluetoothVolumeColorSelection {
         get { current.bluetoothVolumeColor }
         set { update { $0.bluetoothVolumeColor = newValue } }
+    }
+
+    var footerColor: IconElementColorSelection {
+        get { current.footerColor ?? .automatic }
+        set { update { $0.footerColor = newValue == .automatic ? nil : newValue } }
     }
 
     /// Replaces the snapshot after the instance changed outside this editor —

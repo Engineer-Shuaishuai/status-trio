@@ -10,6 +10,7 @@
 >
 > | Fork Version | Synced Upstream Version | Upstream Commit | Notes |
 > | --- | --- | --- | --- |
+> | `1.0.9` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added per-icon color/track/weight/threshold/temperature-unit customization with portable export, multi-profile settings management, and fixed menu-bar multi-icon text color desync via shared template layers |
 > | `1.0.8` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Tightened floating Liquid Glass card spacing to 6pt for a unified silhouette and updated GitHub fork references to `byteStackForge/status-trio` |
 > | `1.0.7` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Added a native frosted Settings titlebar, fixed menu-bar icon ordering, completed portable settings export, and introduced region-aware icon tooltips with compact Liquid Glass styling |
 > | `1.0.6` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | Dismisses the status panel at the start of interactive Space swipes using Dock transition-window detection, with Space/focus fallbacks and on-demand monitoring |

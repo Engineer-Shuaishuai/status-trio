@@ -359,6 +359,112 @@ final class IconPaletteResolverTests: XCTestCase {
         let normalized = IconRGBA(red: .nan, green: .infinity, blue: -2, alpha: 0.4).normalized()
         XCTAssertEqual(normalized, IconRGBA(red: 1, green: 1, blue: 0, alpha: 0.4))
     }
+
+    func testTopMarkerAndCenterContentColorOverridesKeepOuterRingArcUntouched() {
+        let greenArc = IconRGBA(red: 0.43, green: 0.97, blue: 0.46, alpha: 1)
+        let customOrange = IconRGBA(red: 0.95, green: 0.55, blue: 0.15, alpha: 1)
+        let scene = IconSceneState(
+            outerRing: OuterRingState(
+                segments: [RingSegmentState(progress: 0.44, color: .custom(greenArc))],
+                gap: .value,
+                accessory: .text(IconTextState(text: "44", color: .custom(greenArc), scale: 1.8))
+            ),
+            center: .symbol(IconSymbolState(
+                source: .symbol(name: "headphones", variableValue: nil, fallback: nil),
+                color: .bluetoothIcon,
+                scale: 1.5
+            ))
+        )
+
+        var primaryAppearance = IconAppearanceConfiguration.classic
+        primaryAppearance.topMarkerColor = .primary
+        primaryAppearance.centerContentColor = .primary
+        let primaryScene = IconPaletteResolver.apply(scene, appearance: primaryAppearance)
+        XCTAssertEqual(primaryScene.outerRing?.segments.first?.color, .custom(greenArc))
+        XCTAssertEqual(primaryScene.outerRing?.accessory?.colorRole, .primary)
+        XCTAssertEqual(primaryScene.center?.colorRole, .primary)
+        XCTAssertTrue(primaryScene.templateRegions.contains(.ringAccessory))
+        XCTAssertTrue(primaryScene.templateRegions.contains(.center))
+
+        var customAppearance = IconAppearanceConfiguration.classic
+        customAppearance.topMarkerColor = .custom(customOrange)
+        customAppearance.centerContentColor = .custom(customOrange)
+        let customScene = IconPaletteResolver.apply(scene, appearance: customAppearance)
+        XCTAssertEqual(customScene.outerRing?.segments.first?.color, .custom(greenArc))
+        XCTAssertEqual(customScene.outerRing?.accessory?.colorRole, .custom(customOrange))
+        XCTAssertEqual(customScene.center?.colorRole, .custom(customOrange))
+    }
+
+    func testElementColorSelectionRoundTripsStorageAndCodable() throws {
+        let custom = IconRGBA(red: 0.2, green: 0.6, blue: 0.9, alpha: 1)
+        let samples: [IconElementColorSelection] = [.automatic, .primary, .custom(custom)]
+        for sample in samples {
+            XCTAssertEqual(IconElementColorSelection(storageValue: sample.storageValue), sample)
+            let data = try JSONEncoder().encode(sample)
+            XCTAssertEqual(try JSONDecoder().decode(IconElementColorSelection.self, from: data), sample)
+        }
+        XCTAssertEqual(IconElementColorSelection(storageValue: "invalid"), .automatic)
+    }
+
+    func testFooterColorTrackColorAndTextWeightOverridesResolveAndPreserveTemplateRegions() throws {
+        let baseScene = IconSceneState(
+            outerRing: OuterRingState(
+                segments: [RingSegmentState(progress: 0.6, color: .powered)],
+                gap: .value,
+                inactiveColor: .inactive
+            ),
+            center: .text(IconTextState(text: "42", color: .primary, scale: 1)),
+            footer: .dots(DotsState(
+                count: 4,
+                activeCount: 2,
+                color: .bluetooth,
+                strokeScale: 1,
+                inactiveColor: .inactive
+            ))
+        )
+
+        let defaultResolved = IconPaletteResolver.apply(baseScene, appearance: .classic)
+        XCTAssertEqual(defaultResolved.outerRing?.inactiveColor, .inactive)
+        XCTAssertEqual(defaultResolved.footer?.colorRole, .bluetooth)
+        XCTAssertEqual(defaultResolved.footer?.inactiveColorRole, .inactive)
+        XCTAssertEqual(defaultResolved.textWeight, .automatic)
+        XCTAssertTrue(defaultResolved.templateRegions.contains(.ringTrack))
+        XCTAssertTrue(defaultResolved.templateRegions.contains(.footerTrack))
+
+        let customTrack = IconRGBA(red: 0.2, green: 0.6, blue: 0.9, alpha: 1)
+        var customized = IconAppearanceConfiguration.classic
+        customized.footerColor = .primary
+        customized.trackColor = .custom(customTrack)
+        customized.textWeight = .medium
+        let resolvedCustom = IconPaletteResolver.apply(baseScene, appearance: customized)
+        XCTAssertEqual(resolvedCustom.footer?.colorRole, .primary)
+        XCTAssertEqual(resolvedCustom.textWeight, .medium)
+        XCTAssertEqual(
+            resolvedCustom.outerRing?.inactiveColor,
+            .custom(IconRGBA(red: 0.2, green: 0.6, blue: 0.9, alpha: IconTrackColorSelection.customTrackOpacity))
+        )
+        XCTAssertTrue(resolvedCustom.chromaticRegions.contains(.ringTrack))
+        XCTAssertTrue(resolvedCustom.chromaticRegions.contains(.footerTrack))
+        XCTAssertTrue(resolvedCustom.templateRegions.contains(.footerFill))
+
+        var hiddenTrack = IconAppearanceConfiguration.classic
+        hiddenTrack.trackColor = .hidden
+        let resolvedHidden = IconPaletteResolver.apply(baseScene, appearance: hiddenTrack)
+        XCTAssertEqual(
+            resolvedHidden.outerRing?.inactiveColor,
+            .custom(IconRGBA(red: 0, green: 0, blue: 0, alpha: 0))
+        )
+        XCTAssertEqual(
+            resolvedHidden.footer?.inactiveColorRole,
+            .custom(IconRGBA(red: 0, green: 0, blue: 0, alpha: 0))
+        )
+
+        for sample in [IconTrackColorSelection.automatic, .hidden, .custom(customTrack)] {
+            XCTAssertEqual(IconTrackColorSelection(storageValue: sample.storageValue), sample)
+            let encoded = try JSONEncoder().encode(sample)
+            XCTAssertEqual(try JSONDecoder().decode(IconTrackColorSelection.self, from: encoded), sample)
+        }
+    }
     private func rgbaBytes(_ image: CGImage) throws -> [UInt8] {
         guard let data = image.dataProvider?.data else { throw NSError(domain: "IconPaletteResolverTests", code: 1) }
         guard let bytes = CFDataGetBytePtr(data) else { throw NSError(domain: "IconPaletteResolverTests", code: 3) }

@@ -1205,8 +1205,8 @@ struct SettingsDetailMaterial: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .titlebar
-        view.blendingMode = .withinWindow
-        view.state = .followsWindowActiveState
+        view.blendingMode = .behindWindow
+        view.state = .active
         return view
     }
 

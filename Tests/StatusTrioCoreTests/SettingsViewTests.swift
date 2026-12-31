@@ -386,7 +386,7 @@ final class SettingsViewTests: XCTestCase {
         XCTAssertNotNil(hostingView.subviews)
     }
 
-    func testDetailHeaderUsesActiveTitlebarMaterial() throws {
+    func testDetailHeaderUsesActiveWindowBlendedTitlebarMaterial() throws {
         let hostingView = NSHostingView(rootView: SettingsDetailMaterial())
         hostingView.frame = NSRect(x: 0, y: 0, width: 800, height: SettingsMetrics.detailHeaderHeight)
         hostingView.layoutSubtreeIfNeeded()
@@ -400,8 +400,8 @@ final class SettingsViewTests: XCTestCase {
         let view = try XCTUnwrap(firstMaterial(in: hostingView))
 
         XCTAssertEqual(view.material, NSVisualEffectView.Material.titlebar)
-        XCTAssertEqual(view.blendingMode, NSVisualEffectView.BlendingMode.withinWindow)
-        XCTAssertEqual(view.state, NSVisualEffectView.State.followsWindowActiveState)
+        XCTAssertEqual(view.blendingMode, NSVisualEffectView.BlendingMode.behindWindow)
+        XCTAssertEqual(view.state, NSVisualEffectView.State.active)
     }
 
     func testGeneralPaneRendersTheShortcutRecorderAndClearAction() throws {

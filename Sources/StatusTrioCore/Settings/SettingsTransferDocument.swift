@@ -7,6 +7,11 @@ enum SettingsTransferError: Error, Equatable {
     case noPendingImport
     case backupFailed
     case undoUnavailable
+    case invalidProfileName
+    case duplicateProfileName
+    case profileNotFound
+    case tooManyProfiles
+    case profileStoreFailed
 }
 
 /// Deliberately not a dump of UserDefaults: the preference dictionary is

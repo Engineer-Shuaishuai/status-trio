@@ -165,6 +165,7 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
                 "connectionCenterFallback", "connectionCenterFallbackMetric", "hidesDuplicateTopMarker",
                 "inputSourceMarkerStyle", "inputSourceCaseDisplay", "prioritizesNetworkErrors",
                 "bluetoothIconColor", "usesBluetoothAudioVolumeColor", "bluetoothVolumeColor", "showsBluetoothBatteryLevels",
+                "topMarkerColor", "centerContentColor", "footerColor", "trackColor", "iconTextWeight",
                 "showsWiFiPowerControl", "confirmsWiFiPowerOff", "showsBluetoothPowerControl",
                 "autoEnablesLowPowerMode", "autoDisablesLowPowerModeAtThreshold",
                 "showsAppleDevicesAndBattery",

@@ -10,7 +10,13 @@ final class SettingsTransferLocalizationTests: XCTestCase {
         "source", "warnings", "warningCount", "confirm", "cancel", "undo", "backup",
         "exported", "imported", "undone", "errorTitle", "error.malformedFile",
         "error.unsupportedVersion", "error.fileTooLarge", "error.noPendingImport",
-        "error.backupFailed", "error.undoUnavailable", "error.fileAccess", "done"
+        "error.backupFailed", "error.undoUnavailable", "error.fileAccess", "done",
+        "saveCurrent", "profiles.title", "profiles.empty", "profiles.defaultName",
+        "profiles.name", "profiles.use", "profiles.active", "profiles.updated",
+        "profiles.rename", "profiles.delete", "profiles.deleteMessage",
+        "profiles.saveAction", "profiles.saved", "profiles.applied", "profiles.renamed",
+        "profiles.deleted", "error.invalidProfileName", "error.duplicateProfileName",
+        "error.profileNotFound", "error.tooManyProfiles", "error.profileStoreFailed"
     ].map { "settings.transfer.\($0)" }
 
     func testWarningRowsAreLimitedToFirstFiftyAndKeepOriginalOrder() {
@@ -68,6 +74,39 @@ final class SettingsTransferLocalizationTests: XCTestCase {
         XCTAssertEqual(store.iconSize, 22)
     }
 
+    func testTransferPaneRendersSavedProfileAndImportNamingField() throws {
+        let name = "SettingsTransferProfileRenderingTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let store = SettingsStore(defaults: defaults, systemChargeLimit: { nil })
+        let localization = Localization(defaults: defaults, preferredLanguages: ["zh-Hans"])
+        let session = SettingsTransferSession(
+            store: store,
+            localization: localization,
+            backupDirectory: root.appendingPathComponent("Backups"),
+            profileDirectory: root.appendingPathComponent("Profiles")
+        )
+        _ = try session.saveCurrentProfile(named: "MacBook")
+        let imported = try SettingsTransferDocument(
+            appVersion: "1.0.8", preferences: ["iconSize": .number(32)]
+        ).encoded()
+        _ = try session.stageImport(imported, suggestedName: "Mac Studio")
+
+        let hostingView = NSHostingView(rootView: SettingsTransferView(
+            session: session, localization: localization
+        ))
+        hostingView.frame = NSRect(x: 0, y: 0, width: 760, height: 1000)
+        hostingView.layoutSubtreeIfNeeded()
+
+        XCTAssertEqual(session.profiles.map(\.name), ["MacBook"])
+        XCTAssertEqual(session.preview?.suggestedName, "Mac Studio")
+        XCTAssertEqual(store.iconSize, 24)
+    }
+
     func testTransferErrorsHaveLocalizedActionableMessages() {
         let suite = "SettingsTransferLocalizationTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -79,7 +118,12 @@ final class SettingsTransferLocalizationTests: XCTestCase {
             (.fileTooLarge, "Choose a settings file no larger than 2 MB."),
             (.noPendingImport, "Choose a settings file and review it before importing."),
             (.backupFailed, "The backup could not be saved. No settings were changed."),
-            (.undoUnavailable, "No import is available to undo.")
+            (.undoUnavailable, "No import is available to undo."),
+            (.invalidProfileName, "Enter a profile name between 1 and 60 characters."),
+            (.duplicateProfileName, "A profile with this name already exists. Choose another name."),
+            (.profileNotFound, "The selected profile no longer exists."),
+            (.tooManyProfiles, "You can save up to 50 profiles. Delete one before adding another."),
+            (.profileStoreFailed, "Saved profiles could not be read or written. No settings were changed.")
         ]
         for (error, expected) in cases {
             XCTAssertEqual(SettingsTransferView.errorMessage(error, localization: localization), expected)
@@ -123,6 +167,8 @@ final class SettingsTransferLocalizationTests: XCTestCase {
             "preferenceCount": ["%d"],
             "warningCount": ["%d"],
             "source": ["%@", "%@"],
+            "profiles.updated": ["%@"],
+            "profiles.deleteMessage": ["%@"],
             "error.unsupportedVersion": ["%d"]
         ]
         for language in AppLanguage.allCases {

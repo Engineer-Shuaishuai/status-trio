@@ -117,6 +117,9 @@ enum HardwareRingMapper {
         // The memory-pressure arc uses the percentage (100 minus the available
         // memory level) for its progress; the shared three-level colours stay
         // tied to the pressure level (#398's "no arc" rule is superseded).
+        let arcOverride = position == .right
+            ? configuration.color.secondaryArcColor
+            : configuration.color.primaryArcColor
         if metric == .memoryPressure {
             let fresh = snapshot.memoryPressure.flatMap { $0.isFresh(at: now) ? $0 : nil }
             let level = fresh?.level ?? .unknown
@@ -134,9 +137,12 @@ enum HardwareRingMapper {
             guard let percent = fresh?.percent, (0...100).contains(percent) else {
                 return RingSegmentState(progress: 0, color: .inactive, position: position)
             }
+            let resolvedColor = configuration.color.monochrome
+                ? IconColorRole.primary
+                : arcOverride.resolvedRole(over: color)
             return RingSegmentState(
                 progress: Double(percent) / 100,
-                color: configuration.color.monochrome ? .primary : color,
+                color: resolvedColor,
                 position: position
             )
         }
@@ -151,9 +157,12 @@ enum HardwareRingMapper {
         // colour, so a low battery still turns red. Its colour is not user-editable
         // here; the battery colour settings live on the system-battery ring.
         if metric == .batteryLevel {
+            let resolvedColor = configuration.color.monochrome
+                ? IconColorRole.primary
+                : arcOverride.resolvedRole(over: batteryArcColor)
             return RingSegmentState(
                 progress: progress,
-                color: configuration.color.monochrome ? .primary : batteryArcColor,
+                color: resolvedColor,
                 position: position
             )
         }
@@ -162,12 +171,22 @@ enum HardwareRingMapper {
         let level: HardwareLoadLevel = metric.usesStatusSnapshot
             ? .normal
             : (levels[metric] ?? HardwareRingThresholdEngine.immediateLevel(value: sample.value ?? 0, options: options))
-        let baseColor = metricColors[metric]
-            ?? HardwareRingColorConfiguration.recommendedBaseColor(for: metric)
+        let baseColor: IconRGBA
+        switch arcOverride {
+        case .automatic:
+            baseColor = metricColors[metric]
+                ?? HardwareRingColorConfiguration.recommendedBaseColor(for: metric)
+        case .primary:
+            baseColor = .primaryAdaptive
+        case let .custom(custom):
+            baseColor = custom.normalized()
+        }
         let color = segmentColor(level: level,
                                  monochrome: configuration.color.monochrome,
                                  thresholdColors: configuration.color.thresholdColors,
-                                 baseColor: baseColor)
+                                 baseColor: baseColor,
+                                 warningColor: configuration.color.effectiveWarningColor,
+                                 criticalColor: configuration.color.effectiveCriticalColor)
         return RingSegmentState(progress: progress, color: color, position: position)
     }
 
@@ -210,7 +229,9 @@ enum HardwareRingMapper {
         let color = segmentColor(level: level,
                                  monochrome: configuration.color.monochrome,
                                  thresholdColors: configuration.color.thresholdColors,
-                                 baseColor: baseColor)
+                                 baseColor: baseColor,
+                                 warningColor: configuration.color.effectiveWarningColor,
+                                 criticalColor: configuration.color.effectiveCriticalColor)
         return footerBar(progress: progress, color: color, style: style, strokeScale: strokeScale)
     }
 
@@ -232,15 +253,17 @@ enum HardwareRingMapper {
         level: HardwareLoadLevel,
         monochrome: Bool,
         thresholdColors: Bool,
-        baseColor: IconRGBA
+        baseColor: IconRGBA,
+        warningColor: IconRGBA = HardwareRingColorConfiguration.warningColor,
+        criticalColor: IconRGBA = HardwareRingColorConfiguration.criticalColor
     ) -> IconColorRole {
         if monochrome || baseColor.isPrimaryAdaptive { return .primary }
         guard thresholdColors else { return .custom(baseColor) }
         switch level {
         case .critical:
-            return .custom(HardwareRingColorConfiguration.criticalColor)
+            return .custom(criticalColor)
         case .warning:
-            return .custom(HardwareRingColorConfiguration.warningColor)
+            return .custom(warningColor)
         case .normal:
             return .custom(baseColor)
         }

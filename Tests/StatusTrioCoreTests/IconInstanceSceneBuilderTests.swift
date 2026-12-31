@@ -559,4 +559,69 @@ final class IconInstanceSceneBuilderTests: XCTestCase {
         )
     }
 
+    func testInstanceTopMarkerAndCenterContentColorOverrideVolumeAndBluetoothDefaults() {
+        let green = IconRGBA(red: 0.44, green: 0.98, blue: 0.47, alpha: 1)
+        store.hardwareMonitorMetricColors[.volume] = green
+        store.bluetoothIconColor = .custom(BatteryStatusColorComponents(hue: 0, saturation: 0, brightness: 1))
+
+        var fields = IconLayerFields.classic
+        fields.outerRingContent = .hardwareMonitor
+        fields.hardwareRingConfiguration = HardwareRingConfiguration(
+            layout: .single,
+            primaryMetric: .volume,
+            topContent: .value(.volume)
+        )
+        fields.connectionCenterSource = .bluetoothDevice
+
+        let snapshot = StatusSnapshot(
+            battery: BatteryStatus(rawPercentage: 100, isPresent: true, isCharging: false,
+                                   isLowPowerMode: false, isConnectedToPower: true),
+            wifi: WiFiStatus(state: .connected, rssi: -54),
+            connection: .wifi,
+            volume: VolumeStatus(
+                scalar: 0.44,
+                isMuted: false,
+                deviceName: "Headphones",
+                currentDevice: PresentationFixtures.bluetoothDevice
+            )
+        )
+        let live = IconInstanceLiveInputs(
+            snapshot: snapshot,
+            bluetoothDevices: [],
+            batteryLevels: [:],
+            batteryLevelsUpdatedAt: nil,
+            hardwareSnapshot: .empty
+        )
+        let env = IconInstanceSceneEnvironment.installed(
+            liveInputs: { live },
+            registry: { BuiltinIconPlugins.makeRegistry() }
+        )
+
+        let defaultScene = IconInstanceSceneBuilder.scene(
+            fields: fields,
+            store: store,
+            now: Date(timeIntervalSince1970: 1_700_000_000),
+            environment: env,
+            tracker: HardwareRingStatusTracker()
+        )
+        XCTAssertEqual(defaultScene.outerRing?.segments.first?.color, .custom(green))
+        XCTAssertEqual(defaultScene.outerRing?.accessory?.colorRole, .custom(green))
+        XCTAssertEqual(defaultScene.center?.colorRole, .bluetoothIcon)
+
+        fields.topMarkerColor = .primary
+        fields.centerContentColor = .primary
+        let primaryScene = IconInstanceSceneBuilder.scene(
+            fields: fields,
+            store: store,
+            now: Date(timeIntervalSince1970: 1_700_000_000),
+            environment: env,
+            tracker: HardwareRingStatusTracker()
+        )
+        XCTAssertEqual(primaryScene.outerRing?.segments.first?.color, .custom(green))
+        XCTAssertEqual(primaryScene.outerRing?.accessory?.colorRole, .primary)
+        XCTAssertEqual(primaryScene.center?.colorRole, .primary)
+        XCTAssertTrue(primaryScene.templateRegions.contains(.ringAccessory))
+        XCTAssertTrue(primaryScene.templateRegions.contains(.center))
+    }
+
 }

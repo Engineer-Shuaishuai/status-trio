@@ -305,6 +305,7 @@ This document is the authoritative inventory of every persisted / user-visible s
 |---|---|---|---|---|---|---|
 | `lastBackupURL` | `URL?` | `init` | `—` | SettingsTransferSession.swift:21 | `publicPreference` | ✅ |
 | `preview` | `SettingsTransferPreview?` | `init` | `—` | SettingsTransferSession.swift:20 | `publicPreference` | ✅ |
+| `profiles` / `activeProfileID` | `[SettingsProfile]` / `UUID?` | `[]` / `nil` | Application Support `Settings Profiles/profiles.json` | SettingsProfileLibrary.swift | 本机命名方案库；只保存可迁移设置快照，不进入普通设置导出，避免递归嵌套 | ✅ |
 
 ## Legacy & migration-only storage keys
 
@@ -371,6 +372,7 @@ These keys are still read for migration/data continuity but are **not** the auth
 - `Sources/StatusTrioCore/Settings/SettingsPreferenceCatalog.swift`
 - `Sources/StatusTrioCore/Settings/SettingsTransferDocument.swift`
 - `Sources/StatusTrioCore/Settings/SettingsTransferSession.swift`
+- `Sources/StatusTrioCore/Settings/SettingsProfileLibrary.swift`
 - `Sources/StatusTrioCore/Settings/SettingsTransferValue.swift`
 
 

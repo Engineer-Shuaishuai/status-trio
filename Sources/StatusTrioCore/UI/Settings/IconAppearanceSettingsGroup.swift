@@ -55,6 +55,10 @@ struct IconAppearanceSettingsGroup: View {
             strokeRow
             SettingsDivider()
             topMarkerScaleRow
+            SettingsDivider()
+            trackColorRow
+            SettingsDivider()
+            textWeightRow
         }
         .settingsRowAnchor("appIcon.appearanceGroup")
     }
@@ -187,6 +191,44 @@ struct IconAppearanceSettingsGroup: View {
             }
         }
         .settingsRowAnchor("appIcon.topMarkerScale")
+    }
+
+    private var trackColorRow: some View {
+        IconTrackColorRow(
+            titleKey: .settingsIconTrackColor,
+            subtitleKey: .settingsIconTrackColorDescription,
+            selection: context.binding(
+                get: { $0.trackColor },
+                write: { $0.trackColor = $1 }
+            )
+        )
+        .settingsRowAnchor("appIcon.trackColor")
+    }
+
+    private var textWeightRow: some View {
+        SettingsMenuRow(
+            symbol: "bold",
+            tint: .indigo,
+            title: localization.string(.settingsIconTextWeight),
+            subtitle: localization.string(.settingsIconTextWeightDescription),
+            selection: context.binding(
+                get: { $0.textWeight },
+                write: { $0.textWeight = $1 }
+            ),
+            options: IconTextWeightOption.allCases,
+            label: { textWeightLabel($0) }
+        )
+        .settingsRowAnchor("appIcon.textWeight")
+    }
+
+    private func textWeightLabel(_ weight: IconTextWeightOption) -> String {
+        switch weight {
+        case .automatic: return localization.string(.settingsIconTextWeightAutomatic)
+        case .regular: return localization.string(.settingsIconTextWeightRegular)
+        case .medium: return localization.string(.settingsIconTextWeightMedium)
+        case .semibold: return localization.string(.settingsIconTextWeightSemibold)
+        case .bold: return localization.string(.settingsIconTextWeightBold)
+        }
     }
 
 }

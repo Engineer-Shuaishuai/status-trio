@@ -65,6 +65,13 @@ final class SettingsSearchIndexTests: XCTestCase {
         XCTAssertEqual(matches.first?.entry?.reveal, "popover.group.openBehavior")
     }
 
+    func testFindsSettingsProfilesByLocalizedTitleAndRevealAnchor() throws {
+        let zh = try makeLocalization(["zh-Hans"])
+        let matches = results("配置方案", zh)
+        XCTAssertTrue(containsSetting(matches, .settingsTransferTitle))
+        XCTAssertEqual(matches.first?.entry?.reveal, "general.group.profiles")
+    }
+
     // MARK: - Page matches
 
     func testFindsPageByLocalizedTitle() throws {

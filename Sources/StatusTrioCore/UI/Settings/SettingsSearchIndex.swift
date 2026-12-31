@@ -433,6 +433,7 @@ enum SettingsSearchIndex {
         .init(.general, .settingsUpdatesAutomatic, reveal: "general.group.system"),
         .init(.general, .onboardingAnalyticsToggle, reveal: "general.group.analytics"),
         .init(.general, .settingsQuickActionsTitle, reveal: "general.group.quickActions", isGroup: true),
+        .init(.general, .settingsTransferTitle, keywords: ["profile", "profiles", "backup", "import", "export", "配置", "方案", "备份", "导入", "导出"], reveal: "general.group.profiles", isGroup: true),
         .init(.general, .settingsUpdatesTitle, reveal: "general.group.system", isGroup: true),
         .init(.general, .settingsAnalyticsTitle, reveal: "general.group.analytics", isGroup: true),
         .init(.menuBarGroups, .menuBarGroupsAutoJoin, keywords: ["自动加入", "默认分组", "auto join", "default group"], reveal: "menubar.groups.autoJoinToggle"),

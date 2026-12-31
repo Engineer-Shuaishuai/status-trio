@@ -14,6 +14,8 @@ struct IconSceneState: Equatable, Hashable, Sendable {
     /// `isVolumeValueChange` can tell a genuine volume change from a Wi-Fi or
     /// battery update, and so a source change invalidates the Dock cache.
     let bottomIndicatorSource: BottomIndicatorSource
+    /// Font weight override for numeric/text readouts drawn inside the icon.
+    let textWeight: IconTextWeightOption
 
     init(
         outerRing: OuterRingState? = nil,
@@ -21,7 +23,8 @@ struct IconSceneState: Equatable, Hashable, Sendable {
         footer: FooterState? = nil,
         statusColors: BatteryStatusColors = .standard,
         bluetoothIconColor: BluetoothIconColorSelection = .default,
-        bottomIndicatorSource: BottomIndicatorSource = .volume
+        bottomIndicatorSource: BottomIndicatorSource = .volume,
+        textWeight: IconTextWeightOption = .automatic
     ) {
         self.outerRing = outerRing
         self.center = center
@@ -29,6 +32,7 @@ struct IconSceneState: Equatable, Hashable, Sendable {
         self.statusColors = statusColors
         self.bluetoothIconColor = bluetoothIconColor
         self.bottomIndicatorSource = bottomIndicatorSource
+        self.textWeight = textWeight
     }
 }
 
@@ -51,7 +55,8 @@ extension IconSceneState {
             footer: footer,
             statusColors: statusColors,
             bluetoothIconColor: bluetoothIconColor,
-            bottomIndicatorSource: bottomIndicatorSource
+            bottomIndicatorSource: bottomIndicatorSource,
+            textWeight: textWeight
         )
     }
 
@@ -111,6 +116,9 @@ extension IconSceneState {
             // role alone would be the label colour. The percentage indicator is
             // not animated, so it stays with the template and keeps re-tinting.
             let hasEffect = ring.effect != nil
+            if isChromatic(ring.inactiveColor) {
+                regions.insert(.ringTrack)
+            }
             // A dual (left/right) ring draws two independently-coloured arcs into
             // the single `.ringFill` region. Any chromatic segment has to pull the
             // whole fill into the overlay; checking only the first one left a
@@ -126,6 +134,7 @@ extension IconSceneState {
         }
         if isChromatic(center?.colorRole) { regions.insert(.center) }
         if isChromatic(footer?.colorRole) { regions.insert(.footerFill) }
+        if isChromatic(footer?.inactiveColorRole) { regions.insert(.footerTrack) }
         return regions.intersection(IconSceneRegion.all)
     }
 
@@ -163,6 +172,13 @@ extension FooterState {
         switch self {
         case let .dots(dots): dots.color
         case let .arc(arc): arc.color
+        }
+    }
+
+    var inactiveColorRole: IconColorRole {
+        switch self {
+        case let .dots(dots): dots.inactiveColor
+        case let .arc(arc): arc.inactiveColor
         }
     }
 }

@@ -26,6 +26,16 @@ struct MiddleIconSettingsGroup: View {
             SettingsDivider(inset: SettingsMetrics.rowPaddingH)
             middleIconSizeRow
                 .settingsRowAnchor("appIcon.middleIconSize")
+            SettingsDivider()
+            IconElementColorRow(
+                titleKey: .settingsMiddleIconColor,
+                subtitleKey: .settingsMiddleIconColorDescription,
+                selection: context.binding(
+                    get: { $0.centerContentColor },
+                    write: { $0.centerContentColor = $1 }
+                )
+            )
+            .settingsRowAnchor("appIcon.middleIconColor")
             LocalIconPluginSlotPicker(
                 slot: .center,
                 store: store,
@@ -57,6 +67,10 @@ struct MiddleIconSettingsGroup: View {
             if editor.connectionCenterSource == .hardwareMetric {
                 SettingsDivider()
                 centerMetricPicker
+                if isTemperatureMetric(editor.centerMetric) {
+                    SettingsDivider()
+                    centerTemperatureUnitRow
+                }
             }
 
             if editor.connectionCenterSource.supportsConfigurableFallback {
@@ -298,6 +312,35 @@ struct MiddleIconSettingsGroup: View {
             label: { localization.string($0.titleKey) }
         )
         .accessibilityIdentifier("appIcon.centerMetric")
+    }
+
+    private func isTemperatureMetric(_ metric: HardwareMonitorMetric) -> Bool {
+        switch metric {
+        case .cpuTemperature, .gpuTemperature, .batteryTemperature:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var centerTemperatureUnitRow: some View {
+        SettingsMenuRow(
+            symbol: "thermometer.medium",
+            tint: .orange,
+            title: localization.string(.hardwareMonitorSettingsTemperatureUnit),
+            subtitle: localization.string(.hardwareMonitorSettingsTemperatureUnitDescription),
+            selection: Binding(
+                get: { editor.hardwareRingConfiguration.temperatureUnitStyle },
+                set: { style in
+                    var configuration = editor.hardwareRingConfiguration
+                    configuration.temperatureUnitStyle = style
+                    editor.hardwareRingConfiguration = configuration
+                }
+            ),
+            options: TemperatureUnitStyle.allCases,
+            label: { localization.string($0.titleKey) }
+        )
+        .settingsRowAnchor("appIcon.middleTemperatureUnit")
     }
 
     private var showsDuplicateTopMarkerToggle: Bool {

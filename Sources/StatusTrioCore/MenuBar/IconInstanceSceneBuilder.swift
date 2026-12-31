@@ -170,6 +170,11 @@ enum IconInstanceSceneBuilder {
         appearance.airPodsRightArcColor = fields.airPodsRightArcColor
         appearance.airPodsSingleArcColor = fields.airPodsSingleArcColor
         appearance.hardwareRingConfiguration = fields.hardwareRingConfiguration
+        appearance.topMarkerColor = fields.topMarkerColor ?? .automatic
+        appearance.centerContentColor = fields.centerContentColor ?? .automatic
+        appearance.footerColor = fields.footerColor ?? .automatic
+        appearance.trackColor = fields.trackColor ?? .automatic
+        appearance.textWeight = fields.textWeight ?? .automatic
 
         // Battery arc. The shared behaviour switches and scales stay global.
         appearance.batteryOptions = BatteryIconOptions(

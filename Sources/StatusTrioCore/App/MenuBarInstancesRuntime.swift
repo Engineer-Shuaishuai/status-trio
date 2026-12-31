@@ -57,11 +57,17 @@ final class MenuBarInstancesRuntime: NSObject {
     }
     private struct CachedGroupRingInk {
         var fingerprint: RenderFingerprint
-        var custom: CGImage
+        var system: CGImage?
+        var custom: CGImage?
         var size: NSSize
     }
     private struct RingRaster {
-        var image: CGImage
+        var system: CGImage?
+        var custom: CGImage?
+        var size: NSSize
+    }
+    private struct CachedRingTemplateBase {
+        var image: CGImage?
         var size: NSSize
     }
     private var groupTextInks: [UUID: CachedGroupTextInk] = [:]
@@ -73,6 +79,10 @@ final class MenuBarInstancesRuntime: NSObject {
     private var ringFrameCaches: [UUID: StatusBarChargingFrameCache] = [:]
     private var ringFrameSizes: [UUID: NSSize] = [:]
     private var ringFrameKeys: [UUID: StatusBarRenderKey] = [:]
+    /// Cached monochrome template base per ring instance for its current
+    /// `ringFrameKeys[id]`, so 20 Hz charging phase ticks reuse the exact same
+    /// `CGImage` instance and never re-rasterize or re-composite template ink.
+    private var ringTemplateBases: [UUID: CachedRingTemplateBase] = [:]
     /// Group buttons by group id, so a right-click or a gap click can be routed
     /// without a scan over every status item.
     private var groupButtons: [UUID: NSStatusBarButton] = [:]
@@ -156,9 +166,12 @@ final class MenuBarInstancesRuntime: NSObject {
     private var overlayPresenters: [UUID: StatusBarAnimationLayerPresenter] = [:]
     private var systemLayerPresenters: [UUID: StatusBarTemplateImagePresenter] = [:]
     /// Ring instances use the same stable transparent footprint as text
-    /// instances, with the whole ring raster written to one CALayer. Replacing
-    /// `NSStatusItem.image` on every data or charging phase tick is what made
-    /// AppKit rebuild that item's menu-bar replicant snapshot.
+    /// instances, splitting monochrome primitives into a system-tinted template
+    /// image view (`ringTemplatePresenters`) and chromatic/animated primitives
+    /// into an overlaid CALayer (`ringLayerPresenters`), matching the main
+    /// icon so menu-bar text/icon colour stays in lockstep across Spaces and
+    /// wallpaper transitions without rebuilding AppKit's replicant snapshot.
+    private var ringTemplatePresenters: [UUID: StatusBarTemplateImagePresenter] = [:]
     private var ringLayerPresenters: [UUID: StatusBarAnimationLayerPresenter] = [:]
     private let purgeAutosaveState: (UUID) -> Void
     /// Wall clock for ring scenes. One closure for the whole runtime keeps two
@@ -228,10 +241,19 @@ final class MenuBarInstancesRuntime: NSObject {
     /// Test-visible: how many times a ring's layer actually received new
     /// pixels. A repeated data frame must not advance this counter.
     func ringLayerContentsUpdateCount(for id: UUID) -> Int {
-        ringLayerPresenters[id]?.contentsUpdateCount ?? 0
+        ringLayerPresenters[id]?.contentsUpdateCount
+            ?? ringTemplatePresenters[id]?.contentsUpdateCount
+            ?? 0
     }
     func ringLayerImageForDiagnostics(for id: UUID) -> CGImage? {
         ringLayerPresenters[id]?.presentedImageForDiagnostics
+            ?? ringTemplatePresenters[id]?.presentedImageForDiagnostics
+    }
+    func ringTemplateImageForDiagnostics(for id: UUID) -> CGImage? {
+        ringTemplatePresenters[id]?.presentedImageForDiagnostics
+    }
+    func groupSystemLayerImageForDiagnostics(for id: UUID) -> CGImage? {
+        systemLayerPresenters[id]?.presentedImageForDiagnostics
     }
     /// Test-visible: how many times a merged item's ink layers received new
     /// pixels.
@@ -670,6 +692,10 @@ final class MenuBarInstancesRuntime: NSObject {
             ringLayerPresenters[id]?.clear()
         }
         ringLayerPresenters = ringLayerPresenters.filter { currentIDs.contains($0.key) }
+        for id in ringTemplatePresenters.keys where !currentIDs.contains(id) {
+            ringTemplatePresenters[id]?.clear()
+        }
+        ringTemplatePresenters = ringTemplatePresenters.filter { currentIDs.contains($0.key) }
         scenes.prune(keeping: currentIDs)
         ringRenderFailureLoggedAt = ringRenderFailureLoggedAt.filter {
             currentIDs.contains($0.key)
@@ -1315,9 +1341,10 @@ final class MenuBarInstancesRuntime: NSObject {
         )
     }
 
-    /// Renders one ring member to a single coloured raster. A ring's ink is
-    /// always explicit colour, so it joins the group's custom layer. Its
-    /// fingerprint matches the standalone ring path.
+    /// Renders one ring member into its template (monochrome) and chromatic
+    /// (explicit-colour / animated) layers, matching the main icon so sibling
+    /// ring items share the group's single template layer and re-tint together
+    /// whenever the menu bar switches between light and dark backgrounds.
     private func ringInk(
         for instance: MenuBarInstance,
         fields: IconLayerFields,
@@ -1349,7 +1376,7 @@ final class MenuBarInstancesRuntime: NSObject {
         if let cached = groupRingInks[instance.id], cached.fingerprint == fingerprint {
             return MenuBarGroupMemberInk(
                 member: .instance(instance.id),
-                system: nil,
+                system: cached.system,
                 custom: cached.custom,
                 size: cached.size
             )
@@ -1367,21 +1394,24 @@ final class MenuBarInstancesRuntime: NSObject {
         }
         groupRingInks[instance.id] = CachedGroupRingInk(
             fingerprint: fingerprint,
-            custom: raster.image,
+            system: raster.system,
+            custom: raster.custom,
             size: raster.size
         )
         return MenuBarGroupMemberInk(
             member: .instance(instance.id),
-            system: nil,
-            custom: raster.image,
+            system: raster.system,
+            custom: raster.custom,
             size: raster.size
         )
     }
 
-    /// Renders one ring instance's raster, reusing pre-rendered steady charging
-    /// frames while the instance is allowed to animate. The cache is keyed by
-    /// the phase-free scene/theme so a static change drops the old frame set
-    /// instead of letting 36-bitmap sets accumulate; burst phases stay direct.
+    /// Renders one ring instance into its split template (`system`) and
+    /// chromatic (`custom`) layers, reusing the cached template base and
+    /// pre-rendered steady charging overlay frames while the instance animates.
+    /// The cache is keyed by the phase-free scene/theme so a static change drops
+    /// the old frame set instead of letting 36-bitmap sets accumulate; burst
+    /// phases stay direct.
     private func ringRaster(
         for instance: MenuBarInstance,
         scene: IconSceneState,
@@ -1389,8 +1419,10 @@ final class MenuBarInstancesRuntime: NSObject {
         theme: SystemIconAppearanceTheme,
         phase: ChargingEffectPhase?
     ) -> RingRaster? {
+        guard size.isFinite, size > 0 else { return nil }
         let scale: CGFloat = 2
         let menuBarHeight = StatusIconRenderer.currentMenuBarHeight()
+        let nsAppearance = Self.nsAppearance(for: theme)
         let staticKey = StatusBarRenderKey(
             scene: scene,
             iconSize: Double(size),
@@ -1398,67 +1430,103 @@ final class MenuBarInstancesRuntime: NSObject {
             appearanceName: Self.menuBarAppearanceName(for: theme),
             phase: nil
         )
-        if let cache = ringFrameCaches[instance.id],
-           ringFrameKeys[instance.id] != staticKey {
-            cache.reset()
+        if ringFrameKeys[instance.id] != staticKey {
+            ringFrameCaches[instance.id]?.reset()
             ringFrameSizes[instance.id] = nil
+            ringTemplateBases[instance.id] = nil
             ringFrameKeys[instance.id] = staticKey
         }
-        if let phase, phase.kind == .steady {
+
+        let systemImage: CGImage?
+        let rasterSize: NSSize
+        if let cachedBase = ringTemplateBases[instance.id] {
+            systemImage = cachedBase.image
+            rasterSize = cachedBase.size
+        } else if !scene.templateRegions.isEmpty {
+            guard let base = StatusIconRenderer.menuBarTemplateBase(
+                scene: scene,
+                size: size,
+                scale: scale,
+                appearance: nsAppearance,
+                menuBarHeight: menuBarHeight
+            ), let baseCGImage = base.cgImage(
+                forProposedRect: nil,
+                context: nil,
+                hints: nil
+            ) else { return nil }
+            systemImage = baseCGImage
+            rasterSize = base.size
+            ringTemplateBases[instance.id] = CachedRingTemplateBase(
+                image: baseCGImage,
+                size: base.size
+            )
+            ringFrameSizes[instance.id] = base.size
+        } else {
+            guard let footprint = StatusIconRenderer.transparentMenuBarImage(
+                size: size,
+                scale: scale,
+                menuBarHeight: menuBarHeight
+            ) else { return nil }
+            systemImage = nil
+            rasterSize = footprint.size
+            ringTemplateBases[instance.id] = CachedRingTemplateBase(
+                image: nil,
+                size: footprint.size
+            )
+            ringFrameSizes[instance.id] = footprint.size
+        }
+
+        let customImage: CGImage?
+        if scene.chromaticRegions.isEmpty {
+            customImage = nil
+        } else if let phase, phase.kind == .steady {
             let cache: StatusBarChargingFrameCache
             if let existing = ringFrameCaches[instance.id] {
                 cache = existing
             } else {
                 cache = StatusBarChargingFrameCache()
                 ringFrameCaches[instance.id] = cache
-                ringFrameKeys[instance.id] = staticKey
             }
-            var builtSize: NSSize?
-            let image = cache.image(
+            guard let animated = cache.image(
                 for: phase,
                 key: staticKey,
-                backingScale: scale
-            ) { framePhase in
-                guard let rendered = RingIconInstanceRenderer.render(
-                    scene: scene,
-                    size: size,
-                    scale: scale,
-                    appearance: theme,
-                    phase: framePhase,
-                    menuBarHeight: menuBarHeight
-                ), let cgImage = rendered.image.cgImage(
-                    forProposedRect: nil,
-                    context: nil,
-                    hints: nil
-                ) else { return nil }
-                builtSize = rendered.image.size
-                return cgImage
-            }
-            guard let image else { return nil }
-            if let builtSize {
-                ringFrameSizes[instance.id] = builtSize
-            }
-            guard let rasterSize = builtSize ?? ringFrameSizes[instance.id] else {
-                return nil
-            }
-            return RingRaster(image: image, size: rasterSize)
+                backingScale: scale,
+                renderFrame: { framePhase in
+                    StatusIconRenderer.menuBarChromaticImage(
+                        scene: scene,
+                        size: size,
+                        scale: scale,
+                        appearance: nsAppearance,
+                        phase: framePhase,
+                        menuBarHeight: menuBarHeight
+                    )
+                }
+            ) else { return nil }
+            customImage = animated
+        } else {
+            guard let overlay = StatusIconRenderer.menuBarChromaticImage(
+                scene: scene,
+                size: size,
+                scale: scale,
+                appearance: nsAppearance,
+                phase: phase,
+                menuBarHeight: menuBarHeight
+            ) else { return nil }
+            customImage = overlay
         }
-        guard let rendered = RingIconInstanceRenderer.render(
-            scene: scene,
-            size: size,
-            scale: scale,
-            appearance: theme,
-            phase: phase,
-            menuBarHeight: menuBarHeight
-        ), let image = rendered.image.cgImage(
-            forProposedRect: nil,
-            context: nil,
-            hints: nil
-        ) else { return nil }
-        if ringFrameCaches[instance.id] != nil {
-            ringFrameKeys[instance.id] = staticKey
+
+        guard systemImage != nil || customImage != nil else { return nil }
+        return RingRaster(system: systemImage, custom: customImage, size: rasterSize)
+    }
+
+    private static func nsAppearance(
+        for theme: SystemIconAppearanceTheme
+    ) -> NSAppearance? {
+        switch theme.appearance {
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .automatic: return nil
         }
-        return RingRaster(image: image, size: rendered.image.size)
     }
 
     private static func menuBarAppearanceName(
@@ -1640,6 +1708,7 @@ final class MenuBarInstancesRuntime: NSObject {
             renderedFingerprints[instance.id] = nil
             logRingRenderFailure(id: instance.id)
             ringLayerPresenters.removeValue(forKey: instance.id)?.clear()
+            ringTemplatePresenters.removeValue(forKey: instance.id)?.clear()
             items.update(
                 id: instance.id,
                 renderState: MenuBarRenderState(image: nil, width: 0)
@@ -1656,14 +1725,36 @@ final class MenuBarInstancesRuntime: NSObject {
         )
         var layerInstalled = false
         if let button = buttonByInstance[instance.id] {
-            let presenter = ringLayerPresenters[instance.id] ?? StatusBarAnimationLayerPresenter()
-            if presenter.display(
-                raster.image,
-                in: button,
-                contentSize: raster.size,
-                backingScale: 2
-            ) != nil {
-                ringLayerPresenters[instance.id] = presenter
+            var customInstalled = true
+            if let custom = raster.custom {
+                let presenter = ringLayerPresenters[instance.id] ?? StatusBarAnimationLayerPresenter()
+                if presenter.display(
+                    custom,
+                    in: button,
+                    contentSize: raster.size,
+                    backingScale: 2
+                ) != nil {
+                    ringLayerPresenters[instance.id] = presenter
+                } else {
+                    customInstalled = false
+                }
+            } else {
+                ringLayerPresenters.removeValue(forKey: instance.id)?.clear()
+            }
+
+            if customInstalled {
+                if let system = raster.system {
+                    let templatePresenter = ringTemplatePresenters[instance.id]
+                        ?? StatusBarTemplateImagePresenter()
+                    templatePresenter.display(
+                        templateCGImage: system,
+                        in: button,
+                        contentSize: raster.size
+                    )
+                    ringTemplatePresenters[instance.id] = templatePresenter
+                } else {
+                    ringTemplatePresenters.removeValue(forKey: instance.id)?.clear()
+                }
                 layerInstalled = true
             }
         }
@@ -1671,13 +1762,22 @@ final class MenuBarInstancesRuntime: NSObject {
             // No layer host (or no CGImage): keep the previous raster path so
             // a failed layer install can never leave an empty menu-bar slot.
             ringLayerPresenters.removeValue(forKey: instance.id)?.clear()
-            items.update(
-                id: instance.id,
-                renderState: MenuBarRenderState(
-                    image: NSImage(cgImage: raster.image, size: raster.size),
-                    width: raster.size.width
+            ringTemplatePresenters.removeValue(forKey: instance.id)?.clear()
+            if let fallback = RingIconInstanceRenderer.render(
+                scene: scene,
+                size: size,
+                scale: 2,
+                appearance: theme,
+                phase: effectivePhase
+            ) {
+                items.update(
+                    id: instance.id,
+                    renderState: MenuBarRenderState(
+                        image: fallback.image,
+                        width: fallback.width
+                    )
                 )
-            )
+            }
         }
         renderedFingerprints[instance.id] = fingerprint
     }
@@ -1977,9 +2077,12 @@ final class MenuBarInstancesRuntime: NSObject {
         systemLayerPresenters.removeAll()
         for presenter in ringLayerPresenters.values { presenter.clear() }
         ringLayerPresenters.removeAll()
+        for presenter in ringTemplatePresenters.values { presenter.clear() }
+        ringTemplatePresenters.removeAll()
         ringFrameCaches.removeAll()
         ringFrameSizes.removeAll()
         ringFrameKeys.removeAll()
+        ringTemplateBases.removeAll()
         statusBarController.endDefaultGroupHosting()
         groupCompositions.removeAll()
         groupRenderCache.removeAll()
@@ -2002,6 +2105,7 @@ final class MenuBarInstancesRuntime: NSObject {
         }
         ringFrameSizes = ringFrameSizes.filter { ids.contains($0.key) }
         ringFrameKeys = ringFrameKeys.filter { ids.contains($0.key) }
+        ringTemplateBases = ringTemplateBases.filter { ids.contains($0.key) }
     }
 
     /// Drops this runtime's claim without evaluating whether another one is
@@ -2188,6 +2292,7 @@ final class MenuBarInstancesRuntime: NSObject {
     ) {
         // Switching an instance to a ring drops its text ink first.
         ringLayerPresenters.removeValue(forKey: id)?.clear()
+        ringTemplatePresenters.removeValue(forKey: id)?.clear()
         guard let button else { return }
         let view = textViews[id] ?? MenuBarInstanceTextView(input: input, measurement: measurement)
         if view.superview !== button {
@@ -2228,6 +2333,7 @@ final class MenuBarInstancesRuntime: NSObject {
         // Ring ink lives in its own overlaid layer. Switching a group member
         // back to text must remove it before the layer presenters draw.
         ringLayerPresenters.removeValue(forKey: id)?.clear()
+        ringTemplatePresenters.removeValue(forKey: id)?.clear()
         if systemChanged {
             if let system {
                 let presenter = systemLayerPresenters[id] ?? StatusBarTemplateImagePresenter()

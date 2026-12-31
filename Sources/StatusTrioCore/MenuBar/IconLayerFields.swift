@@ -87,6 +87,12 @@ struct IconLayerFields: Codable, Equatable, Sendable {
     var airPodsRightArcColor: BluetoothIconColorSelection
     var airPodsSingleArcColor: BluetoothIconColorSelection
     var hardwareRingConfiguration: HardwareRingConfiguration
+    /// Per-icon colour override for the outer ring's top marker (`nil` = `.automatic`).
+    var topMarkerColor: IconElementColorSelection? = nil
+    /// Per-icon colour / visibility override for unfilled tracks (`nil` = `.automatic`).
+    var trackColor: IconTrackColorSelection? = nil
+    /// Per-icon font weight override for numeric/text readouts (`nil` = `.automatic`).
+    var textWeight: IconTextWeightOption? = nil
 
     // MARK: - Battery arc
 
@@ -123,6 +129,8 @@ struct IconLayerFields: Codable, Equatable, Sendable {
     /// appearance fields, so instances saved before this option existed keep
     /// decoding and inherit the main icon's `.follow` default.
     var inputSourceCaseDisplay: InputSourceCaseDisplay? = nil
+    /// Per-icon colour override for the middle icon or text (`nil` = `.automatic`).
+    var centerContentColor: IconElementColorSelection? = nil
 
     // MARK: - Bottom indicator
 
@@ -133,6 +141,8 @@ struct IconLayerFields: Codable, Equatable, Sendable {
     var metricBottomIndicatorStyle: VolumeDisplayStyle
     var volumeDisplayStyle: VolumeDisplayStyle
     var bluetoothVolumeColor: BluetoothVolumeColorSelection
+    /// Per-icon colour override for the bottom indicator (`nil` = `.automatic`).
+    var footerColor: IconElementColorSelection? = nil
 
     /// What the single, global icon shows today: a `SettingsStore` created in an
     /// empty defaults domain, field for field. A new ring instance and the
@@ -227,6 +237,9 @@ extension IconLayerFields {
             airPodsRightArcColor: store.airPodsRightArcColor,
             airPodsSingleArcColor: store.airPodsSingleArcColor,
             hardwareRingConfiguration: store.hardwareRingConfiguration,
+            topMarkerColor: store.topMarkerColor == .automatic ? nil : store.topMarkerColor,
+            trackColor: store.trackColor == .automatic ? nil : store.trackColor,
+            textWeight: store.iconTextWeight == .automatic ? nil : store.iconTextWeight,
             batteryOnBatteryMarker: store.batteryOnBatteryMarker,
             batteryChargingMarker: store.batteryChargingMarker,
             batteryConnectedMarker: store.batteryConnectedMarker,
@@ -251,13 +264,15 @@ extension IconLayerFields {
             bluetoothAudioIconChoice: store.bluetoothAudioIconChoice,
             inputSourceMarkerStyle: store.inputSourceMarkerStyle,
             inputSourceCaseDisplay: store.inputSourceCaseDisplay,
+            centerContentColor: store.centerContentColor == .automatic ? nil : store.centerContentColor,
             bottomIndicatorSource: store.bottomIndicatorSource,
             bottomIndicatorMetric: store.bottomIndicatorMetric,
             wifiBottomIndicatorStyle: store.wifiBottomIndicatorStyle,
             batteryBottomIndicatorStyle: store.batteryBottomIndicatorStyle,
             metricBottomIndicatorStyle: store.metricBottomIndicatorStyle,
             volumeDisplayStyle: store.volumeDisplayStyle,
-            bluetoothVolumeColor: store.bluetoothVolumeColor
+            bluetoothVolumeColor: store.bluetoothVolumeColor,
+            footerColor: store.footerColor == .automatic ? nil : store.footerColor
         )
     }
 }

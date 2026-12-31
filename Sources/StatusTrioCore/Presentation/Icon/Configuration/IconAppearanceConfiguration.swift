@@ -162,11 +162,22 @@ struct IconAppearanceConfiguration: Codable, Equatable, Sendable {
     var airPodsLeftArcColor: BluetoothIconColorConfiguration
     var airPodsRightArcColor: BluetoothIconColorConfiguration
     var airPodsSingleArcColor: BluetoothIconColorConfiguration
+    /// Per-icon colour override for the outer ring's top marker (text or symbol).
+    var topMarkerColor: IconElementColorSelection
+    /// Per-icon colour override for the middle icon or text.
+    var centerContentColor: IconElementColorSelection
+    /// Per-icon colour override for the bottom indicator's active dots or arc.
+    var footerColor: IconElementColorSelection
+    /// Per-icon colour / visibility override for unfilled outer-ring and footer tracks.
+    var trackColor: IconTrackColorSelection
+    /// Per-icon font weight override for numeric/text readouts inside the ring.
+    var textWeight: IconTextWeightOption
 
     enum CodingKeys: String, CodingKey {
         case outerRing, center, footer, bluetoothIconColor, inputSourceMarkerStyle, inputSourceCaseDisplay, bluetoothSymbolScale
         case batteryStatusColors
         case airPodsLeftArcColor, airPodsRightArcColor, airPodsSingleArcColor
+        case topMarkerColor, centerContentColor, footerColor, trackColor, textWeight
     }
 
     static let classic = Self(
@@ -180,7 +191,12 @@ struct IconAppearanceConfiguration: Codable, Equatable, Sendable {
         batteryStatusColors: .classic,
         airPodsLeftArcColor: .init(storageValue: "blue"),
         airPodsRightArcColor: .init(storageValue: "primary"),
-        airPodsSingleArcColor: .init(storageValue: "primary")
+        airPodsSingleArcColor: .init(storageValue: "primary"),
+        topMarkerColor: .automatic,
+        centerContentColor: .automatic,
+        footerColor: .automatic,
+        trackColor: .automatic,
+        textWeight: .automatic
     )
 
     init(
@@ -194,7 +210,12 @@ struct IconAppearanceConfiguration: Codable, Equatable, Sendable {
         batteryStatusColors: BatteryStatusColorsConfiguration = .classic,
         airPodsLeftArcColor: BluetoothIconColorConfiguration = .init(storageValue: "blue"),
         airPodsRightArcColor: BluetoothIconColorConfiguration = .init(storageValue: "primary"),
-        airPodsSingleArcColor: BluetoothIconColorConfiguration = .init(storageValue: "primary")
+        airPodsSingleArcColor: BluetoothIconColorConfiguration = .init(storageValue: "primary"),
+        topMarkerColor: IconElementColorSelection = .automatic,
+        centerContentColor: IconElementColorSelection = .automatic,
+        footerColor: IconElementColorSelection = .automatic,
+        trackColor: IconTrackColorSelection = .automatic,
+        textWeight: IconTextWeightOption = .automatic
     ) {
         self.outerRing = outerRing
         self.center = center
@@ -207,6 +228,11 @@ struct IconAppearanceConfiguration: Codable, Equatable, Sendable {
         self.airPodsLeftArcColor = airPodsLeftArcColor
         self.airPodsRightArcColor = airPodsRightArcColor
         self.airPodsSingleArcColor = airPodsSingleArcColor
+        self.topMarkerColor = topMarkerColor
+        self.centerContentColor = centerContentColor
+        self.footerColor = footerColor
+        self.trackColor = trackColor
+        self.textWeight = textWeight
     }
 
     init(from decoder: Decoder) throws {
@@ -238,6 +264,21 @@ struct IconAppearanceConfiguration: Codable, Equatable, Sendable {
         airPodsSingleArcColor = try container.decodeIfPresent(
             BluetoothIconColorConfiguration.self, forKey: .airPodsSingleArcColor
         ) ?? .init(storageValue: "primary")
+        topMarkerColor = try container.decodeIfPresent(
+            IconElementColorSelection.self, forKey: .topMarkerColor
+        ) ?? .automatic
+        centerContentColor = try container.decodeIfPresent(
+            IconElementColorSelection.self, forKey: .centerContentColor
+        ) ?? .automatic
+        footerColor = try container.decodeIfPresent(
+            IconElementColorSelection.self, forKey: .footerColor
+        ) ?? .automatic
+        trackColor = try container.decodeIfPresent(
+            IconTrackColorSelection.self, forKey: .trackColor
+        ) ?? .automatic
+        textWeight = try container.decodeIfPresent(
+            IconTextWeightOption.self, forKey: .textWeight
+        ) ?? .automatic
     }
 
     func resetting(_ slot: IconSlot) -> Self {

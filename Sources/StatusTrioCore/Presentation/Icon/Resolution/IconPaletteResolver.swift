@@ -44,14 +44,26 @@ enum IconPaletteResolver {
                 accessory: ring.accessory.map { accessory in
                     switch accessory {
                     case let .symbol(symbol):
-                        .symbol(IconSymbolState(source: symbol.source, color: resolve(role: symbol.color, style: appearance.outerRing.color), scale: symbol.scale))
+                        let base = resolve(role: symbol.color, style: appearance.outerRing.color)
+                        return .symbol(IconSymbolState(
+                            source: symbol.source,
+                            color: appearance.topMarkerColor.resolvedRole(over: base),
+                            scale: symbol.scale
+                        ))
                     case let .text(text):
-                        .text(IconTextState(text: text.text, color: resolve(role: text.color, style: appearance.outerRing.color), scale: text.scale))
+                        let base = resolve(role: text.color, style: appearance.outerRing.color)
+                        return .text(IconTextState(
+                            text: text.text,
+                            color: appearance.topMarkerColor.resolvedRole(over: base),
+                            scale: text.scale
+                        ))
                     }
                 },
                 effect: ring.effect,
                 strokeScale: appearance.outerRing.strokeScale,
-                inactiveColor: resolve(role: ring.inactiveColor, style: appearance.outerRing.color),
+                inactiveColor: appearance.trackColor.resolvedRole(
+                    over: resolve(role: ring.inactiveColor, style: appearance.outerRing.color)
+                ),
                 // Appearance resolution must not reset the #205 gap-progress mode
                 // or the ring outline.
                 gapProgressMode: ring.gapProgressMode,
@@ -77,9 +89,10 @@ enum IconPaletteResolver {
                 let normalizedScale = centerSource == .network
                     ? normalizedPercentageScale.map { $0 * CenterPercentageScaleCalibration.wifiScaleForCommonPercentageSize }
                     : nil
+                let base = resolve(role: symbol.color, style: appearance.center.color)
                 return .symbol(IconSymbolState(
                     source: symbol.source,
-                    color: resolve(role: symbol.color, style: appearance.center.color),
+                    color: appearance.centerContentColor.resolvedRole(over: base),
                     scale: normalizedSizePercentage == nil
                         ? (normalizedScale ?? effectiveCenterScale ?? symbol.scale * centerScaleFactor)
                         : symbol.scale,
@@ -89,9 +102,10 @@ enum IconPaletteResolver {
                 let normalizedScale = centerSource == .systemBatteryPercentage
                     ? normalizedPercentageScale.map { $0 * CenterPercentageScaleCalibration.percentageScaleForCommonSize }
                     : nil
+                let base = resolve(role: text.color, style: appearance.center.color)
                 return .text(IconTextState(
                     text: text.text,
-                    color: resolve(role: text.color, style: appearance.center.color),
+                    color: appearance.centerContentColor.resolvedRole(over: base),
                     scale: normalizedSizePercentage == nil
                         ? (normalizedScale ?? effectiveCenterScale ?? text.scale * centerScaleFactor)
                         : text.scale,
@@ -102,14 +116,24 @@ enum IconPaletteResolver {
         let footer: FooterState? = scene.footer.map { state in
             switch state {
             case let .dots(dots):
-                .dots(DotsState(count: dots.count, activeCount: dots.activeCount,
-                                color: resolve(role: dots.color, style: appearance.footer.color),
-                                strokeScale: appearance.footer.strokeScale,
-                                inactiveColor: resolve(role: dots.inactiveColor, style: appearance.footer.color)))
+                let activeBase = resolve(role: dots.color, style: appearance.footer.color)
+                let inactiveBase = resolve(role: dots.inactiveColor, style: appearance.footer.color)
+                return .dots(DotsState(
+                    count: dots.count,
+                    activeCount: dots.activeCount,
+                    color: appearance.footerColor.resolvedRole(over: activeBase),
+                    strokeScale: appearance.footer.strokeScale,
+                    inactiveColor: appearance.trackColor.resolvedRole(over: inactiveBase)
+                ))
             case let .arc(arc):
-                .arc(ArcState(progress: arc.progress, color: resolve(role: arc.color, style: appearance.footer.color),
-                              strokeScale: appearance.footer.strokeScale,
-                              inactiveColor: resolve(role: arc.inactiveColor, style: appearance.footer.color)))
+                let activeBase = resolve(role: arc.color, style: appearance.footer.color)
+                let inactiveBase = resolve(role: arc.inactiveColor, style: appearance.footer.color)
+                return .arc(ArcState(
+                    progress: arc.progress,
+                    color: appearance.footerColor.resolvedRole(over: activeBase),
+                    strokeScale: appearance.footer.strokeScale,
+                    inactiveColor: appearance.trackColor.resolvedRole(over: inactiveBase)
+                ))
             }
         }
         // Carry the scene-level payloads through appearance resolution: they are
@@ -121,7 +145,8 @@ enum IconPaletteResolver {
             footer: footer,
             statusColors: scene.statusColors,
             bluetoothIconColor: scene.bluetoothIconColor,
-            bottomIndicatorSource: scene.bottomIndicatorSource
+            bottomIndicatorSource: scene.bottomIndicatorSource,
+            textWeight: appearance.textWeight
         )
     }
 }

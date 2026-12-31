@@ -822,6 +822,45 @@ final class HardwareRingMapperTests: XCTestCase {
         }
         XCTAssertEqual(dualText.text, "7")
     }
+
+    func testPerIconArcColorAndThresholdColorOverridesApplyWithoutAffectingAutomaticDefaults() {
+        let leftOverride = IconRGBA(red: 0.15, green: 0.85, blue: 0.45, alpha: 1)
+        let warningOverride = IconRGBA(red: 0.95, green: 0.75, blue: 0.1, alpha: 1)
+        let criticalOverride = IconRGBA(red: 0.9, green: 0.1, blue: 0.5, alpha: 1)
+
+        var config = HardwareRingConfiguration(
+            layout: .dual,
+            primaryMetric: .cpuUsage,
+            secondaryMetric: .memoryUsage
+        )
+        config.color.primaryArcColor = .custom(leftOverride)
+        config.color.secondaryArcColor = .primary
+
+        let normalSnap = HardwareMetricsSnapshot(samples: [
+            .cpuUsage: HardwareMetricSample(value: 30, unit: .percent, sampledAt: now, source: .mach, availability: .measured),
+            .memoryUsage: HardwareMetricSample(value: 40, unit: .percent, sampledAt: now, source: .mach, availability: .measured),
+        ])
+        let normalRing = HardwareRingMapper.resolve(snapshot: normalSnap, configuration: config, now: now)
+        XCTAssertEqual(normalRing.segments.count, 2)
+        XCTAssertEqual(normalRing.segments[0].color, .custom(leftOverride))
+        XCTAssertEqual(normalRing.segments[1].color, .primary)
+
+        config.color.thresholdColors = true
+        config.color.warningColorOverride = warningOverride
+        config.color.criticalColorOverride = criticalOverride
+
+        let highSnap = HardwareMetricsSnapshot(samples: [
+            .cpuUsage: HardwareMetricSample(value: 75, unit: .percent, sampledAt: now, source: .mach, availability: .measured),
+            .memoryUsage: HardwareMetricSample(value: 95, unit: .percent, sampledAt: now, source: .mach, availability: .measured),
+        ])
+        let highRing = HardwareRingMapper.resolve(snapshot: highSnap, configuration: config, now: now)
+        XCTAssertEqual(highRing.segments[0].color, .custom(warningOverride))
+        XCTAssertEqual(highRing.segments[1].color, .primary, "explicit primary arc stays adaptive ink")
+
+        config.color.secondaryArcColor = .automatic
+        let criticalRing = HardwareRingMapper.resolve(snapshot: highSnap, configuration: config, now: now)
+        XCTAssertEqual(criticalRing.segments[1].color, .custom(criticalOverride))
+    }
 }
 
 final class HardwareRingAccessibilityValueTests: XCTestCase {

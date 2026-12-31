@@ -360,6 +360,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
+        window.isOpaque = false
+        window.backgroundColor = .clear
         if backgroundUITesting.isEnabled {
             // Test launches must stay deterministic: fixed default size, centred,
             // and never touching the developer's saved Settings frame.

@@ -9,8 +9,12 @@ struct SettingsTransferView: View {
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var exportFile: TransferJSONFile?
+    @State private var exportFilename = "Status-Trio-Settings.json"
     @State private var message: LocalizationKey?
     @State private var failure: String?
+    @State private var importName = ""
+    @State private var profileName = ""
+    @State private var profileDialog: ProfileDialog?
 
     init(
         session: SettingsTransferSession,
@@ -21,7 +25,10 @@ struct SettingsTransferView: View {
     }
 
     var body: some View {
-        SettingsGroup(localization.string(.settingsTransferTitle)) {
+        SettingsGroup(
+            localization.string(.settingsTransferTitle),
+            revealID: "general.group.profiles"
+        ) {
             SettingsHintRow(text: localization.string(.settingsTransferDescription))
 
             SettingsDivider()
@@ -31,6 +38,14 @@ struct SettingsTransferView: View {
                     beginExport()
                 } label: {
                     Label(localization.string(.settingsTransferExport), systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    profileName = localization.string(.settingsTransferProfileDefaultName)
+                    profileDialog = .save
+                } label: {
+                    Label(localization.string(.settingsTransferSaveCurrent), systemImage: "plus.square.on.square")
                 }
                 .buttonStyle(.bordered)
 
@@ -47,6 +62,13 @@ struct SettingsTransferView: View {
             .padding(.horizontal, SettingsMetrics.rowPaddingH)
             .padding(.vertical, SettingsMetrics.rowPaddingV)
             .disabled(session.preview != nil || isImporting || isExporting)
+
+            if session.profiles.isEmpty {
+                SettingsHintRow(text: localization.string(.settingsTransferProfilesEmpty))
+            } else {
+                SettingsDivider()
+                profileList
+            }
 
             if let preview = session.preview {
                 SettingsDivider()
@@ -75,7 +97,7 @@ struct SettingsTransferView: View {
             isPresented: $isExporting,
             document: exportFile,
             contentType: .json,
-            defaultFilename: "Status-Trio-Settings.json"
+            defaultFilename: exportFilename
         ) { result in
             switch result {
             case .success:
@@ -86,6 +108,124 @@ struct SettingsTransferView: View {
             }
             exportFile = nil
         }
+        .alert(profileDialog?.title(localization) ?? "", isPresented: profileDialogPresented) {
+            if let profileDialog {
+                switch profileDialog {
+                case .save, .rename:
+                    TextField(
+                        localization.string(.settingsTransferProfileName),
+                        text: $profileName
+                    )
+                    Button(localization.string(.settingsTransferCancel), role: .cancel) {
+                        self.profileDialog = nil
+                    }
+                    Button(localization.string(.settingsTransferProfileSaveAction)) {
+                        commitProfileDialog(profileDialog)
+                    }
+                case .delete(let profile):
+                    Button(localization.string(.settingsTransferCancel), role: .cancel) {
+                        self.profileDialog = nil
+                    }
+                    Button(localization.string(.settingsTransferProfileDelete), role: .destructive) {
+                        deleteProfile(profile)
+                    }
+                }
+            }
+        } message: {
+            if case .delete(let profile) = profileDialog {
+                Text(localization.format(.settingsTransferProfileDeleteMessage, profile.name))
+            }
+        }
+    }
+
+    private var isBusy: Bool {
+        session.preview != nil || isImporting || isExporting
+    }
+
+    private var profileDialogPresented: Binding<Bool> {
+        Binding(
+            get: { profileDialog != nil },
+            set: { if !$0 { profileDialog = nil } }
+        )
+    }
+
+    private var profileList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(localization.string(.settingsTransferProfilesTitle))
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, SettingsMetrics.rowPaddingH)
+                .padding(.top, SettingsMetrics.rowPaddingV)
+
+            ForEach(session.profiles) { profile in
+                HStack(alignment: .center, spacing: 10) {
+                    Image(systemName: session.activeProfileID == profile.id ? "checkmark.circle.fill" : "doc.text")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(session.activeProfileID == profile.id ? Color.green : Color.secondary)
+                        .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(profile.name)
+                                .font(.system(size: 12, weight: .medium))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            if session.activeProfileID == profile.id {
+                                Text(localization.string(.settingsTransferProfileActive))
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(.green)
+                                    .fixedSize()
+                            }
+                        }
+                        Text(localization.format(
+                            .settingsTransferProfileUpdated,
+                            profile.updatedAt.formatted(
+                                .dateTime.year().month().day().hour().minute()
+                                    .locale(localization.resolvedLanguage.locale)
+                            )
+                        ))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Button(localization.string(.settingsTransferProfileUse)) {
+                        applyProfile(profile)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel("\(localization.string(.settingsTransferProfileUse)) \(profile.name)")
+
+                    Menu {
+                        Button(localization.string(.settingsTransferProfileRename)) {
+                            profileName = profile.name
+                            profileDialog = .rename(profile)
+                        }
+                        Button(localization.string(.settingsTransferExport)) {
+                            beginProfileExport(profile)
+                        }
+                        Divider()
+                        Button(localization.string(.settingsTransferProfileDelete), role: .destructive) {
+                            profileDialog = .delete(profile)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 14))
+                            .frame(width: 22, height: 22)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel(profile.name)
+                }
+                .disabled(isBusy)
+                .padding(.horizontal, SettingsMetrics.rowPaddingH)
+                .padding(.vertical, 8)
+            }
+        }
+        .padding(.bottom, 2)
     }
 
     private func statusRow(_ text: String, symbol: String, tint: Color) -> some View {
@@ -145,6 +285,17 @@ struct SettingsTransferView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(localization.string(.settingsTransferProfileName))
+                    .font(.system(size: 11, weight: .medium))
+                TextField(
+                    localization.string(.settingsTransferProfileName),
+                    text: $importName
+                )
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 320)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(localization.format(.settingsTransferPreferenceCount, preview.preferenceCount))
@@ -235,6 +386,18 @@ struct SettingsTransferView: View {
     private func beginExport() {
         do {
             exportFile = TransferJSONFile(data: try session.exportData())
+            exportFilename = "Status-Trio-Settings.json"
+            isExporting = true
+        } catch {
+            report(error)
+        }
+    }
+
+    private func beginProfileExport(_ profile: SettingsProfile) {
+        do {
+            exportFile = TransferJSONFile(data: try session.exportProfileData(id: profile.id))
+            let safeName = profile.name.replacingOccurrences(of: "/", with: "-")
+            exportFilename = "\(safeName).json"
             isExporting = true
         } catch {
             report(error)
@@ -247,7 +410,11 @@ struct SettingsTransferView: View {
             let accessed = url.startAccessingSecurityScopedResource()
             defer { if accessed { url.stopAccessingSecurityScopedResource() } }
             let data = try Self.readImportData(from: url)
-            _ = try session.stageImport(data)
+            let staged = try session.stageImport(
+                data,
+                suggestedName: url.deletingPathExtension().lastPathComponent
+            )
+            importName = staged.suggestedName
             // Preview is inline, not an alert: export success cannot replace confirmation.
             failure = nil
             message = nil
@@ -273,10 +440,52 @@ struct SettingsTransferView: View {
 
     private func applyImport() {
         do {
-            _ = try session.applyImport()
+            _ = try session.applyImport(named: importName)
             failure = nil
             message = .settingsTransferImported
         } catch {
+            report(error)
+        }
+    }
+
+    private func applyProfile(_ profile: SettingsProfile) {
+        do {
+            _ = try session.applyProfile(id: profile.id)
+            failure = nil
+            message = .settingsTransferProfileApplied
+        } catch {
+            report(error)
+        }
+    }
+
+    private func commitProfileDialog(_ dialog: ProfileDialog) {
+        do {
+            switch dialog {
+            case .save:
+                _ = try session.saveCurrentProfile(named: profileName)
+                message = .settingsTransferProfileSaved
+            case .rename(let profile):
+                try session.renameProfile(id: profile.id, to: profileName)
+                message = .settingsTransferProfileRenamed
+            case .delete:
+                return
+            }
+            failure = nil
+            profileDialog = nil
+        } catch {
+            profileDialog = nil
+            report(error)
+        }
+    }
+
+    private func deleteProfile(_ profile: SettingsProfile) {
+        do {
+            try session.deleteProfile(id: profile.id)
+            failure = nil
+            message = .settingsTransferProfileDeleted
+            profileDialog = nil
+        } catch {
+            profileDialog = nil
             report(error)
         }
     }
@@ -310,6 +519,33 @@ struct SettingsTransferView: View {
         case .noPendingImport: return localization.string(.settingsTransferErrorNoPendingImport)
         case .backupFailed: return localization.string(.settingsTransferErrorBackupFailed)
         case .undoUnavailable: return localization.string(.settingsTransferErrorUndoUnavailable)
+        case .invalidProfileName: return localization.string(.settingsTransferErrorInvalidProfileName)
+        case .duplicateProfileName: return localization.string(.settingsTransferErrorDuplicateProfileName)
+        case .profileNotFound: return localization.string(.settingsTransferErrorProfileNotFound)
+        case .tooManyProfiles: return localization.string(.settingsTransferErrorTooManyProfiles)
+        case .profileStoreFailed: return localization.string(.settingsTransferErrorProfileStoreFailed)
+        }
+    }
+
+    private enum ProfileDialog: Identifiable {
+        case save
+        case rename(SettingsProfile)
+        case delete(SettingsProfile)
+
+        var id: String {
+            switch self {
+            case .save: return "save"
+            case .rename(let profile): return "rename-\(profile.id.uuidString)"
+            case .delete(let profile): return "delete-\(profile.id.uuidString)"
+            }
+        }
+
+        @MainActor func title(_ localization: Localization) -> String {
+            switch self {
+            case .save: return localization.string(.settingsTransferSaveCurrent)
+            case .rename: return localization.string(.settingsTransferProfileRename)
+            case .delete: return localization.string(.settingsTransferProfileDelete)
+            }
         }
     }
 

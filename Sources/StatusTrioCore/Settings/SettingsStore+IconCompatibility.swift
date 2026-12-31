@@ -172,6 +172,11 @@ extension SettingsStore {
             BluetoothIconColorConfiguration(appearance.airPodsRightArcColor)
         configuration.appearance.airPodsSingleArcColor =
             BluetoothIconColorConfiguration(appearance.airPodsSingleArcColor)
+        configuration.appearance.topMarkerColor = appearance.topMarkerColor
+        configuration.appearance.centerContentColor = appearance.centerContentColor
+        configuration.appearance.footerColor = appearance.footerColor
+        configuration.appearance.trackColor = appearance.trackColor
+        configuration.appearance.textWeight = appearance.textWeight
         configuration.appearance.inputSourceMarkerStyle = inputSourceMarkerStyle
         configuration.appearance.inputSourceCaseDisplay = inputSourceCaseDisplay
         configuration.appearance.bluetoothSymbolScale = bluetooth.symbolScale
@@ -363,6 +368,11 @@ extension SettingsStore {
         airPodsLeftArcColor = appearance.airPodsLeftArcColor.selection
         airPodsRightArcColor = appearance.airPodsRightArcColor.selection
         airPodsSingleArcColor = appearance.airPodsSingleArcColor.selection
+        topMarkerColor = appearance.topMarkerColor
+        centerContentColor = appearance.centerContentColor
+        footerColor = appearance.footerColor
+        trackColor = appearance.trackColor
+        iconTextWeight = appearance.textWeight
         bluetoothSymbolScale = appearance.bluetoothSymbolScale
         bluetoothNetworkIconSymbolName = behaviors.bluetoothAudioCenter.networkIconSymbolOverride
         inputSourceMarkerStyle = appearance.inputSourceMarkerStyle

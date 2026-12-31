@@ -305,4 +305,76 @@ final class MenuBarInstancesTransferTests: XCTestCase {
         )
         XCTAssertGreaterThan(render.width, 0)
     }
+
+    func testCustomizationOverridesRoundTripThroughTransferSnapshotForMainAndRingInstance() throws {
+        let source = SettingsStore(defaults: scratchDefaults())
+        let target = SettingsStore(defaults: scratchDefaults())
+
+        let customColor = IconRGBA(red: 0.25, green: 0.55, blue: 0.85, alpha: 1)
+        let warnColor = IconRGBA(red: 0.95, green: 0.72, blue: 0.15, alpha: 1)
+        let critColor = IconRGBA(red: 0.88, green: 0.18, blue: 0.42, alpha: 1)
+
+        source.topMarkerColor = .primary
+        source.centerContentColor = .custom(customColor)
+        source.footerColor = .primary
+        source.trackColor = .hidden
+        source.iconTextWeight = .semibold
+        source.hardwareRingConfiguration.color.primaryArcColor = .custom(customColor)
+        source.hardwareRingConfiguration.color.secondaryArcColor = .primary
+        source.hardwareRingConfiguration.color.warningColorOverride = warnColor
+        source.hardwareRingConfiguration.color.criticalColorOverride = critColor
+
+        var fields = IconLayerFields.classic
+        fields.outerRingContent = .hardwareMonitor
+        fields.hardwareRingConfiguration = HardwareRingConfiguration(
+            layout: .dual,
+            primaryMetric: .cpuUsage,
+            secondaryMetric: .memoryUsage,
+            temperatureUnitStyle: .full,
+            color: HardwareRingColorConfiguration(
+                monochrome: false,
+                thresholdColors: true,
+                primaryArcColor: .custom(customColor),
+                secondaryArcColor: .primary,
+                warningColorOverride: warnColor,
+                criticalColorOverride: critColor
+            )
+        )
+        fields.topMarkerColor = .primary
+        fields.centerContentColor = .primary
+        fields.footerColor = .custom(customColor)
+        fields.trackColor = .custom(customColor)
+        fields.textWeight = .medium
+        let ring = MenuBarInstance(name: "Custom Ring", isEnabled: true, content: .ring(fields))
+        source.menuBarInstances = MenuBarInstancesConfiguration(instances: [ring])
+
+        let snapshot = SettingsPreferenceCatalog.snapshot(source)
+        let data = try JSONEncoder().encode(snapshot)
+        let decoded = try JSONDecoder().decode(type(of: snapshot), from: data)
+        SettingsPreferenceCatalog.apply(decoded, to: target)
+
+        XCTAssertEqual(target.topMarkerColor, .primary)
+        XCTAssertEqual(target.centerContentColor, .custom(customColor))
+        XCTAssertEqual(target.footerColor, .primary)
+        XCTAssertEqual(target.trackColor, .hidden)
+        XCTAssertEqual(target.iconTextWeight, .semibold)
+        XCTAssertEqual(target.hardwareRingConfiguration.color.primaryArcColor, .custom(customColor))
+        XCTAssertEqual(target.hardwareRingConfiguration.color.secondaryArcColor, .primary)
+        XCTAssertEqual(target.hardwareRingConfiguration.color.warningColorOverride, warnColor)
+        XCTAssertEqual(target.hardwareRingConfiguration.color.criticalColorOverride, critColor)
+
+        guard case let .ring(importedFields)? = target.menuBarInstances.instances.first?.content else {
+            return XCTFail("expected imported ring instance")
+        }
+        XCTAssertEqual(importedFields.topMarkerColor, .primary)
+        XCTAssertEqual(importedFields.centerContentColor, .primary)
+        XCTAssertEqual(importedFields.footerColor, .custom(customColor))
+        XCTAssertEqual(importedFields.trackColor, .custom(customColor))
+        XCTAssertEqual(importedFields.textWeight, .medium)
+        XCTAssertEqual(importedFields.hardwareRingConfiguration.temperatureUnitStyle, .full)
+        XCTAssertEqual(importedFields.hardwareRingConfiguration.color.primaryArcColor, .custom(customColor))
+        XCTAssertEqual(importedFields.hardwareRingConfiguration.color.secondaryArcColor, .primary)
+        XCTAssertEqual(importedFields.hardwareRingConfiguration.color.warningColorOverride, warnColor)
+        XCTAssertEqual(importedFields.hardwareRingConfiguration.color.criticalColorOverride, critColor)
+    }
 }

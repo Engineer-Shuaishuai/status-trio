@@ -231,8 +231,8 @@ extension SettingsViewTests {
         let rendered = renderEditorPage(AnyView(page), localization: localization)
         let wells = rendered.colorWells
         XCTAssertEqual(
-            wells.count, 3,
-            "the pressure section renders three colour wells; a different count means the private class name changed"
+            wells.count, 4,
+            "the pressure section renders three colour wells plus the bottom-indicator colour override well"
         )
         guard let normalWell = wells.first else { return XCTFail("no pressure colour well rendered") }
 
@@ -424,7 +424,7 @@ extension SettingsViewTests {
             "the main ring page's switches changed: a charging-effect or battery-state row was added or lost (a zero count also means SwiftUI's private switch class name changed)"
         )
         XCTAssertEqual(
-            ring.colorWellCount, 6,
+            ring.colorWellCount, 7,
             "the main ring page's colour wells changed: a colour row was added or lost"
         )
         XCTAssertEqual(
@@ -451,11 +451,11 @@ extension SettingsViewTests {
             "the middle-icon page gained a toggle: update this baseline with the row that owns it"
         )
         XCTAssertEqual(
-            middle.colorWellCount, 0,
+            middle.colorWellCount, 1,
             "the middle-icon page gained a colour well: update this baseline with the row that owns it"
         )
         XCTAssertEqual(
-            middle.rowAnchors, ["appIcon.middleIconSize", "appIcon.middleSource"],
+            middle.rowAnchors, ["appIcon.middleIconColor", "appIcon.middleIconSize", "appIcon.middleSource"],
             "the main middle-icon page's key rows changed"
         )
 
@@ -470,11 +470,11 @@ extension SettingsViewTests {
             "the bottom-indicator page gained a toggle: update this baseline with the row that owns it"
         )
         XCTAssertEqual(
-            bottom.colorWellCount, 3,
-            "the pressure section must keep exactly three colour wells"
+            bottom.colorWellCount, 4,
+            "the pressure section has three colour wells plus the bottom-indicator colour override well"
         )
         XCTAssertEqual(
-            bottom.rowAnchors, ["appIcon.memoryPressureColors"],
+            bottom.rowAnchors, ["appIcon.bottomIndicatorColor", "appIcon.memoryPressureColors"],
             "the main bottom-indicator page's key rows changed"
         )
     }
@@ -503,12 +503,12 @@ extension SettingsViewTests {
 
         store.monochromeChargingRing = false
         let editable = render()
-        XCTAssertEqual(editable.colorWellCount, BatteryStatusColorRole.allCases.count)
+        XCTAssertEqual(editable.colorWellCount, BatteryStatusColorRole.allCases.count + 1)
         XCTAssertEqual(editable.colorWells.filter { !$0.isEnabled }.count, 0)
 
         store.monochromeChargingRing = true
         let monochrome = render()
-        XCTAssertEqual(monochrome.colorWellCount, BatteryStatusColorRole.allCases.count)
+        XCTAssertEqual(monochrome.colorWellCount, BatteryStatusColorRole.allCases.count + 1)
         XCTAssertEqual(
             monochrome.colorWells.filter { !$0.isEnabled }.count, 2,
             "only the Charging and Connected colour wells are disabled"
@@ -518,7 +518,7 @@ extension SettingsViewTests {
         // when it is off every per-state colour well is inactive and disabled.
         store.usesBatteryStatusColors = false
         let statusColoursOff = render()
-        XCTAssertEqual(statusColoursOff.colorWellCount, BatteryStatusColorRole.allCases.count)
+        XCTAssertEqual(statusColoursOff.colorWellCount, BatteryStatusColorRole.allCases.count + 1)
         XCTAssertEqual(
             statusColoursOff.colorWells.filter { !$0.isEnabled }.count,
             BatteryStatusColorRole.allCases.count,

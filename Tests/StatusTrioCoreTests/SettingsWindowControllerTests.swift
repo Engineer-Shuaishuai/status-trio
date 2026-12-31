@@ -31,6 +31,8 @@ final class SettingsWindowControllerTests: VisibleUITestCase {
         // green-button zoom/full-screen behaviour.
         XCTAssertTrue(window.styleMask.contains(.resizable))
         XCTAssertTrue(window.collectionBehavior.contains(.fullScreenPrimary))
+        XCTAssertFalse(window.isOpaque)
+        XCTAssertEqual(window.backgroundColor, .clear)
         XCTAssertEqual(
             window.contentMinSize,
             NSSize(width: SettingsView.dragMinimumWidth, height: SettingsView.minimumHeight)
