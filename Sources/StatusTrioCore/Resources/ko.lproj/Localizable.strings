@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "시스템 전력";
 "menubar.metric.inputPower" = "입력 전력";
 "menubar.metric.batteryPower" = "배터리 전력";
+"menubar.metric.displayPower" = "디스플레이 전력";
+"menubar.metric.usbOutputPower" = "USB 출력 전력";
+"menubar.metric.chargingPower" = "충전 전력";
+"menubar.metric.dischargingPower" = "방전 전력";
 "menubar.metric.diskRead" = "디스크 읽기";
 "menubar.metric.diskWrite" = "디스크 쓰기";
 "menubar.metric.diskTotal" = "디스크 총 속도";

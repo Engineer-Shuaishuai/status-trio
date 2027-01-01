@@ -27,8 +27,7 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
                 snapshot: context.inputs.sources.hardwareMetrics,
                 configuration: context.configuration.behaviors.hardwareRing,
                 metricColors: context.inputs.sources.hardwareMetricColors,
-                auxiliarySamples: Self.auxiliarySamples(from: context.inputs.system.snapshot,
-                                                         now: context.now),
+                auxiliarySamples: Self.auxiliarySamples(inputs: context.inputs, now: context.now),
                 now: context.now,
                 // The shared "middle icon size" scale: the number grows and
                 // shrinks with the Wi-Fi/Bluetooth glyph it replaces, exactly like
@@ -45,6 +44,7 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
                 levels: context.inputs.sources.hardwareRingLevels,
                 metricColors: context.inputs.sources.hardwareMetricColors,
                 speedCapsMbps: context.inputs.sources.hardwareSpeedCapsMbps,
+                auxiliarySamples: Self.auxiliarySamples(inputs: context.inputs, now: context.now),
                 now: context.now,
                 style: context.inputs.system.bottomIndicatorStyle,
                 strokeScale: context.legacy.volume.ringStrokeScale
@@ -77,7 +77,7 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
             levels: context.inputs.sources.hardwareRingLevels,
             metricColors: context.inputs.sources.hardwareMetricColors,
             speedCapsMbps: context.inputs.sources.hardwareSpeedCapsMbps,
-            auxiliarySamples: Self.auxiliarySamples(from: context.inputs.system.snapshot, now: context.now),
+            auxiliarySamples: Self.auxiliarySamples(inputs: context.inputs, now: context.now),
             battery: battery,
             batteryOptions: context.legacy.battery,
             batteryArcColor: batteryArcColor,
@@ -89,19 +89,7 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
     func dependencies(presentationID: String, context: IconContentDependencyContext) -> IconContentDependencies {
         if presentationID == "center" {
             let metric = context.centerMetric
-            if metric.usesStatusSnapshot {
-                var samples: Set<IconPreviewSampleSource> = []
-                switch metric {
-                case .volume: samples.insert(.systemVolume)
-                case .wifiSignal: samples.insert(.network)
-                case .batteryLevel: samples.insert(.macBattery)
-                default: break
-                }
-                return .init(samples: samples)
-            }
-            return .init(samples: [.hardwareMonitor],
-                         requiresHardwareMonitor: true,
-                         hardwareMetricIDs: [metric.metricID])
+            return Self.metricDependencies(for: [metric])
         }
         if presentationID == "footer" {
             guard let metric = context.bottomIndicatorMetric.hardwareMetric else {
@@ -109,32 +97,18 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
                              requiresHardwareMonitor: true,
                              hardwareMetricIDs: [.memoryPressure])
             }
-            if metric.usesStatusSnapshot {
-                var samples: Set<IconPreviewSampleSource> = []
-                switch metric {
-                case .volume: samples.insert(.systemVolume)
-                case .wifiSignal: samples.insert(.network)
-                case .batteryLevel: samples.insert(.macBattery)
-                default: break
-                }
-                return .init(samples: samples)
-            }
-            return .init(samples: [.hardwareMonitor],
-                         requiresHardwareMonitor: true,
-                         hardwareMetricIDs: [metric.metricID])
+            return Self.metricDependencies(for: [metric])
         }
         guard presentationID == "ring" else { return .init() }
         let configuration = context.configuration.behaviors.hardwareRing.normalized()
         // Top-marker-only readings (volume, Wi-Fi signal) ride the general status
         // snapshot, so they add no hardware-metric demand.
-        var metricIDs = Set(configuration.referencedMetrics
-            .filter { !$0.usesStatusSnapshot }
-            .map(\.metricID))
+        var referencedMetrics = configuration.referencedMetrics
         // Memory pressure is a top-marker-only status (#398): it is not a
         // `HardwareMonitorMetric`, but it still needs the sampler's pressure
         // reading, so demand it explicitly.
         if configuration.topContent == .memoryPressure {
-            metricIDs.insert(.memoryPressure)
+            referencedMetrics.append(.memoryPressure)
         }
         // Battery readings (top marker or arc) come from the battery snapshot
         // instead of the hardware sampler, so they must demand that sample.
@@ -143,7 +117,9 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
             || configuration.referencedMetrics.contains(.batteryLevel) {
             samples.insert(.macBattery)
         }
-        return .init(samples: samples, requiresHardwareMonitor: true, hardwareMetricIDs: metricIDs)
+        var resolved = Self.metricDependencies(for: referencedMetrics)
+        resolved.samples.formUnion(samples)
+        return resolved
     }
 
     func capabilities(presentationID: String, context: IconContentDependencyContext) -> Set<IconDesignerBehaviorCapability> {
@@ -155,53 +131,36 @@ struct HardwareMonitorIconPlugin: IconContentPlugin {
     /// Turns the general status snapshot into samples for the top-marker-only
     /// metrics. Freshness is "now" because this is rebuilt on every icon tick
     /// (any volume/Wi-Fi change re-triggers icon resolution).
-    private static func auxiliarySamples(from snapshot: StatusSnapshot, now: Date) -> [HardwareMonitorMetric: HardwareMetricSample] {
-        var samples: [HardwareMonitorMetric: HardwareMetricSample] = [:]
-
-        // A manual system mute leaves the output scalar at its previous level, so
-        // the raw percentage would make the ring arc and top marker look "on"
-        // while the Mac is silent. Mirror the footer's mute handling (#393) and
-        // read as silent: value 0, no arc fill. The scalar itself is untouched.
-        let volumePercent: Double? = snapshot.volume.scalar.map { scalar in
-            snapshot.volume.isMuted ? 0 : min(100, max(0, (scalar * 100).rounded()))
-        }
-        samples[.volume] = HardwareMetricSample(
-            value: volumePercent,
-            unit: .percent,
-            sampledAt: now,
-            source: .mach,
-            availability: volumePercent == nil ? .temporarilyUnavailable : .measured,
-            sensorLabel: snapshot.volume.deviceName
+    static func auxiliarySamples(
+        inputs: IconResolutionInputs,
+        now: Date
+    ) -> [HardwareMonitorMetric: HardwareMetricSample] {
+        HardwareMonitorAuxiliarySamples.make(
+            status: inputs.system.snapshot,
+            hardware: inputs.sources.hardwareMetrics,
+            power: inputs.sources.powerSampling,
+            externalVolumePaths: inputs.sources.externalVolumePaths,
+            now: now
         )
-
-        let signalPercent: Double? = snapshot.wifi.state.isNetworkAssociated
-            ? snapshot.wifi.rssi.map { wifiSignalPercent(rssi: $0) }
-            : nil
-        samples[.wifiSignal] = HardwareMetricSample(
-            value: signalPercent,
-            unit: .percent,
-            sampledAt: now,
-            source: .network,
-            availability: signalPercent == nil ? .temporarilyUnavailable : .measured
-        )
-
-        let battery = snapshot.battery
-        let batteryPercent: Double? = battery.isPresent ? Double(battery.percentage) : nil
-        samples[.batteryLevel] = HardwareMetricSample(
-            value: batteryPercent,
-            unit: .percent,
-            sampledAt: now,
-            source: .powerIO,
-            availability: batteryPercent == nil ? .unsupported : .measured
-        )
-
-        return samples
     }
 
-    /// Maps an RSSI (dBm) onto a 0–100% reading: −50 dBm or better is 100%,
-    /// −100 dBm or worse is 0%.
-    private static func wifiSignalPercent(rssi: Int) -> Double {
-        let clamped = min(-50, max(-100, rssi))
-        return (Double(clamped) + 100) / 50 * 100
+    private static func metricDependencies(for metrics: [HardwareMonitorMetric]) -> IconContentDependencies {
+        var ids: Set<HardwareMetricID> = []
+        var samples: Set<IconPreviewSampleSource> = [.hardwareMonitor]
+        for metric in metrics where !metric.usesStatusSnapshot {
+            if let menuBarMetric = metric.menuBarMetric {
+                ids.formUnion(MenuBarMetricRegistry.hardwareMetricIDs(for: menuBarMetric))
+            } else {
+                ids.insert(metric.metricID)
+            }
+        }
+        if metrics.contains(.volume) { samples.insert(.systemVolume) }
+        if metrics.contains(.wifiSignal) { samples.insert(.network) }
+        if metrics.contains(.batteryLevel) { samples.insert(.macBattery) }
+        return .init(
+            samples: samples,
+            requiresHardwareMonitor: !ids.isEmpty,
+            hardwareMetricIDs: ids
+        )
     }
 }

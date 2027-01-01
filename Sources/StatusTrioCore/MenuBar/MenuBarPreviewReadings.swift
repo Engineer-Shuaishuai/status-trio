@@ -74,8 +74,13 @@ enum MenuBarPreviewReadings {
         case .inputPower: return 45
         case .batteryPower: return -6.8
         case .wifiConnectionStatus: return 0
+        case .wifiSignal: return 78
         case .outputVolume: return 65
         case .screenBrightness: return 70
+        case .displayPower: return 4.2
+        case .usbOutputPower: return 2.5
+        case .chargingPower: return 18
+        case .dischargingPower: return 6.8
         }
     }
 }

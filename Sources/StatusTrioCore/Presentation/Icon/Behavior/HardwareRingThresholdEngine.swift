@@ -102,6 +102,13 @@ struct HardwareRingThresholdEngine: Equatable, Sendable {
         case .fan: return 200
         case .downloadSpeed, .uploadSpeed: return 0
         case .volume, .wifiSignal, .batteryLevel, .memoryPressure, .cpuFrequency: return 0
+        case .memoryUsed, .memoryFree,
+             .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+             .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+             .diskUsagePercent, .diskExternalUsagePercent,
+             .diskCombinedUsagePercent, .diskCombinedFree,
+             .systemPower, .inputPower, .batteryPower, .screenBrightness,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower: return 0
         }
     }
 }

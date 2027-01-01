@@ -33,7 +33,7 @@ enum MenuBarInstanceDemandCoordinator {
                 }
             })
         case .ring(let fields):
-            return ringMetricSet(for: fields)
+            return ringMetricSet(for: fields, externalVolumePaths: externalVolumePaths)
         }
     }
 
@@ -51,7 +51,10 @@ enum MenuBarInstanceDemandCoordinator {
     /// counterpart), so it registers its sampler ID directly, exactly like the
     /// footer's memory-pressure choice. Values that come from the status
     /// snapshot (battery, volume, Wi-Fi signal) add no sampler demand.
-    static func ringMetricSet(for fields: IconLayerFields) -> Set<HardwareMetricID> {
+    static func ringMetricSet(
+        for fields: IconLayerFields,
+        externalVolumePaths: Set<String>? = nil
+    ) -> Set<HardwareMetricID> {
         var metrics: [HardwareMonitorMetric] = []
         var ids: Set<HardwareMetricID> = []
         if fields.outerRingContent == .hardwareMonitor {
@@ -82,7 +85,7 @@ enum MenuBarInstanceDemandCoordinator {
         }
         ids.formUnion(metrics
             .filter { !$0.usesStatusSnapshot }
-            .flatMap(Self.hardwareMetricIDs(for:)))
+            .flatMap { hardwareMetricIDs(for: $0, externalVolumePaths: externalVolumePaths) })
         return ids
     }
 
@@ -90,28 +93,19 @@ enum MenuBarInstanceDemandCoordinator {
     /// drift from the text path. The settings-facing hardware metric has no
     /// menu-bar counterpart for battery temperature, so fall back to the
     /// sampler identity it already owns.
-    private static func hardwareMetricIDs(for metric: HardwareMonitorMetric) -> Set<HardwareMetricID> {
-        if let menuBarMetric = menuBarMetric(for: metric) {
+    private static func hardwareMetricIDs(
+        for metric: HardwareMonitorMetric,
+        externalVolumePaths: Set<String>?
+    ) -> Set<HardwareMetricID> {
+        if let menuBarMetric = metric.menuBarMetric {
+            if let externalVolumePaths {
+                return MenuBarMetricRegistry.hardwareMetricIDs(
+                    for: menuBarMetric,
+                    externalVolumePaths: externalVolumePaths
+                )
+            }
             return MenuBarMetricRegistry.hardwareMetricIDs(for: menuBarMetric)
         }
         return [metric.metricID]
-    }
-
-    private static func menuBarMetric(for metric: HardwareMonitorMetric) -> MenuBarMetricID? {
-        switch metric {
-        case .cpuUsage: .cpuUsage
-        case .gpuUsage: .gpuUsage
-        case .memoryUsage: .memoryUsage
-        case .memoryPressure: .memoryPressurePercent
-        case .cpuTemperature: .cpuTemperature
-        case .gpuTemperature: .gpuTemperature
-        case .fan: .fanRPM
-        case .downloadSpeed: .networkDownload
-        case .uploadSpeed: .networkUpload
-        case .volume: .outputVolume
-        case .batteryLevel: .batteryLevel
-        case .cpuFrequency: .cpuFrequency
-        case .batteryTemperature, .wifiSignal: nil
-        }
     }
 }

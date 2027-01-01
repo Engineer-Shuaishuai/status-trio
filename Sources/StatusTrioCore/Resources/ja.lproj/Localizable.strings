@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "システム電力";
 "menubar.metric.inputPower" = "電源入力電力";
 "menubar.metric.batteryPower" = "バッテリー電力";
+"menubar.metric.displayPower" = "ディスプレイ電力";
+"menubar.metric.usbOutputPower" = "USB 出力電力";
+"menubar.metric.chargingPower" = "充電電力";
+"menubar.metric.dischargingPower" = "放電電力";
 "menubar.metric.diskRead" = "ディスク読み取り";
 "menubar.metric.diskWrite" = "ディスク書き込み";
 "menubar.metric.diskTotal" = "ディスク合計速度";

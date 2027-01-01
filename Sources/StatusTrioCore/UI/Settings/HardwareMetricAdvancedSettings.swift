@@ -1,5 +1,91 @@
 import SwiftUI
 
+@MainActor
+enum HardwareMetricAdvancedPresentation {
+    static func stepperRange(for metric: HardwareMonitorMetric) -> ClosedRange<Double> {
+        switch metric {
+        case .cpuUsage, .gpuUsage, .memoryUsage, .memoryPressure,
+             .volume, .wifiSignal, .batteryLevel, .screenBrightness,
+             .diskUsagePercent, .diskExternalUsagePercent, .diskCombinedUsagePercent:
+            return 0...100
+        case .cpuTemperature, .gpuTemperature: return 30...120
+        case .batteryTemperature: return 20...80
+        case .fan: return 0...10_000
+        case .downloadSpeed, .uploadSpeed: return SettingsStore.hardwareSpeedCapRange
+        case .cpuFrequency: return 0...10
+        case .memoryUsed, .memoryFree: return 0...(256 * 1_073_741_824)
+        case .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree, .diskCombinedFree:
+            return 0...4_000_000_000_000
+        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed:
+            return 0...5_000_000_000
+        case .systemPower, .inputPower, .batteryPower,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower:
+            return 0...300
+        }
+    }
+
+    static func step(for metric: HardwareMonitorMetric) -> Double {
+        switch metric {
+        case .fan: return 100
+        case .cpuFrequency: return 0.1
+        case .memoryUsed, .memoryFree: return 1_073_741_824
+        case .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree, .diskCombinedFree:
+            return 10_000_000_000
+        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed: return 1_000_000
+        default: return 1
+        }
+    }
+
+    static func displayInputRange(for metric: HardwareMonitorMetric) -> ClosedRange<Double> {
+        metric.isTemperatureMetric ? -50...150 : stepperRange(for: metric)
+    }
+
+    static var capacityShareMetrics: Set<HardwareMonitorMetric> {
+        [.memoryUsed, .memoryFree, .diskUsed, .diskFree,
+         .diskExternalTotal, .diskExternalFree, .diskCombinedFree]
+    }
+
+    static func showsDisplayRange(for metric: HardwareMonitorMetric) -> Bool {
+        !metric.isPercentageMetric && !metric.isSpeedMetric && metric != .fan
+            && !capacityShareMetrics.contains(metric)
+    }
+
+    static func showsThresholds(for metric: HardwareMonitorMetric) -> Bool {
+        guard !metric.usesStatusSnapshot else { return false }
+        let options = HardwareMetricRingOptions.default(for: metric)
+        return options.warningThreshold > 0 || options.criticalThreshold > 0
+    }
+
+    static func showsAdvancedRow(for metric: HardwareMonitorMetric) -> Bool {
+        metric.isSpeedMetric || showsDisplayRange(for: metric) || showsThresholds(for: metric)
+    }
+
+    static func valueText(_ value: Double, for metric: HardwareMonitorMetric) -> String {
+        if metric.isSpeedMetric || metric == .fan || metric.isPercentageMetric
+            || metric.isTemperatureMetric || metric == .memoryPressure {
+            return "\(Int(value.rounded()))"
+        }
+        guard let menuBarMetric = metric.menuBarMetric else {
+            return "\(Int(value.rounded()))"
+        }
+        return MenuBarMetricRegistry.format(value, for: menuBarMetric)
+    }
+
+    static func rangeSubtitle(
+        metric: HardwareMonitorMetric,
+        options: HardwareMetricRingOptions,
+        localization: Localization
+    ) -> String? {
+        guard showsDisplayRange(for: metric) else { return nil }
+        let range = "\(localization.string(.settingsHardwareRingRange)): "
+        if metric.isTemperatureMetric {
+            return range + "\(Int(options.displayMinimum))–\(Int(options.displayMaximum))°C"
+        }
+        return range + valueText(options.displayMinimum, for: metric)
+            + "–" + valueText(options.displayMaximum, for: metric)
+    }
+}
+
 /// Per-metric advanced settings (warning/critical thresholds, display range and
 /// speed cap) shared by the icon ring, the bottom indicator and System
 /// Monitoring. Every edit writes a `HardwareRingConfiguration`: the store's for
@@ -40,7 +126,8 @@ struct HardwareMetricAdvancedRow: View {
     }
 
     var body: some View {
-        if metric.isSpeedMetric && !showsSharedSpeedCap {
+        if !HardwareMetricAdvancedPresentation.showsAdvancedRow(for: metric)
+            || (metric.isSpeedMetric && !showsSharedSpeedCap) {
             EmptyView()
         } else if collapsible {
             VStack(spacing: 0) {
@@ -98,19 +185,25 @@ struct HardwareMetricAdvancedRow: View {
             HardwareCapField(value: speedCapBinding, range: SettingsStore.hardwareSpeedCapRange)
         } else {
             VStack(alignment: .trailing, spacing: 6) {
-                stepper(localization.string(.settingsHardwareRingWarning),
-                        binding(\.warningThreshold), range: stepperRange,
-                        step: metric == .fan ? 100 : 1)
-                    .disabled(!thresholdsEnabled)
-                stepper(localization.string(.settingsHardwareRingCritical),
-                        binding(\.criticalThreshold), range: stepperRange,
-                        step: metric == .fan ? 100 : 1)
-                    .disabled(!thresholdsEnabled)
-                if !metric.isPercentageMetric && metric != .fan {
+                if HardwareMetricAdvancedPresentation.showsThresholds(for: metric) {
+                    stepper(localization.string(.settingsHardwareRingWarning),
+                            binding(\.warningThreshold), range: stepperRange,
+                            step: HardwareMetricAdvancedPresentation.step(for: metric))
+                        .disabled(!thresholdsEnabled)
+                    stepper(localization.string(.settingsHardwareRingCritical),
+                            binding(\.criticalThreshold), range: stepperRange,
+                            step: HardwareMetricAdvancedPresentation.step(for: metric))
+                        .disabled(!thresholdsEnabled)
+                }
+                if HardwareMetricAdvancedPresentation.showsDisplayRange(for: metric) {
                     stepper("\(localization.string(.settingsHardwareRingRange)) ↓",
-                            binding(\.displayMinimum), range: -50...150, step: 1)
+                            binding(\.displayMinimum),
+                            range: HardwareMetricAdvancedPresentation.displayInputRange(for: metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric))
                     stepper("\(localization.string(.settingsHardwareRingRange)) ↑",
-                            binding(\.displayMaximum), range: -50...150, step: 1)
+                            binding(\.displayMaximum),
+                            range: HardwareMetricAdvancedPresentation.displayInputRange(for: metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric))
                 }
             }
         }
@@ -132,21 +225,15 @@ struct HardwareMetricAdvancedRow: View {
     }
 
     private var stepperRange: ClosedRange<Double> {
-        switch metric {
-        case .cpuUsage, .gpuUsage, .memoryUsage: return 0...100
-        case .cpuTemperature, .gpuTemperature: return 30...120
-        case .batteryTemperature: return 20...80
-        case .fan: return 0...10_000
-        case .downloadSpeed, .uploadSpeed: return SettingsStore.hardwareSpeedCapRange
-        case .volume, .wifiSignal, .batteryLevel, .memoryPressure: return 0...100
-        case .cpuFrequency: return 0...10
-        }
+        HardwareMetricAdvancedPresentation.stepperRange(for: metric)
     }
 
     private var rangeSubtitle: String? {
-        guard !metric.isPercentageMetric, !metric.isSpeedMetric, metric != .fan else { return nil }
-        let options = configuration.options(for: metric)
-        return "\(localization.string(.settingsHardwareRingRange)): \(Int(options.displayMinimum))–\(Int(options.displayMaximum))°C"
+        HardwareMetricAdvancedPresentation.rangeSubtitle(
+            metric: metric,
+            options: configuration.options(for: metric),
+            localization: localization
+        )
     }
 
     private func binding(
@@ -183,9 +270,9 @@ struct HardwareMetricAdvancedRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Stepper(value: value, in: range, step: step) {
-                Text("\(Int(value.wrappedValue.rounded()))")
+                Text(HardwareMetricAdvancedPresentation.valueText(value.wrappedValue, for: metric))
                     .font(.system(size: 12, design: .monospaced))
-                    .frame(width: 44, alignment: .trailing)
+                    .frame(minWidth: 44, maxWidth: 110, alignment: .trailing)
             }
             .controlSize(.small)
         }
@@ -207,13 +294,22 @@ enum HardwareMetricAdvancedSummary {
         if metric.isSpeedMetric {
             return "\(Int(speedCap.rounded())) Mbps"
         }
-        let warning = Int(options.warningThreshold.rounded())
-        let critical = Int(options.criticalThreshold.rounded())
+        if !HardwareMetricAdvancedPresentation.showsThresholds(for: metric) {
+            return HardwareMetricAdvancedPresentation.rangeSubtitle(
+                metric: metric,
+                options: options,
+                localization: localization
+            ) ?? ""
+        }
         if metric == .fan {
+            let warning = Int(options.warningThreshold.rounded())
+            let critical = Int(options.criticalThreshold.rounded())
             return "\(localization.format(.hardwareMonitorRPM, "\(warning)")) · "
                 + "\(localization.format(.hardwareMonitorRPM, "\(critical)"))"
         }
-        let unit = metric.isPercentageMetric ? "%" : "°C"
+        let warning = HardwareMetricAdvancedPresentation.valueText(options.warningThreshold, for: metric)
+        let critical = HardwareMetricAdvancedPresentation.valueText(options.criticalThreshold, for: metric)
+        let unit = metric.isPercentageMetric ? "%" : metric.isTemperatureMetric ? "°C" : ""
         return "\(localization.string(.settingsHardwareRingWarning)) \(warning)\(unit) · "
             + "\(localization.string(.settingsHardwareRingCritical)) \(critical)\(unit)"
     }

@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "整机功耗";
 "menubar.metric.inputPower" = "电源输入功率";
 "menubar.metric.batteryPower" = "电池功率";
+"menubar.metric.displayPower" = "屏幕功耗";
+"menubar.metric.usbOutputPower" = "USB 输出功耗";
+"menubar.metric.chargingPower" = "充电功率";
+"menubar.metric.dischargingPower" = "放电功率";
 "menubar.metric.diskRead" = "硬盘读";
 "menubar.metric.diskWrite" = "硬盘写";
 "menubar.metric.diskTotal" = "硬盘总速率";

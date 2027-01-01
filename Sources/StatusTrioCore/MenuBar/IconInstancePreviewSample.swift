@@ -75,6 +75,19 @@ enum IconInstancePreviewSample {
             )
         }
 
+        var hardware = hardwareSnapshot(now: now)
+        hardware.diskVolumes = store.hardwareSSDExternalVolumePaths.sorted().map { path in
+            DiskVolumeReading(
+                name: URL(fileURLWithPath: path).lastPathComponent,
+                mountPath: path,
+                totalBytes: 2_000_000_000_000,
+                freeBytes: 1_200_000_000_000,
+                fileSystem: "APFS",
+                isExternal: true,
+                isReadOnly: false
+            )
+        }
+
         return IconInstanceLiveInputs(
             snapshot: StatusSnapshot(
                 battery: BatteryStatus(
@@ -96,7 +109,18 @@ enum IconInstancePreviewSample {
                     deviceName: output.name,
                     currentDevice: output,
                     outputDevices: [output]
-                )
+                ),
+                brightness: BrightnessStatus(displays: [
+                    DisplayBrightness(
+                        id: "preview.builtin",
+                        name: "Built-in Display",
+                        isBuiltin: true,
+                        scalar: 0.7,
+                        canAdjust: true,
+                        backend: .displayServices,
+                        source: .displayServices
+                    )
+                ])
             ),
             bluetoothDevices: devices,
             batteryLevels: [
@@ -109,17 +133,28 @@ enum IconInstancePreviewSample {
                 )
             ],
             batteryLevelsUpdatedAt: now,
-            hardwareSnapshot: hardwareSnapshot(now: now),
+            hardwareSnapshot: hardware,
             inputSourceState: inputSource,
             systemPower: SystemPowerSample(watts: 12.4, readAt: now),
+            powerSampling: powerSampling(now: now),
             isHighPowerMode: false
+        )
+    }
+
+    static func powerSampling(now: Date) -> PowerSamplingReading {
+        PowerSamplingReading(
+            system: SystemPowerSample(watts: 12.4, readAt: now),
+            input: SystemPowerSample(watts: 45, readAt: now),
+            battery: BatteryPowerSample(volts: 13.6, amps: -0.5, updatedAt: now),
+            display: SystemPowerSample(watts: 4.2, readAt: now),
+            usb: USBOutputSample(watts: 2.5, readAt: now, ports: [])
         )
     }
 
     /// One plausible measured value for every hardware metric the icon slots can
     /// draw. Values match the menu-bar instance preview readings where the two
     /// overlap, so the two editors show one consistent sample status.
-    private static func hardwareSnapshot(now: Date) -> HardwareMetricsSnapshot {
+    static func hardwareSnapshot(now: Date) -> HardwareMetricsSnapshot {
         func sample(
             _ value: Double,
             unit: HardwareMetricUnit,
@@ -137,11 +172,11 @@ enum IconInstancePreviewSample {
         var hardware = HardwareMetricsSnapshot()
         hardware.samples = [
             .cpuUsage: sample(42, unit: .percent, source: .mach),
-            .cpuFrequency: sample(3.5, unit: .none, source: .mach),
+            .cpuFrequency: sample(3.5, unit: .gigahertz, source: .mach),
             .gpuUsage: sample(35, unit: .percent, source: .ioAccelerator),
             .memoryUsage: sample(62, unit: .percent, source: .mach),
-            .memoryUsedBytes: sample(20 * 1_073_741_824, unit: .none, source: .mach),
-            .memoryFreeBytes: sample(12 * 1_073_741_824, unit: .none, source: .mach),
+            .memoryUsedBytes: sample(20 * 1_073_741_824, unit: .bytes, source: .mach),
+            .memoryFreeBytes: sample(12 * 1_073_741_824, unit: .bytes, source: .mach),
             .memoryPressure: sample(18, unit: .percent, source: .mach),
             .cpuTemperature: sample(58, unit: .celsius, source: .smc),
             .gpuTemperature: sample(52, unit: .celsius, source: .smc),
@@ -152,10 +187,10 @@ enum IconInstancePreviewSample {
             .diskRead: sample(12_500_000, unit: .bytesPerSecond, source: .ioStorage),
             .diskWrite: sample(8_200_000, unit: .bytesPerSecond, source: .ioStorage),
             .diskTotal: sample(20_700_000, unit: .bytesPerSecond, source: .ioStorage),
-            .diskUsedBytes: sample(500_000_000_000, unit: .none, source: .ioStorage),
-            .diskFreeBytes: sample(1_000_000_000_000, unit: .none, source: .ioStorage),
-            .diskExternalTotalBytes: sample(2_000_000_000_000, unit: .none, source: .ioStorage),
-            .diskExternalFreeBytes: sample(1_200_000_000_000, unit: .none, source: .ioStorage),
+            .diskUsedBytes: sample(500_000_000_000, unit: .bytes, source: .ioStorage),
+            .diskFreeBytes: sample(1_000_000_000_000, unit: .bytes, source: .ioStorage),
+            .diskExternalTotalBytes: sample(2_000_000_000_000, unit: .bytes, source: .ioStorage),
+            .diskExternalFreeBytes: sample(1_200_000_000_000, unit: .bytes, source: .ioStorage),
             .volume: sample(65, unit: .percent, source: .mach),
             .wifiSignal: sample(78, unit: .percent, source: .network),
             .batteryLevel: sample(82, unit: .percent, source: .mach)

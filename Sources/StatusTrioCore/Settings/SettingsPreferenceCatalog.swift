@@ -512,7 +512,7 @@ enum SettingsPreferenceCatalog {
             hardwareDiskRingColorPreference,
             enumeration("bottomIndicatorMetric", \.bottomIndicatorMetric,
                         default: SettingsStore.defaultBottomIndicatorMetric,
-                        allowed: BottomIndicatorMetric.allCases.filter { $0.hardwareMetric?.usesStatusSnapshot != true }),
+                        allowed: BottomIndicatorMetric.allCases),
             enumeration("cpuRingCenterContent", \.cpuRingCenterContent,
                         default: .temperature, allowed: HardwareRingCenterContent.allCases),
             enumeration("gpuRingCenterContent", \.gpuRingCenterContent,

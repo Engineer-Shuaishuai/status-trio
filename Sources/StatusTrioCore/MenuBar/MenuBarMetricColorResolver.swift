@@ -27,8 +27,8 @@ enum MenuBarMetricColorResolver {
     }
 
     /// Whether the metric has a data-source colour at all. The editor hides
-    /// "跟随数据源" for metrics without one (disk, power, brightness, Wi-Fi
-    /// state) instead of offering a choice that would only paint default ink.
+    /// "跟随数据源" for the text-only Wi-Fi state instead of offering a choice
+    /// that would only paint default ink.
     static func hasSourceColor(for metric: MenuBarMetricID) -> Bool {
         metric == .batteryLevel
             || MenuBarMetricRegistry.hardwareMonitorMetric(for: metric) != nil

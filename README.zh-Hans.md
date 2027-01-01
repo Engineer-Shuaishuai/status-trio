@@ -10,6 +10,7 @@
 >
 > | 个人版本 | 已同步原作者版本 | 上游提交 | 说明 |
 > | --- | --- | --- | --- |
+> | `1.0.10` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 将 36 项指标统一接入菜单栏文字、主图标/实例圆弧、顶部与中间数值、底部指示条；新增屏幕/USB/充电/放电功耗与 Wi-Fi 信号，支持共享功耗采样、完整颜色与阈值设置及配置导出 |
 > | `1.0.9` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 新增图标高自由度自定义（顶部/中间/底部颜色、轨道颜色/隐藏、数值字重、单图标圆弧与阈值色覆盖、独立温度单位）与多套配置方案管理，并修复菜单栏多图标文字颜色不同步 |
 > | `1.0.8` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 收紧悬浮分块液态玻璃卡片间距至 6pt 以保持整体感，并将 GitHub 仓库入口与自动更新源统一迁移至 `byteStackForge/status-trio` |
 > | `1.0.7` | [v1.13.2](https://github.com/lingyired/status-trio/releases/tag/v1.13.2) | `7179f786` | 新增原生磨砂设置标题栏、菜单栏图标顺序修复、完整可迁移配置导出，以及区域级悬停图标说明与紧凑液态玻璃样式 |

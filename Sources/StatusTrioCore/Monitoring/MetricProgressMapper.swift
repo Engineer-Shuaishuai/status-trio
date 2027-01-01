@@ -49,6 +49,9 @@ enum MetricProgressMapper {
         case .cpuFrequency, .memoryUsedBytes, .memoryFreeBytes: nil
         // Top-marker-only readings never fill an arc, but a percentage is honest.
         case .volume, .wifiSignal, .batteryLevel: percent(sample)
+        case .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower: nil
+        case .screenBrightness: percent(sample)
         }
     }
 

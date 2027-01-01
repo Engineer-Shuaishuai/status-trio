@@ -30,6 +30,27 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
     /// reading: it has no meaningful arc share or temperature-style range, so it
     /// is deliberately absent from the card tiles and the ring's arc metrics.
     case cpuFrequency
+    case memoryUsed
+    case memoryFree
+    case diskReadSpeed
+    case diskWriteSpeed
+    case diskTotalSpeed
+    case diskUsed
+    case diskFree
+    case diskExternalTotal
+    case diskExternalFree
+    case diskUsagePercent
+    case diskExternalUsagePercent
+    case diskCombinedUsagePercent
+    case diskCombinedFree
+    case systemPower
+    case inputPower
+    case batteryPower
+    case screenBrightness
+    case displayPower
+    case usbOutputPower
+    case chargingPower
+    case dischargingPower
 
     var id: Self { self }
 
@@ -45,8 +66,16 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
     /// Metrics offered in the ring's shared "Other" arc group. CPU and GPU are
     /// listed separately by the settings view.
     static let otherArcMetrics: [HardwareMonitorMetric] = [
-        .memoryUsage, .memoryPressure, .batteryTemperature, .batteryLevel, .fan,
-        .downloadSpeed, .uploadSpeed, .volume, .wifiSignal,
+        .memoryUsage, .memoryPressure, .memoryUsed, .memoryFree,
+        .batteryTemperature, .batteryLevel, .fan,
+        .downloadSpeed, .uploadSpeed,
+        .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+        .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+        .diskUsagePercent, .diskExternalUsagePercent,
+        .diskCombinedUsagePercent, .diskCombinedFree,
+        .systemPower, .inputPower, .batteryPower,
+        .displayPower, .usbOutputPower, .chargingPower, .dischargingPower,
+        .volume, .wifiSignal, .screenBrightness,
     ]
 
     /// Arc metrics whose colour is user-editable. Battery follows the
@@ -54,31 +83,32 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
     static var colorEditableArcMetrics: [HardwareMonitorMetric] {
         // Battery and memory pressure follow their own status colours, edited in
         // their dedicated colour rows rather than a per-metric colour well.
-        otherArcMetrics.filter { $0 != .batteryLevel && $0 != .memoryPressure }
+        [.cpuFrequency] + otherArcMetrics.filter { $0 != .batteryLevel && $0 != .memoryPressure }
     }
 
     /// Metrics shown by default on the card / enabled in the 监控 tab. Network
     /// speed is opt-in (it needs a broadband cap and a 1s sampler); the
     /// top-marker-only readings are never card tiles.
     static var defaultCardMetrics: [HardwareMonitorMetric] {
-        // GPU temperature is offered for the outer ring and colours, but the
-        // legacy card keeps its original tile set.
-        allCases.filter {
-            !$0.isSpeedMetric && $0 != .gpuTemperature
-                && $0 != .memoryPressure && !$0.usesStatusSnapshot
-                && $0 != .cpuFrequency
-        }
+        [.cpuUsage, .gpuUsage, .memoryUsage, .cpuTemperature, .batteryTemperature, .fan]
     }
 
     static var defaultEnabledMetrics: Set<HardwareMonitorMetric> {
         Set(defaultCardMetrics)
     }
 
-    /// `true` for readings sourced from the general status snapshot (volume,
-    /// Wi-Fi signal) rather than the hardware-metrics sampler. They can fill the
-    /// ring arcs or the top marker, but are never card tiles.
+    /// `true` for readings sourced from the general status snapshot or shared
+    /// power service rather than the hardware-metrics sampler. They can fill
+    /// every icon value slot, but are never card tiles.
     var usesStatusSnapshot: Bool {
-        self == .volume || self == .wifiSignal || self == .batteryLevel
+        switch self {
+        case .volume, .wifiSignal, .batteryLevel, .screenBrightness,
+             .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower:
+            return true
+        default:
+            return false
+        }
     }
 
     /// The metric this tile reads. The card shows the hottest fan.
@@ -98,6 +128,26 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
         case .wifiSignal: .wifiSignal
         case .batteryLevel: .batteryLevel
         case .cpuFrequency: .cpuFrequency
+        case .memoryUsed: .memoryUsedBytes
+        case .memoryFree: .memoryFreeBytes
+        case .diskReadSpeed: .diskRead
+        case .diskWriteSpeed: .diskWrite
+        case .diskTotalSpeed: .diskTotal
+        case .diskUsed: .diskUsedBytes
+        case .diskFree: .diskFreeBytes
+        case .diskExternalTotal: .diskExternalTotalBytes
+        case .diskExternalFree: .diskExternalFreeBytes
+        case .diskUsagePercent: .diskUsedBytes
+        case .diskExternalUsagePercent: .diskExternalTotalBytes
+        case .diskCombinedUsagePercent, .diskCombinedFree: .diskUsedBytes
+        case .systemPower: .systemPower
+        case .inputPower: .inputPower
+        case .batteryPower: .batteryPower
+        case .screenBrightness: .screenBrightness
+        case .displayPower: .displayPower
+        case .usbOutputPower: .usbOutputPower
+        case .chargingPower: .chargingPower
+        case .dischargingPower: .dischargingPower
         }
     }
 
@@ -117,6 +167,27 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
         case .wifiSignal: .hardwareMonitorSignalStrength
         case .batteryLevel: .settingsHardwareRingTopBatteryPercentage
         case .cpuFrequency: .menuBarMetricCPUFrequency
+        case .memoryUsed: .menuBarMetricMemoryUsed
+        case .memoryFree: .menuBarMetricMemoryFree
+        case .diskReadSpeed: .menuBarMetricDiskRead
+        case .diskWriteSpeed: .menuBarMetricDiskWrite
+        case .diskTotalSpeed: .menuBarMetricDiskTotal
+        case .diskUsed: .menuBarMetricDiskUsed
+        case .diskFree: .menuBarMetricDiskFree
+        case .diskExternalTotal: .menuBarMetricDiskExternalTotal
+        case .diskExternalFree: .menuBarMetricDiskExternalFree
+        case .diskUsagePercent: .menuBarMetricDiskUsagePercent
+        case .diskExternalUsagePercent: .menuBarMetricDiskExternalUsagePercent
+        case .diskCombinedUsagePercent: .menuBarMetricDiskCombinedUsagePercent
+        case .diskCombinedFree: .menuBarMetricDiskCombinedFree
+        case .systemPower: .menuBarMetricSystemPower
+        case .inputPower: .menuBarMetricInputPower
+        case .batteryPower: .menuBarMetricBatteryPower
+        case .screenBrightness: .settingsTabBrightness
+        case .displayPower: .menuBarMetricDisplayPower
+        case .usbOutputPower: .menuBarMetricUSBOutputPower
+        case .chargingPower: .menuBarMetricChargingPower
+        case .dischargingPower: .menuBarMetricDischargingPower
         }
     }
 
@@ -136,6 +207,16 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
         case .wifiSignal: "wifi"
         case .batteryLevel: SymbolFallback.name("battery.100percent", "battery.100")
         case .cpuFrequency: "speedometer"
+        case .memoryUsed, .memoryFree: "memorychip"
+        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+             .diskUsed, .diskFree, .diskUsagePercent, .diskCombinedUsagePercent,
+             .diskCombinedFree: "internaldrive"
+        case .diskExternalTotal, .diskExternalFree, .diskExternalUsagePercent: "externaldrive"
+        case .systemPower, .batteryPower, .chargingPower, .dischargingPower: "bolt.fill"
+        case .inputPower: "powerplug.fill"
+        case .screenBrightness: "sun.max.fill"
+        case .displayPower: "display"
+        case .usbOutputPower: "cable.connector"
         }
     }
 
@@ -143,5 +224,40 @@ enum HardwareMonitorMetric: String, Codable, CaseIterable, Identifiable, Sendabl
     /// range, and have no meaningful warning/critical threshold.
     var isSpeedMetric: Bool {
         self == .downloadSpeed || self == .uploadSpeed
+    }
+
+    var usesPowerSampling: Bool {
+        switch self {
+        case .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower:
+            return true
+        default:
+            return false
+        }
+    }
+
+    var menuBarMetric: MenuBarMetricID? {
+        switch self {
+        case .memoryPressure: return .memoryPressurePercent
+        case .fan: return .fanRPM
+        case .downloadSpeed: return .networkDownload
+        case .uploadSpeed: return .networkUpload
+        case .volume: return .outputVolume
+        default: return MenuBarMetricID(rawValue: rawValue)
+        }
+    }
+
+    static func options(
+        for category: MenuBarMetricCategory,
+        temperatureMonitoringEnabled: Bool = true
+    ) -> [HardwareMonitorMetric] {
+        allCases.filter { metric in
+            guard metric.menuBarMetric?.category == category else { return false }
+            if !temperatureMonitoringEnabled,
+               metric == .cpuTemperature || metric == .gpuTemperature {
+                return false
+            }
+            return true
+        }
     }
 }

@@ -287,6 +287,7 @@ final class AppEnvironment {
                     systemStore: store,
                     inputSourceState: inputSourceController?.state,
                     systemPower: store.powerSampling.systemPower,
+                    powerSampling: store.powerSampling.reading,
                     isHighPowerMode: store.highPowerMode.isHighPowerMode
                 )
             },
@@ -814,9 +815,7 @@ final class AppEnvironment {
                 }
                 .removeDuplicates()
                 .eraseToAnyPublisher(),
-            systemPowers: store.powerSampling.$systemPower
-                .removeDuplicates()
-                .eraseToAnyPublisher(),
+            powerReadings: store.powerSampling.readingPublisher,
             highPowerModes: store.highPowerMode.$isHighPowerMode
                 .removeDuplicates()
                 .eraseToAnyPublisher(),
@@ -831,7 +830,10 @@ final class AppEnvironment {
                 IconPresentationResourceResolver.menuBarLiveInputs(
                     snapshot: snapshot,
                     settings: settings,
-                    liveInputs: IconInstanceLiveInputs(systemStore: store),
+                    liveInputs: IconInstanceLiveInputs(
+                        systemStore: store,
+                        powerSampling: store.powerSampling.reading
+                    ),
                     hardwareRingTracker: hardwareRingTracker
                 )
             },

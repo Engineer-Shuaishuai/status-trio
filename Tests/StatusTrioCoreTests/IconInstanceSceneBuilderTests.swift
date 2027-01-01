@@ -404,7 +404,7 @@ final class IconInstanceSceneBuilderTests: XCTestCase {
             preferences: store.iconPresentationPublisher,
             inputSources: CurrentValueSubject<InputSourceDescriptor?, Never>(inputSource)
                 .eraseToAnyPublisher(),
-            systemPowers: CurrentValueSubject<SystemPowerSample?, Never>(live.systemPower)
+            powerReadings: CurrentValueSubject<PowerSamplingReading, Never>(live.powerSampling)
                 .eraseToAnyPublisher(),
             highPowerModes: CurrentValueSubject<Bool, Never>(live.isHighPowerMode)
                 .eraseToAnyPublisher(),

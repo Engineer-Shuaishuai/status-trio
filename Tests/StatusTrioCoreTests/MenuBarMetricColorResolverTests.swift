@@ -64,11 +64,10 @@ final class MenuBarMetricColorResolverTests: XCTestCase {
         XCTAssertFalse(MenuBarMetricColorResolver.hasSourceColor(for: .wifiConnectionStatus))
     }
 
-    func testMetricsWithoutDataColourHideTheInheritOption() {
-        // Disk, power and brightness have no ring colour to inherit.
-        XCTAssertFalse(MenuBarMetricColorResolver.hasSourceColor(for: .diskUsagePercent))
-        XCTAssertFalse(MenuBarMetricColorResolver.hasSourceColor(for: .systemPower))
-        XCTAssertFalse(MenuBarMetricColorResolver.hasSourceColor(for: .screenBrightness))
+    func testEveryNumericMetricCanInheritItsDataColour() {
+        XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .diskUsagePercent))
+        XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .systemPower))
+        XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .screenBrightness))
         XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .batteryLevel))
         XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .cpuUsage))
         XCTAssertTrue(MenuBarMetricColorResolver.hasSourceColor(for: .outputVolume))

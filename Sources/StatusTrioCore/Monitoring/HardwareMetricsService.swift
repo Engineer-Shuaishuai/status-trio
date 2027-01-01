@@ -1068,6 +1068,8 @@ final class HardwareMetricsService: ObservableObject {
         case .diskRead, .diskWrite, .diskTotal, .diskUsedBytes, .diskFreeBytes,
              .diskExternalTotalBytes, .diskExternalFreeBytes: 1
         case .volume, .wifiSignal, .batteryLevel: 2
+        case .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower, .screenBrightness: 2
         }
     }
 

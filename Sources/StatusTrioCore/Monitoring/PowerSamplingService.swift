@@ -1,13 +1,15 @@
 import Combine
 import Foundation
+import IOKit
 
 /// One refresh's worth of shared power rails. `system` is the whole-machine
-/// total the icon/panel use; `input` and `battery` are only read when a surface
-/// (the provisional power info bar) actually shows them.
+/// total the icon/panel use; auxiliary rails are only read when a surface asks.
 struct PowerSamplingReading: Equatable, Sendable {
     var system: SystemPowerSample?
     var input: SystemPowerSample?
     var battery: BatteryPowerSample?
+    var display: SystemPowerSample?
+    var usb: USBOutputSample?
 
     static let empty = Self()
 }
@@ -40,8 +42,10 @@ final class PowerSamplingService: ObservableObject {
         case powerInfoBar
         /// The battery details page is open.
         case details
-        /// A menu-bar instance shows system, input or battery power.
+        /// A menu-bar instance shows any system, input, battery, display or USB power.
         case menuBarInstance
+        /// A main-icon ring, top marker or footer uses an extended power rail.
+        case iconAuxiliary
     }
 
     typealias Reader = @Sendable (_ includeAuxiliaryRails: Bool) -> PowerSamplingReading
@@ -54,6 +58,8 @@ final class PowerSamplingService: ObservableObject {
     @Published private(set) var systemPower: SystemPowerSample?
     @Published private(set) var inputPower: SystemPowerSample?
     @Published private(set) var batteryPower: BatteryPowerSample?
+    @Published private(set) var displayPower: SystemPowerSample?
+    @Published private(set) var usbOutputPower: USBOutputSample?
     /// Whether a whole-machine read has completed since the sampler last stopped.
     /// The panel uses it to tell "still loading" from "no rail to show", so it can
     /// reserve the info-bar height with a skeleton instead of growing on arrival.
@@ -67,10 +73,37 @@ final class PowerSamplingService: ObservableObject {
     /// exact surfaces that existed before sleep.
     private var isSuspended = false
 
+    private static let iconDemands: Set<Demand> = [.icon, .iconAuxiliary]
+
+    var reading: PowerSamplingReading {
+        PowerSamplingReading(
+            system: systemPower,
+            input: inputPower,
+            battery: batteryPower,
+            display: displayPower,
+            usb: usbOutputPower
+        )
+    }
+
+    var readingPublisher: AnyPublisher<PowerSamplingReading, Never> {
+        Publishers.CombineLatest4($systemPower, $inputPower, $batteryPower, $displayPower)
+            .combineLatest($usbOutputPower) { rails, usb in
+                PowerSamplingReading(
+                    system: rails.0,
+                    input: rails.1,
+                    battery: rails.2,
+                    display: rails.3,
+                    usb: usb
+                )
+            }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
     /// The cadence the next tick uses. The panel and details page need live
     /// watts; an icon-only demand does not.
     var samplingInterval: Duration {
-        demands.isSubset(of: [.icon]) ? Self.iconOnlyInterval : Self.interval
+        demands.isSubset(of: Self.iconDemands) ? Self.iconOnlyInterval : Self.interval
     }
 
     private static let queue = DispatchQueue(
@@ -87,12 +120,15 @@ final class PowerSamplingService: ObservableObject {
         let sensors = SystemPowerReader().readSensors(
             system: true,
             input: includeAuxiliaryRails,
-            battery: includeAuxiliaryRails
+            battery: includeAuxiliaryRails,
+            breakdown: includeAuxiliaryRails
         )
         return PowerSamplingReading(
             system: sensors.system,
             input: sensors.input,
-            battery: sensors.battery
+            battery: sensors.battery,
+            display: sensors.display,
+            usb: includeAuxiliaryRails ? readUSBOutput(from: sensors) : nil
         )
     }) {
         self.reader = reader
@@ -103,7 +139,7 @@ final class PowerSamplingService: ObservableObject {
     /// Idempotent: calling `begin` for a demand already registered does nothing.
     func begin(_ demand: Demand) {
         let wasRunning = isRunning
-        let hadFastCadence = demands.contains { $0 != .icon }
+        let hadFastCadence = demands.contains { !Self.iconDemands.contains($0) }
         let hadAuxiliaryRails = needsAuxiliaryRails
         guard demands.insert(demand).inserted else { return }
         // While suspended the loop stays stopped; the resume path restarts it
@@ -120,7 +156,7 @@ final class PowerSamplingService: ObservableObject {
         // another SMC read (and the menu-bar repaint that follows it). Read now
         // only when this demand changes what is sampled: a faster cadence than
         // the icon-only tick, or the input/battery rails for the first time.
-        let startsFastCadence = !hadFastCadence && demands.contains { $0 != .icon }
+        let startsFastCadence = !hadFastCadence && demands.contains { !Self.iconDemands.contains($0) }
         let startsAuxiliaryRails = !hadAuxiliaryRails && needsAuxiliaryRails
         if startsFastCadence || startsAuxiliaryRails {
             refresh()
@@ -141,6 +177,7 @@ final class PowerSamplingService: ObservableObject {
     /// menu-bar instance; either demand keeps them alive independently.
     private var needsAuxiliaryRails: Bool {
         demands.contains(.powerInfoBar) || demands.contains(.menuBarInstance)
+            || demands.contains(.iconAuxiliary)
     }
 
     func stopAll() {
@@ -187,6 +224,8 @@ final class PowerSamplingService: ObservableObject {
                     if includeAuxiliaryRails, self.needsAuxiliaryRails {
                         if self.inputPower != reading.input { self.inputPower = reading.input }
                         if self.batteryPower != reading.battery { self.batteryPower = reading.battery }
+                        if self.displayPower != reading.display { self.displayPower = reading.display }
+                        if self.usbOutputPower != reading.usb { self.usbOutputPower = reading.usb }
                     }
                     if !self.hasCompletedFirstRead { self.hasCompletedFirstRead = true }
                 }
@@ -233,5 +272,26 @@ final class PowerSamplingService: ObservableObject {
     private func clearAuxiliaryRails() {
         if inputPower != nil { inputPower = nil }
         if batteryPower != nil { batteryPower = nil }
+        if displayPower != nil { displayPower = nil }
+        if usbOutputPower != nil { usbOutputPower = nil }
+    }
+
+    private nonisolated static func readUSBOutput(from sensors: PowerSensorReadings) -> USBOutputSample? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        var properties: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS else {
+            return nil
+        }
+        let registry = properties?.takeRetainedValue() as? [String: Any] ?? [:]
+        let topology = USBOutputReader.hasOutput(sensors.portRails, registry: registry)
+            ? USBPortTopologyReader.read() : nil
+        return USBOutputReader.resolve(
+            portRails: sensors.portRails,
+            registry: registry,
+            topology: topology,
+            now: Date()
+        )
     }
 }

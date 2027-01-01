@@ -82,7 +82,7 @@ struct HardwareMonitorSectionView: View {
         HardwareMetricAdvancedGroup(
             store: store,
             metrics: HardwareMonitorMetric.allCases.filter {
-                !$0.usesStatusSnapshot && $0 != .memoryPressure && $0 != .cpuFrequency
+                HardwareMetricAdvancedPresentation.showsAdvancedRow(for: $0)
             },
             title: .settingsHardwareRingGroupAdvanced,
             showsReset: true

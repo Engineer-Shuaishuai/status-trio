@@ -149,6 +149,30 @@ final class PowerSamplingServiceTests: XCTestCase {
         XCTAssertNil(service.batteryPower)
     }
 
+    func testIconAuxiliaryDemandPublishesAndClearsExtendedRails() async {
+        let display = SystemPowerSample(watts: 4.2, readAt: now)
+        let usb = USBOutputSample(watts: 2.5, readAt: now, ports: [])
+        let system = SystemPowerSample(watts: 12.4, readAt: now)
+        let service = makeService { includeAuxiliary in
+            PowerSamplingReading(
+                system: system,
+                display: includeAuxiliary ? display : nil,
+                usb: includeAuxiliary ? usb : nil
+            )
+        }
+
+        service.begin(.iconAuxiliary)
+        XCTAssertEqual(service.samplingInterval, .seconds(5))
+        await waitFor { service.displayPower != nil && service.usbOutputPower != nil }
+        XCTAssertEqual(service.displayPower, display)
+        XCTAssertEqual(service.usbOutputPower, usb)
+
+        service.end(.iconAuxiliary)
+        XCTAssertNil(service.displayPower)
+        XCTAssertNil(service.usbOutputPower)
+        XCTAssertFalse(service.isRunning)
+    }
+
     func testEndingAuxiliaryDemandRejectsInFlightRailsButKeepsIconSystemPower() async {
         let initialSystem = SystemPowerSample(watts: 18, readAt: now)
         let nextSystem = SystemPowerSample(watts: 21, readAt: now)

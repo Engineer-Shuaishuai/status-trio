@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "طاقة النظام";
 "menubar.metric.inputPower" = "طاقة الإدخال";
 "menubar.metric.batteryPower" = "طاقة البطارية";
+"menubar.metric.displayPower" = "طاقة الشاشة";
+"menubar.metric.usbOutputPower" = "طاقة خرج USB";
+"menubar.metric.chargingPower" = "طاقة الشحن";
+"menubar.metric.dischargingPower" = "طاقة التفريغ";
 "menubar.metric.diskRead" = "قراءة القرص";
 "menubar.metric.diskWrite" = "كتابة القرص";
 "menubar.metric.diskTotal" = "إجمالي سرعة القرص";

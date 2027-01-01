@@ -17,6 +17,8 @@ struct IconSourceSnapshot: Equatable, Sendable {
     /// Broadband caps (Mbps) for the network-speed metrics, so the ring can turn
     /// a throughput sample into a filled fraction.
     var hardwareSpeedCapsMbps: [HardwareMonitorMetric: Double] = [:]
+    var powerSampling: PowerSamplingReading = .empty
+    var externalVolumePaths: Set<String> = []
 
     static let empty = Self(availability: [:])
 

@@ -51,36 +51,34 @@ enum IconPreviewScene {
         scale: Double
     ) -> CenterState {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let preview = IconPreviewSampleValues().hardwareMonitor
         func measured(_ value: Double, _ unit: HardwareMetricUnit,
                       _ source: HardwareMetricSource = .smc) -> HardwareMetricSample {
             HardwareMetricSample(value: value, unit: unit, sampledAt: now,
                                  source: source, availability: .measured)
         }
-        var snapshot = HardwareMetricsSnapshot()
-        snapshot.samples[.cpuUsage] = measured(preview.cpuUsage, .percent, .mach)
-        snapshot.samples[.gpuUsage] = measured(preview.gpuUsage, .percent, .ioAccelerator)
-        snapshot.samples[.memoryUsage] = measured(preview.memoryUsage, .percent, .mach)
-        snapshot.memoryPressure = MemoryPressureReading(
-            level: .normal,
-            percent: preview.memoryPressurePercent,
-            sampledAt: now
-        )
-        snapshot.samples[.cpuTemperature] = measured(preview.cpuTemperature, .celsius)
-        snapshot.samples[.gpuTemperature] = measured(48, .celsius)
-        snapshot.samples[.batteryTemperature] = measured(preview.batteryTemperature, .celsius)
-        snapshot.samples[.fanRPM(index: 0)] = HardwareMetricSample(
-            value: preview.fanRPM, unit: .rpm, sampledAt: now, source: .smc,
-            availability: .measured,
-            metadata: .init(maximum: preview.fanMaximumRPM))
-        snapshot.fanCount = 1
-        snapshot.samples[.networkDownload] = measured(12_500_000, .bytesPerSecond, .network)
-        snapshot.samples[.networkUpload] = measured(2_400_000, .bytesPerSecond, .network)
-        let auxiliary: [HardwareMonitorMetric: HardwareMetricSample] = [
-            .volume: measured(62, .percent, .mach),
-            .wifiSignal: measured(80, .percent, .mach),
-            .batteryLevel: measured(76, .percent, .mach),
+        var snapshot = IconInstancePreviewSample.hardwareSnapshot(now: now)
+        snapshot.diskVolumes = [
+            DiskVolumeReading(
+                name: "Ext",
+                mountPath: "/Volumes/Ext",
+                totalBytes: 2_000_000_000_000,
+                freeBytes: 1_200_000_000_000,
+                fileSystem: "APFS",
+                isExternal: true,
+                isReadOnly: false
+            )
         ]
+        var auxiliary = HardwareMonitorAuxiliarySamples.make(
+            status: .placeholder,
+            hardware: snapshot,
+            power: IconInstancePreviewSample.powerSampling(now: now),
+            externalVolumePaths: ["/Volumes/Ext"],
+            now: now
+        )
+        auxiliary[.volume] = measured(62, .percent, .mach)
+        auxiliary[.wifiSignal] = measured(80, .percent, .network)
+        auxiliary[.batteryLevel] = measured(82, .percent, .powerIO)
+        auxiliary[.screenBrightness] = measured(70, .percent, .mach)
         return HardwareRingMapper.centerValueState(
             metric: metric,
             snapshot: snapshot,

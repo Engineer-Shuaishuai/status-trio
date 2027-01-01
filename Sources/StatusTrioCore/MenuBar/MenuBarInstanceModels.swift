@@ -105,8 +105,13 @@ enum MenuBarMetricID: String, Codable, CaseIterable, Identifiable, Sendable {
     case inputPower
     case batteryPower
     case wifiConnectionStatus
+    case wifiSignal
     case outputVolume
     case screenBrightness
+    case displayPower
+    case usbOutputPower
+    case chargingPower
+    case dischargingPower
 
     var id: String { rawValue }
 }

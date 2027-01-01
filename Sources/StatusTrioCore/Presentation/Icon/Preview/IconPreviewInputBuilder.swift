@@ -55,7 +55,18 @@ enum IconPreviewInputBuilder {
             battery: battery,
             wifi: wifi,
             connection: connection,
-            volume: volume
+            volume: volume,
+            brightness: BrightnessStatus(displays: [
+                DisplayBrightness(
+                    id: "preview.builtin",
+                    name: "Built-in Display",
+                    isBuiltin: true,
+                    scalar: 0.7,
+                    canAdjust: true,
+                    backend: .displayServices,
+                    source: .displayServices
+                )
+            ])
         )
 
         // The sample never reads the system input source; it reuses a fixed
@@ -135,7 +146,17 @@ enum IconPreviewInputBuilder {
                 connectedBluetoothDeviceIsAudio: target.isSpecifiedAudioTarget(sample: samples.bluetoothTarget),
                 hardwareMetrics: hardwareSnapshot(samples.hardwareMonitor, now: now),
                 hardwareMetricColors: hardwareMetricColors,
-                hardwareSpeedCapsMbps: hardwareSpeedCapsMbps
+                hardwareSpeedCapsMbps: hardwareSpeedCapsMbps,
+                powerSampling: samples.hardwareMonitor.isAvailable
+                    ? PowerSamplingReading(
+                        system: SystemPowerSample(watts: 12.4, readAt: now),
+                        input: SystemPowerSample(watts: 45, readAt: now),
+                        battery: BatteryPowerSample(volts: 13.6, amps: -0.5, updatedAt: now),
+                        display: SystemPowerSample(watts: 4.2, readAt: now),
+                        usb: USBOutputSample(watts: 2.5, readAt: now, ports: [])
+                    )
+                    : .empty,
+                externalVolumePaths: ["/Volumes/Ext"]
             )
         )
     }
@@ -155,12 +176,32 @@ enum IconPreviewInputBuilder {
         var snapshot = HardwareMetricsSnapshot()
         snapshot.samples = [
             .cpuUsage: measured(sample.cpuUsage, unit: .percent, source: .mach),
-            .cpuFrequency: measured(sample.cpuFrequency, unit: .none, source: .mach),
+            .cpuFrequency: measured(sample.cpuFrequency, unit: .gigahertz, source: .mach),
             .gpuUsage: measured(sample.gpuUsage, unit: .percent, source: .ioAccelerator),
             .memoryUsage: measured(sample.memoryUsage, unit: .percent, source: .mach),
             .cpuTemperature: measured(sample.cpuTemperature, unit: .celsius, source: .smc),
             .batteryTemperature: measured(sample.batteryTemperature, unit: .celsius, source: .smc),
-            .fanRPM(index: 0): measured(sample.fanRPM, unit: .rpm, source: .smc, maximum: sample.fanMaximumRPM)
+            .fanRPM(index: 0): measured(sample.fanRPM, unit: .rpm, source: .smc, maximum: sample.fanMaximumRPM),
+            .memoryUsedBytes: measured(20 * 1_073_741_824, unit: .bytes, source: .mach),
+            .memoryFreeBytes: measured(12 * 1_073_741_824, unit: .bytes, source: .mach),
+            .networkDownload: measured(1_800_000, unit: .bytesPerSecond, source: .network),
+            .networkUpload: measured(240_000, unit: .bytesPerSecond, source: .network),
+            .diskRead: measured(12_500_000, unit: .bytesPerSecond, source: .ioStorage),
+            .diskWrite: measured(8_200_000, unit: .bytesPerSecond, source: .ioStorage),
+            .diskTotal: measured(20_700_000, unit: .bytesPerSecond, source: .ioStorage),
+            .diskUsedBytes: measured(500_000_000_000, unit: .bytes, source: .ioStorage),
+            .diskFreeBytes: measured(1_000_000_000_000, unit: .bytes, source: .ioStorage)
+        ]
+        snapshot.diskVolumes = [
+            DiskVolumeReading(
+                name: "Ext",
+                mountPath: "/Volumes/Ext",
+                totalBytes: 2_000_000_000_000,
+                freeBytes: 1_200_000_000_000,
+                fileSystem: "APFS",
+                isExternal: true,
+                isReadOnly: false
+            )
         ]
         snapshot.fanCount = 1
         if sample.isAvailable {

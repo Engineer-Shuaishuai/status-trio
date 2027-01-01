@@ -140,8 +140,16 @@ struct HardwareMetricTilePresentation: Equatable {
                 return make(metric: .upload, sample: snapshot.networkUpload, localization: localization,
                             tint: tint, capMbps: speedCapsMbps[.uploadSpeed])
             case .volume, .wifiSignal, .batteryLevel, .memoryPressure, .cpuFrequency:
-                // Status-snapshot readings (and the centre-only CPU clock) are
-                // never card tiles.
+                // Status-snapshot readings and extended icon metrics are never
+                // card tiles.
+                return nil
+            case .memoryUsed, .memoryFree,
+                 .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+                 .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+                 .diskUsagePercent, .diskExternalUsagePercent,
+                 .diskCombinedUsagePercent, .diskCombinedFree,
+                 .systemPower, .inputPower, .batteryPower, .screenBrightness,
+                 .displayPower, .usbOutputPower, .chargingPower, .dischargingPower:
                 return nil
             }
         }

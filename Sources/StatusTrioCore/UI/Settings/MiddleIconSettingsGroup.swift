@@ -409,18 +409,13 @@ struct MiddleIconSettingsGroup: View {
     }
 
     private var centerMetricGroups: [(title: String, options: [HardwareMonitorMetric])] {
-        let cpu: [HardwareMonitorMetric] = store.hardwareTemperatureMonitoringEnabled
-            ? [.cpuUsage, .cpuTemperature, .cpuFrequency] : [.cpuUsage, .cpuFrequency]
-        let gpu: [HardwareMonitorMetric] = store.hardwareTemperatureMonitoringEnabled
-            ? [.gpuUsage, .gpuTemperature] : [.gpuUsage]
-        return [
-            ("CPU", cpu),
-            ("GPU", gpu),
-            (localization.string(.hardwareDetailTitleMemory), [.memoryUsage, .memoryPressure]),
-            (localization.string(.settingsHardwareRingGroupOther),
-             [.batteryTemperature, .fan, .downloadSpeed, .uploadSpeed,
-              .volume, .wifiSignal, .batteryLevel])
-        ]
+        MenuBarMetricCategory.allCases.compactMap { category in
+            let options = HardwareMonitorMetric.options(
+                for: category,
+                temperatureMonitoringEnabled: store.hardwareTemperatureMonitoringEnabled
+            )
+            return options.isEmpty ? nil : (localization.string(category.titleKey), options)
+        }
     }
 
     /// How Apple's two Pinyin input sources draw their middle marker. Defaults

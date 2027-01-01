@@ -3,7 +3,9 @@ import XCTest
 
 final class MenuBarMetricRegistryTests: XCTestCase {
     func testAllIdsHaveTitleAndKind() {
-        XCTAssertEqual(MenuBarMetricID.allCases.count, 31)
+        XCTAssertEqual(MenuBarMetricID.allCases.count, 36)
+        XCTAssertEqual(HardwareMonitorMetric.allCases.count, 35)
+        XCTAssertEqual(BottomIndicatorMetric.allCases.count, 35)
         for metric in MenuBarMetricID.allCases {
             _ = MenuBarMetricRegistry.titleKey(for: metric)
         }
@@ -23,10 +25,11 @@ final class MenuBarMetricRegistryTests: XCTestCase {
                 .diskUsagePercent, .diskExternalUsagePercent,
                 .diskCombinedUsagePercent, .diskCombinedFree,
             ],
-            .network: [.networkDownload, .networkUpload, .wifiConnectionStatus],
+            .network: [.networkDownload, .networkUpload, .wifiConnectionStatus, .wifiSignal],
             .batteryPower: [
                 .batteryTemperature, .batteryLevel,
                 .systemPower, .inputPower, .batteryPower,
+                .displayPower, .usbOutputPower, .chargingPower, .dischargingPower,
             ],
             .fan: [.fanRPM],
             .displayAudio: [.outputVolume, .screenBrightness],
@@ -68,6 +71,10 @@ final class MenuBarMetricRegistryTests: XCTestCase {
         XCTAssertEqual(MenuBarMetricRegistry.format(784 * 1_000_000_000, for: .diskCombinedFree), "784.0 GB")
         XCTAssertEqual(MenuBarMetricRegistry.format(2.0, for: .batteryPower), "+2.0 W")
         XCTAssertEqual(MenuBarMetricRegistry.format(-8.25, for: .batteryPower), "-8.2 W")
+        XCTAssertEqual(MenuBarMetricRegistry.format(4.25, for: .displayPower), "4.2 W")
+        XCTAssertEqual(MenuBarMetricRegistry.format(2.55, for: .usbOutputPower), "2.5 W")
+        XCTAssertEqual(MenuBarMetricRegistry.format(-8.25, for: .dischargingPower), "0.0 W")
+        XCTAssertEqual(MenuBarMetricRegistry.format(80, for: .wifiSignal), "80%")
         let compactSpeed = MenuBarMetricRegistry.format(1_200_000, for: .networkDownload,
                                                         style: .compact)
         XCTAssertEqual(compactSpeed, "1.2M/s")
@@ -79,9 +86,17 @@ final class MenuBarMetricRegistryTests: XCTestCase {
 
     func testHardwareMapping() {
         XCTAssertEqual(MenuBarMetricRegistry.hardwareMonitorMetric(for: .cpuUsage), .cpuUsage)
+        XCTAssertEqual(MenuBarMetricRegistry.hardwareMonitorMetric(for: .cpuFrequency), .cpuFrequency)
         XCTAssertEqual(MenuBarMetricRegistry.hardwareMonitorMetric(for: .batteryLevel), .batteryLevel)
         XCTAssertNil(MenuBarMetricRegistry.hardwareMonitorMetric(for: .wifiConnectionStatus))
-        XCTAssertNil(MenuBarMetricRegistry.hardwareMonitorMetric(for: .diskReadSpeed))
+        XCTAssertEqual(MenuBarMetricRegistry.hardwareMonitorMetric(for: .diskReadSpeed), .diskReadSpeed)
+        for metric in MenuBarMetricID.allCases where metric != .wifiConnectionStatus {
+            XCTAssertNotNil(MenuBarMetricRegistry.hardwareMonitorMetric(for: metric), "\(metric)")
+        }
+        for metric in HardwareMonitorMetric.allCases {
+            XCTAssertNotNil(metric.menuBarMetric, "\(metric)")
+            XCTAssertNotNil(BottomIndicatorMetric(rawValue: metric.rawValue), "\(metric)")
+        }
     }
 
     func testMenuBarNetworkSpeedsPreserveSubKilobyteTraffic() {
@@ -115,7 +130,7 @@ final class MenuBarMetricRegistryTests: XCTestCase {
             for: .diskExternalUsagePercent, externalVolumePaths: []
         ), [])
         XCTAssertNil(MenuBarMetricRegistry.hardwareMetricID(for: .systemPower))
-        XCTAssertNil(MenuBarMetricRegistry.hardwareMonitorMetric(for: .batteryPower))
+        XCTAssertEqual(MenuBarMetricRegistry.hardwareMonitorMetric(for: .batteryPower), .batteryPower)
         XCTAssertNil(MenuBarMetricRegistry.hardwareMetricID(for: .wifiConnectionStatus))
         XCTAssertNil(MenuBarMetricRegistry.hardwareMetricID(for: .screenBrightness))
         XCTAssertEqual(MenuBarMetricRegistry.hardwareMetricID(for: .batteryTemperature),

@@ -45,7 +45,8 @@ struct AppIconBottomIndicatorView: View {
                     // field. Other metrics keep their layered thresholds and
                     // range, so only the shared row and its divider are
                     // omitted here.
-                    if editor.showsSharedAppearanceControls || !metric.isSpeedMetric {
+                    if HardwareMetricAdvancedPresentation.showsAdvancedRow(for: metric),
+                       editor.showsSharedAppearanceControls || !metric.isSpeedMetric {
                         SettingsDivider()
                         HardwareMetricAdvancedRow(store: store, context: context, metric: metric)
                             .settingsRowAnchor("appIcon.bottomAdvanced")
@@ -227,17 +228,13 @@ struct AppIconBottomIndicatorView: View {
 
     /// The CPU and GPU groups follow the ring's temperature monitoring setting.
     private var footerMetricGroups: [(title: String, options: [BottomIndicatorMetric])] {
-        let cpu: [BottomIndicatorMetric] =
-            store.hardwareTemperatureMonitoringEnabled ? [.cpuUsage, .cpuTemperature] : [.cpuUsage]
-        let gpu: [BottomIndicatorMetric] =
-            store.hardwareTemperatureMonitoringEnabled ? [.gpuUsage, .gpuTemperature] : [.gpuUsage]
-        return [
-            ("CPU", cpu),
-            ("GPU", gpu),
-            (localization.string(.hardwareDetailTitleMemory), [.memoryUsage, .memoryPressure]),
-            (localization.string(.settingsHardwareRingGroupOther),
-             [.batteryTemperature, .fan, .downloadSpeed, .uploadSpeed]),
-        ]
+        MenuBarMetricCategory.allCases.compactMap { category in
+            let options = HardwareMonitorMetric.options(
+                for: category,
+                temperatureMonitoringEnabled: store.hardwareTemperatureMonitoringEnabled
+            ).compactMap { BottomIndicatorMetric(rawValue: $0.rawValue) }
+            return options.isEmpty ? nil : (localization.string(category.titleKey), options)
+        }
     }
 
     /// Colour options for the metric bottom source, mirroring the top arc's

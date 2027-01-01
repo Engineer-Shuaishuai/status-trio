@@ -28,8 +28,16 @@ final class IconInstancePreviewSampleTests: XCTestCase {
 
     func testSampleHasAMeasuredFreshValueForEveryHardwareMetric() throws {
         let now = IconInstancePreviewSample.referenceDate
+        store.hardwareSSDExternalVolumePaths = ["/Volumes/Preview"]
         let sample = IconInstancePreviewSample.liveInputs(for: store, now: now)
         let hardware = sample.hardwareSnapshot
+        let auxiliary = HardwareMonitorAuxiliarySamples.make(
+            status: sample.snapshot,
+            hardware: hardware,
+            power: sample.powerSampling,
+            externalVolumePaths: store.hardwareSSDExternalVolumePaths,
+            now: now
+        )
 
         for metric in HardwareMonitorMetric.allCases {
             if metric == .memoryPressure {
@@ -39,7 +47,7 @@ final class IconInstancePreviewSampleTests: XCTestCase {
                 XCTAssertTrue(reading.isFresh(at: now))
                 continue
             }
-            let value = HardwareRingMapper.sample(for: metric, in: hardware)
+            let value = HardwareRingMapper.sample(for: metric, in: hardware, auxiliary: auxiliary)
             XCTAssertEqual(value.availability, .measured, "\(metric) must be measured")
             XCTAssertNotNil(value.value, "\(metric) must carry a test value")
             XCTAssertTrue(value.isFresh(at: now), "\(metric) must be fresh at the preview instant")

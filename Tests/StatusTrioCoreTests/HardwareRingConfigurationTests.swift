@@ -206,23 +206,25 @@ extension HardwareRingConfigurationTests {
         XCTAssertTrue(HardwareMonitorMetric.otherArcMetrics.contains(.batteryLevel))
     }
 
-    func testCPUFrequencyIsACentreOnlyMetric() {
+    func testCPUFrequencySupportsNumericAndArcPresentation() throws {
         XCTAssertEqual(HardwareMonitorMetric.cpuFrequency.metricID, .cpuFrequency)
         XCTAssertFalse(HardwareMonitorMetric.cpuFrequency.isPercentageMetric)
         XCTAssertFalse(HardwareMonitorMetric.defaultCardMetrics.contains(.cpuFrequency))
         XCTAssertFalse(HardwareMonitorMetric.otherArcMetrics.contains(.cpuFrequency))
+        XCTAssertTrue(HardwareMonitorMetric.options(for: .cpu).contains(.cpuFrequency))
         let sample = HardwareMetricSample(
-            value: 3.5, unit: .none, sampledAt: .now, source: .mach,
+            value: 3.5, unit: .gigahertz, sampledAt: .now, source: .mach,
             availability: .measured)
-        XCTAssertNil(HardwareRingMapper.progress(
+        let progress = try XCTUnwrap(HardwareRingMapper.progress(
             metric: .cpuFrequency, sample: sample,
-            options: .default(for: .cpuFrequency), now: .now),
-            "CPU frequency has no arc share")
+            options: .default(for: .cpuFrequency), now: .now))
+        XCTAssertEqual(progress, 0.7, accuracy: 0.0001)
     }
 
     func testBatteryLevelColorIsNotEditableInTheCustomRing() {
         XCTAssertFalse(HardwareMonitorMetric.colorEditableArcMetrics.contains(.batteryLevel))
         XCTAssertTrue(HardwareMonitorMetric.colorEditableArcMetrics.contains(.memoryUsage))
+        XCTAssertTrue(HardwareMonitorMetric.colorEditableArcMetrics.contains(.cpuFrequency))
     }
 
     func testReplacingUnavailableTemperaturesFallsBackToUsageEverywhere() {

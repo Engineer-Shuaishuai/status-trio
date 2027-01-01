@@ -48,8 +48,13 @@ enum MenuBarMetricRegistry {
         case .inputPower: return .menuBarMetricInputPower
         case .batteryPower: return .menuBarMetricBatteryPower
         case .wifiConnectionStatus: return .menuBarMetricWifiStatus
+        case .wifiSignal: return .hardwareMonitorSignalStrength
         case .outputVolume: return .hardwareMonitorVolume
         case .screenBrightness: return .settingsTabBrightness
+        case .displayPower: return .menuBarMetricDisplayPower
+        case .usbOutputPower: return .menuBarMetricUSBOutputPower
+        case .chargingPower: return .menuBarMetricChargingPower
+        case .dischargingPower: return .menuBarMetricDischargingPower
         }
     }
 
@@ -58,27 +63,45 @@ enum MenuBarMetricRegistry {
     }
 
     /// The hardware metric whose colour definition this menu-bar metric reuses,
-    /// or nil when it has no hardware colour (text metrics / disk / brightness).
+    /// or nil for the text-only Wi-Fi connection state.
     static func hardwareMonitorMetric(for metric: MenuBarMetricID) -> HardwareMonitorMetric? {
         switch metric {
-        case .cpuUsage, .cpuFrequency: return .cpuUsage
+        case .cpuUsage: return .cpuUsage
+        case .cpuFrequency: return .cpuFrequency
         case .cpuTemperature: return .cpuTemperature
         case .gpuUsage: return .gpuUsage
         case .gpuTemperature: return .gpuTemperature
         case .batteryTemperature: return .batteryTemperature
-        case .memoryUsage, .memoryUsed, .memoryFree: return .memoryUsage
+        case .memoryUsage: return .memoryUsage
+        case .memoryUsed: return .memoryUsed
+        case .memoryFree: return .memoryFree
         case .memoryPressurePercent: return .memoryPressure
         case .networkDownload: return .downloadSpeed
         case .networkUpload: return .uploadSpeed
         case .fanRPM: return .fan
         case .batteryLevel: return .batteryLevel
         case .outputVolume: return .volume
-        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed, .diskUsed, .diskFree,
-             .diskExternalTotal, .diskExternalFree,
-             .diskUsagePercent, .diskExternalUsagePercent,
-             .diskCombinedUsagePercent, .diskCombinedFree,
-             .systemPower, .inputPower, .batteryPower,
-             .wifiConnectionStatus, .screenBrightness:
+        case .diskReadSpeed: return .diskReadSpeed
+        case .diskWriteSpeed: return .diskWriteSpeed
+        case .diskTotalSpeed: return .diskTotalSpeed
+        case .diskUsed: return .diskUsed
+        case .diskFree: return .diskFree
+        case .diskExternalTotal: return .diskExternalTotal
+        case .diskExternalFree: return .diskExternalFree
+        case .diskUsagePercent: return .diskUsagePercent
+        case .diskExternalUsagePercent: return .diskExternalUsagePercent
+        case .diskCombinedUsagePercent: return .diskCombinedUsagePercent
+        case .diskCombinedFree: return .diskCombinedFree
+        case .systemPower: return .systemPower
+        case .inputPower: return .inputPower
+        case .batteryPower: return .batteryPower
+        case .wifiSignal: return .wifiSignal
+        case .screenBrightness: return .screenBrightness
+        case .displayPower: return .displayPower
+        case .usbOutputPower: return .usbOutputPower
+        case .chargingPower: return .chargingPower
+        case .dischargingPower: return .dischargingPower
+        case .wifiConnectionStatus:
             return nil
         }
     }
@@ -111,7 +134,8 @@ enum MenuBarMetricRegistry {
         case .fanRPM: return .fanRPM(index: 0)
         // These come from snapshots, not the hardware sampler.
         case .batteryLevel, .systemPower, .inputPower, .batteryPower,
-             .wifiConnectionStatus, .outputVolume, .screenBrightness:
+             .wifiConnectionStatus, .outputVolume, .screenBrightness,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower, .wifiSignal:
             return nil
         }
     }
@@ -161,7 +185,7 @@ enum MenuBarMetricRegistry {
                        temperatureStyle: TemperatureUnitStyle = .compact) -> String {
         switch metric {
         case .cpuUsage, .gpuUsage, .memoryUsage, .memoryPressurePercent,
-             .batteryLevel, .outputVolume, .screenBrightness:
+             .batteryLevel, .outputVolume, .screenBrightness, .wifiSignal:
             return String(format: "%.0f%%", value)
         case .cpuFrequency:
             return HardwareDetailFormat.frequency(value)
@@ -177,6 +201,8 @@ enum MenuBarMetricRegistry {
         case .fanRPM:
             return String(format: "%.0f RPM", value)
         case .systemPower, .inputPower:
+            return String(format: "%.1f W", max(0, value))
+        case .displayPower, .usbOutputPower, .chargingPower, .dischargingPower:
             return String(format: "%.1f W", max(0, value))
         case .batteryPower:
             if abs(value) < 0.05 { return "0.0 W" }
@@ -238,9 +264,10 @@ extension MenuBarMetricID {
              .diskExternalTotal, .diskExternalFree, .diskUsagePercent,
              .diskExternalUsagePercent, .diskCombinedUsagePercent, .diskCombinedFree:
             return .disk
-        case .networkDownload, .networkUpload, .wifiConnectionStatus:
+        case .networkDownload, .networkUpload, .wifiConnectionStatus, .wifiSignal:
             return .network
-        case .batteryLevel, .batteryTemperature, .systemPower, .inputPower, .batteryPower:
+        case .batteryLevel, .batteryTemperature, .systemPower, .inputPower, .batteryPower,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower:
             return .batteryPower
         case .fanRPM:
             return .fan

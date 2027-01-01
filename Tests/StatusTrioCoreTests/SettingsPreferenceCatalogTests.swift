@@ -960,6 +960,34 @@ final class SettingsPreferenceCatalogTests: XCTestCase {
         }
     }
 
+    func testExtendedMetricSelectionsRoundTrip() {
+        withStore { source, _ in
+            source.bottomIndicatorSource = .metric
+            source.bottomIndicatorMetric = .usbOutputPower
+            source.connectionCenterSource = .hardwareMetric
+            source.connectionCenterMetric = .displayPower
+            source.connectionCenterFallback = .hardwareMetric
+            source.connectionCenterFallbackMetric = .chargingPower
+            source.hardwareRingConfiguration = HardwareRingConfiguration(
+                layout: .dual,
+                primaryMetric: .dischargingPower,
+                secondaryMetric: .memoryUsed,
+                topContent: .value(.wifiSignal)
+            )
+
+            let snapshot = SettingsPreferenceCatalog.snapshot(source)
+            let prepared = SettingsPreferenceCatalog.prepare(snapshot)
+            XCTAssertTrue(prepared.warnings.isEmpty)
+            withStore { target, _ in
+                SettingsPreferenceCatalog.apply(prepared.values, to: target)
+                XCTAssertEqual(target.bottomIndicatorMetric, .usbOutputPower)
+                XCTAssertEqual(target.connectionCenterMetric, .displayPower)
+                XCTAssertEqual(target.connectionCenterFallbackMetric, .chargingPower)
+                XCTAssertEqual(target.hardwareRingConfiguration, source.hardwareRingConfiguration)
+            }
+        }
+    }
+
     private func withStore(_ body: (SettingsStore, UserDefaults) -> Void) {
         let name = "SettingsPreferenceCatalogTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

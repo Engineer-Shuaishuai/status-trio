@@ -506,11 +506,21 @@ enum MenuBarIconTooltipBuilder {
         default:
             break
         }
-        let sample = HardwareRingMapper.sample(for: metric, in: inputs.sources.hardwareMetrics)
+        let auxiliary = HardwareMonitorAuxiliarySamples.make(
+            status: snapshot,
+            hardware: inputs.sources.hardwareMetrics,
+            power: inputs.sources.powerSampling,
+            externalVolumePaths: inputs.sources.externalVolumePaths,
+            now: now
+        )
+        let sample = HardwareRingMapper.sample(
+            for: metric,
+            in: inputs.sources.hardwareMetrics,
+            auxiliary: auxiliary
+        )
         guard let value = HardwareRingMapper.displayValue(for: metric, sample: sample, at: now) else {
             return nil
         }
-        if metric == .cpuFrequency { return HardwareDetailFormat.frequency(value) }
         switch sample.unit {
         case .percent:
             return percent(value)
@@ -520,6 +530,18 @@ enum MenuBarIconTooltipBuilder {
             return String(format: "%.0f RPM", value)
         case .bytesPerSecond:
             return NetworkSpeedFormatter.display(bytesPerSecond: value, style: .standard)
+        case .bytes:
+            return metric == .memoryUsed || metric == .memoryFree
+                ? HardwareDetailFormat.memoryBytes(value)
+                : HardwareDetailFormat.bytes(value)
+        case .watts:
+            if metric == .batteryPower {
+                if abs(value) < 0.05 { return "0.0 W" }
+                return String(format: "%+.1f W", value)
+            }
+            return String(format: "%.1f W", max(0, value))
+        case .gigahertz:
+            return HardwareDetailFormat.frequency(value)
         case .none:
             return String(format: "%.1f", value)
         }

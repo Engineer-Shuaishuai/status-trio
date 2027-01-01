@@ -704,7 +704,7 @@ final class BottomIndicatorSourceTests: XCTestCase {
         let inputs = IconPresentationViewModel.resolvedInputs(
             snapshot: snapshot(),
             inputSource: nil,
-            systemPower: nil,
+            powerSampling: .empty,
             isHighPowerMode: false,
             settingsRuntimeOptions: store.iconRuntimePresentationOptions,
             hardwareMetricColors: [:],

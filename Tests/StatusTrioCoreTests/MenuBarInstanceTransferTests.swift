@@ -56,6 +56,18 @@ final class MenuBarInstanceTransferTests: XCTestCase {
                        .fixed(ColorValue(red: 0.2, green: 0.4, blue: 0.9)))
     }
 
+    func testExtendedMetricElementsRoundTrip() throws {
+        let metrics: [MenuBarMetricID] = [
+            .wifiSignal, .displayPower, .usbOutputPower, .chargingPower, .dischargingPower,
+        ]
+        let instance = MenuBarInstance(
+            name: "Extended",
+            top: MenuBarLine(elements: metrics.map { MenuBarElement(content: .metric($0)) })
+        )
+        let decoded = try MenuBarInstanceTransfer.decode(MenuBarInstanceTransfer.encode(instance))
+        XCTAssertEqual(top(decoded)?.metrics, metrics)
+    }
+
     func testBuiltInMetadataRoundTrips() throws {
         var original = MenuBarInstance(name: "Network")
         original.presetID = MenuBarPreset.network.rawValue

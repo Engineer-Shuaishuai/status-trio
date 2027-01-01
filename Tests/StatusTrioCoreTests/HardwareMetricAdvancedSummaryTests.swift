@@ -65,6 +65,24 @@ final class HardwareMetricAdvancedSummaryTests: XCTestCase {
         )
     }
 
+    func testExtendedMetricRangesUseTheirOwnUnitsAndHideInertRows() {
+        let localization = makeLocalization(language: "en")
+        let options = HardwareMetricRingOptions.default(for: .systemPower)
+        XCTAssertEqual(
+            HardwareMetricAdvancedSummary.text(
+                metric: .systemPower,
+                options: options,
+                speedCap: 0,
+                localization: localization
+            ),
+            "Display range: 0.0 W–30.0 W"
+        )
+        XCTAssertTrue(HardwareMetricAdvancedPresentation.showsAdvancedRow(for: .systemPower))
+        XCTAssertTrue(HardwareMetricAdvancedPresentation.showsAdvancedRow(for: .cpuFrequency))
+        XCTAssertFalse(HardwareMetricAdvancedPresentation.showsAdvancedRow(for: .memoryUsed))
+        XCTAssertFalse(HardwareMetricAdvancedPresentation.showsAdvancedRow(for: .volume))
+    }
+
     private func makeLocalization(language: String) -> Localization {
         let name = "StatusTrioCoreTests.HardwareMetricAdvancedSummary.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name) ?? .standard

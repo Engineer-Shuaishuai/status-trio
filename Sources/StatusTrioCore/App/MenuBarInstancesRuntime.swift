@@ -343,6 +343,8 @@ final class MenuBarInstancesRuntime: NSObject {
             systemPower: { store.powerSampling.systemPower },
             inputPower: { store.powerSampling.inputPower },
             batteryPower: { store.powerSampling.batteryPower },
+            displayPower: { store.powerSampling.displayPower },
+            usbOutputPower: { store.powerSampling.usbOutputPower },
             speedUnitStyle: { settings.hardwareSpeedUnitStyle },
             temperatureStyle: { settings.hardwareRingConfiguration.temperatureUnitStyle }
         )
@@ -615,6 +617,12 @@ final class MenuBarInstancesRuntime: NSObject {
         store.powerSampling.$batteryPower
             .sink { [weak self] _ in self?.scheduleRender() }
             .store(in: &cancellables)
+        store.powerSampling.$displayPower
+            .sink { [weak self] _ in self?.scheduleRender() }
+            .store(in: &cancellables)
+        store.powerSampling.$usbOutputPower
+            .sink { [weak self] _ in self?.scheduleRender() }
+            .store(in: &cancellables)
 
         // Combined disk metrics only demand external-volume reads when the
         // user has selected external volumes. Re-evaluate that demand when
@@ -847,8 +855,24 @@ final class MenuBarInstancesRuntime: NSObject {
                 fallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback
             )
         }
-        let wantsPower = wantsRingPower
-            || metrics.contains { $0 == .systemPower || $0 == .inputPower || $0 == .batteryPower }
+        let wantsHardwarePower = displayable.contains { instance in
+            guard case let .ring(fields) = instance.content else { return false }
+            return IconPowerSamplingDemand.resolve(
+                outerRingContent: fields.outerRingContent,
+                hardwareRingConfiguration: fields.hardwareRingConfiguration,
+                bottomIndicatorSource: fields.bottomIndicatorSource,
+                bottomIndicatorMetric: fields.bottomIndicatorMetric,
+                centerSource: fields.connectionCenterSource,
+                centerMetric: fields.centerMetric ?? settings.connectionCenterMetric,
+                centerFallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback,
+                centerFallbackMetric: fields.connectionCenterFallbackMetric
+                    ?? settings.connectionCenterFallbackMetric
+            ).hardwarePower
+        }
+        let wantsPower = wantsRingPower || wantsHardwarePower
+            || metrics.contains {
+                MenuBarMetricRegistry.hardwareMonitorMetric(for: $0)?.usesPowerSampling == true
+            }
         if wantsPower {
             store.powerSampling.begin(.menuBarInstance)
         } else {
@@ -1611,6 +1635,9 @@ final class MenuBarInstancesRuntime: NSObject {
         if !usesSystemPowerSample {
             live.systemPower = nil
         }
+        if !usesHardwarePowerSample {
+            live.powerSampling = .empty
+        }
         return live
     }
 
@@ -1626,6 +1653,27 @@ final class MenuBarInstancesRuntime: NSObject {
             return fields.connectionCenterSource.needsPowerSampling(
                 fallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback
             )
+        }
+    }
+
+    private var usesHardwarePowerSample: Bool {
+        let hiddenGroupMembers = hiddenGroupMemberIDs
+        return configuration.instances.contains { instance in
+            guard instance.isEnabled, instance.hasVisibleContent,
+                  instanceIsVisibleByKind(instance),
+                  !hiddenGroupMembers.contains(instance.id),
+                  case .ring(let fields) = instance.content else { return false }
+            return IconPowerSamplingDemand.resolve(
+                outerRingContent: fields.outerRingContent,
+                hardwareRingConfiguration: fields.hardwareRingConfiguration,
+                bottomIndicatorSource: fields.bottomIndicatorSource,
+                bottomIndicatorMetric: fields.bottomIndicatorMetric,
+                centerSource: fields.connectionCenterSource,
+                centerMetric: fields.centerMetric ?? settings.connectionCenterMetric,
+                centerFallback: fields.connectionCenterFallback ?? settings.connectionCenterFallback,
+                centerFallbackMetric: fields.connectionCenterFallbackMetric
+                    ?? settings.connectionCenterFallbackMetric
+            ).hardwarePower
         }
     }
 

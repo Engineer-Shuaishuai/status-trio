@@ -122,7 +122,7 @@ final class IconPresentationViewModel: ObservableObject {
     private let snapshots: AnyPublisher<StatusSnapshot, Never>
     private let preferences: AnyPublisher<IconPresentationSettings, Never>
     private let inputSources: AnyPublisher<InputSourceDescriptor?, Never>
-    private let systemPowers: AnyPublisher<SystemPowerSample?, Never>
+    private let powerReadings: AnyPublisher<PowerSamplingReading, Never>
     private let highPowerModes: AnyPublisher<Bool, Never>
     /// Hardware-metric ticks repaint the icon only while a hardware ring is on
     /// screen; `resolveInputs` reads the live snapshot from the store.
@@ -133,13 +133,13 @@ final class IconPresentationViewModel: ObservableObject {
     private var snapshotSubscription: AnyCancellable?
     private var preferencesSubscription: AnyCancellable?
     private var inputSourcesSubscription: AnyCancellable?
-    private var systemPowersSubscription: AnyCancellable?
+    private var powerReadingsSubscription: AnyCancellable?
     private var highPowerModesSubscription: AnyCancellable?
     private var hardwareMetricsSubscription: AnyCancellable?
     private var latestSnapshot: StatusSnapshot
     private var latestSettings: IconPresentationSettings
     private var latestInputSource: InputSourceDescriptor?
-    private var latestSystemPower: SystemPowerSample?
+    private var latestPowerSampling: PowerSamplingReading = .empty
     private var latestHighPowerMode = false
     private var receivedSnapshotForStart = false
     private var receivedSettingsForStart = false
@@ -152,7 +152,7 @@ final class IconPresentationViewModel: ObservableObject {
         snapshots: AnyPublisher<StatusSnapshot, Never>,
         preferences: AnyPublisher<IconPresentationSettings, Never>,
         inputSources: AnyPublisher<InputSourceDescriptor?, Never> = Empty<InputSourceDescriptor?, Never>().eraseToAnyPublisher(),
-        systemPowers: AnyPublisher<SystemPowerSample?, Never> = Empty<SystemPowerSample?, Never>().eraseToAnyPublisher(),
+        powerReadings: AnyPublisher<PowerSamplingReading, Never> = Empty<PowerSamplingReading, Never>().eraseToAnyPublisher(),
         highPowerModes: AnyPublisher<Bool, Never> = Empty<Bool, Never>().eraseToAnyPublisher(),
         hardwareMetrics: AnyPublisher<HardwareMetricsSnapshot, Never> = Empty<HardwareMetricsSnapshot, Never>().eraseToAnyPublisher(),
         resolveInputs: @escaping @MainActor (StatusSnapshot) -> IconPresentationInputs,
@@ -165,7 +165,7 @@ final class IconPresentationViewModel: ObservableObject {
         self.snapshots = snapshots
         self.preferences = preferences
         self.inputSources = inputSources
-        self.systemPowers = systemPowers
+        self.powerReadings = powerReadings
         self.highPowerModes = highPowerModes
         self.hardwareMetrics = hardwareMetrics
         self.resolveInputs = resolveInputs
@@ -177,7 +177,7 @@ final class IconPresentationViewModel: ObservableObject {
             snapshot: snapshot,
             settings: settings,
             inputSource: nil,
-            systemPower: nil,
+            powerSampling: .empty,
             isHighPowerMode: false,
             resolveInputs: resolveInputs,
             mapScene: mapScene
@@ -208,9 +208,9 @@ final class IconPresentationViewModel: ObservableObject {
                 self?.receive(deliveredInputSource)
             }
         }
-        systemPowersSubscription = systemPowers.sink { [weak self] deliveredSystemPower in
+        powerReadingsSubscription = powerReadings.sink { [weak self] deliveredPowerSampling in
             MainActor.assumeIsolated {
-                self?.receive(deliveredSystemPower)
+                self?.receive(deliveredPowerSampling)
             }
         }
         highPowerModesSubscription = highPowerModes.sink { [weak self] isHighPowerMode in
@@ -239,13 +239,13 @@ final class IconPresentationViewModel: ObservableObject {
         snapshotSubscription?.cancel()
         preferencesSubscription?.cancel()
         inputSourcesSubscription?.cancel()
-        systemPowersSubscription?.cancel()
+        powerReadingsSubscription?.cancel()
         highPowerModesSubscription?.cancel()
         hardwareMetricsSubscription?.cancel()
         snapshotSubscription = nil
         preferencesSubscription = nil
         inputSourcesSubscription = nil
-        systemPowersSubscription = nil
+        powerReadingsSubscription = nil
         highPowerModesSubscription = nil
         hardwareMetricsSubscription = nil
         receivedSnapshotForStart = false
@@ -309,8 +309,8 @@ final class IconPresentationViewModel: ObservableObject {
     /// A power sample is not part of the startup handshake: the icon already
     /// has a scene, and waiting for a hardware read would delay it. A sample
     /// that lands later repaints the centre slot immediately.
-    private func receive(_ systemPower: SystemPowerSample?) {
-        latestSystemPower = systemPower
+    private func receive(_ powerSampling: PowerSamplingReading) {
+        latestPowerSampling = powerSampling
         guard synchronizedStart else { return }
         snapshotScheduler.cancel()
         publishLatestOutput()
@@ -376,7 +376,7 @@ final class IconPresentationViewModel: ObservableObject {
             snapshot: latestSnapshot,
             settings: latestSettings,
             inputSource: latestInputSource,
-            systemPower: latestSystemPower,
+            powerSampling: latestPowerSampling,
             isHighPowerMode: latestHighPowerMode,
             resolveInputs: resolveInputs,
             mapScene: mapScene
@@ -390,7 +390,7 @@ final class IconPresentationViewModel: ObservableObject {
         snapshot: StatusSnapshot,
         settings: IconPresentationSettings,
         inputSource: InputSourceDescriptor?,
-        systemPower: SystemPowerSample?,
+        powerSampling: PowerSamplingReading,
         isHighPowerMode: Bool,
         resolveInputs: @MainActor (StatusSnapshot) -> IconPresentationInputs,
         mapScene: IconSceneMapper
@@ -399,7 +399,7 @@ final class IconPresentationViewModel: ObservableObject {
             resolvedInputs(
                 snapshot: snapshot,
                 inputSource: inputSource,
-                systemPower: systemPower,
+                powerSampling: powerSampling,
                 isHighPowerMode: isHighPowerMode,
                 settingsRuntimeOptions: settings.runtimeOptions,
                 hardwareMetricColors: settings.hardwareMetricColors,
@@ -419,7 +419,7 @@ final class IconPresentationViewModel: ObservableObject {
                 resolvedInputs(
                     snapshot: projected,
                     inputSource: inputSource,
-                    systemPower: systemPower,
+                    powerSampling: powerSampling,
                     isHighPowerMode: isHighPowerMode,
                     settingsRuntimeOptions: settings.runtimeOptions,
                     hardwareMetricColors: settings.hardwareMetricColors,
@@ -452,7 +452,7 @@ final class IconPresentationViewModel: ObservableObject {
     static func resolvedInputs(
         snapshot: StatusSnapshot,
         inputSource: InputSourceDescriptor?,
-        systemPower: SystemPowerSample?,
+        powerSampling: PowerSamplingReading,
         isHighPowerMode: Bool,
         settingsRuntimeOptions: IconPresentationRuntimeOptions?,
         hardwareMetricColors: [HardwareMonitorMetric: IconRGBA],
@@ -461,6 +461,7 @@ final class IconPresentationViewModel: ObservableObject {
         resolveInputs: @MainActor (StatusSnapshot) -> IconPresentationInputs
     ) -> IconPresentationInputs {
         var inputs = resolveInputs(snapshot)
+        inputs.sources.powerSampling = powerSampling
         // Carry every field the resolver needs. Colours, caps and runtime options
         // come from the published settings snapshot: reading them live here would
         // read the pre-change value during `@Published`'s willSet emission and lag
@@ -475,7 +476,7 @@ final class IconPresentationViewModel: ObservableObject {
             audioIcon: inputs.audioIcon,
             inputSource: inputSource?.resolvedForDrawing(),
             runtimeOptions: settingsRuntimeOptions ?? inputs.runtimeOptions,
-            systemPower: systemPower,
+            systemPower: powerSampling.system,
             isHighPowerMode: isHighPowerMode,
             sources: inputs.sources,
             bottomIndicatorSource: settingsRuntimeOptions?.bottomIndicatorSource

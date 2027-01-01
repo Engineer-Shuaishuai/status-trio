@@ -780,7 +780,7 @@ struct StatusIconPreviewCard: View {
         let inputs = IconPresentationViewModel.resolvedInputs(
             snapshot: snapshot,
             inputSource: inputSource,
-            systemPower: liveInputs.systemPower,
+            powerSampling: liveInputs.powerSampling,
             isHighPowerMode: isHighPowerMode,
             settingsRuntimeOptions: runtimeOptions,
             hardwareMetricColors: store.hardwareMonitorMetricColors,

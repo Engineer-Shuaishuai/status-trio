@@ -26,6 +26,8 @@ struct MenuBarMetricValueProvider: MenuBarMetricValueProviding {
     var systemPower: () -> SystemPowerSample? = { nil }
     var inputPower: () -> SystemPowerSample? = { nil }
     var batteryPower: () -> BatteryPowerSample? = { nil }
+    var displayPower: () -> SystemPowerSample? = { nil }
+    var usbOutputPower: () -> USBOutputSample? = { nil }
     /// Unit style for network/disk byte rates, read at the moment of formatting
     /// so a settings change shows up on the next render without rebuilding the
     /// provider.
@@ -107,27 +109,41 @@ struct MenuBarMetricValueProvider: MenuBarMetricValueProviding {
                 value: level,
                 availability: .measured
             )
-        case .systemPower, .inputPower, .batteryPower:
-            let text: String?
-            let value: Double?
-            if metric == .batteryPower {
-                let sample = batteryPower()
-                value = sample?.watts
-                text = value.map { format($0, for: metric) }
-                guard let sample, sample.isFresh(at: Date()) else {
-                    return MenuBarMetricReading(text: Self.dash, value: nil,
-                                                availability: .temporarilyUnavailable)
-                }
-            } else {
-                let sample = metric == .systemPower ? systemPower() : inputPower()
-                value = sample?.watts
-                text = value.map { format($0, for: metric) }
-                guard let sample, sample.isFresh(at: Date()) else {
-                    return MenuBarMetricReading(text: Self.dash, value: nil,
-                                                availability: .temporarilyUnavailable)
-                }
+        case .wifiSignal:
+            guard status.wifi.state.isNetworkAssociated, let rssi = status.wifi.rssi else {
+                return MenuBarMetricReading(text: Self.dash, value: nil,
+                                            availability: .temporarilyUnavailable)
             }
-            return MenuBarMetricReading(text: text ?? Self.dash, value: value,
+            let value = Double(min(-50, max(-100, rssi)) + 100) / 50 * 100
+            return MenuBarMetricReading(text: format(value, for: metric), value: value,
+                                        availability: .measured)
+        case .systemPower, .inputPower, .displayPower:
+            let sample = metric == .systemPower ? systemPower()
+                : metric == .inputPower ? inputPower() : displayPower()
+            guard let sample, sample.isFresh(at: Date()), sample.watts.isFinite else {
+                return MenuBarMetricReading(text: Self.dash, value: nil,
+                                            availability: .temporarilyUnavailable)
+            }
+            return MenuBarMetricReading(text: format(sample.watts, for: metric),
+                                        value: sample.watts, availability: .measured)
+        case .usbOutputPower:
+            guard let sample = usbOutputPower(), sample.isFresh(at: Date()), sample.watts.isFinite else {
+                return MenuBarMetricReading(text: Self.dash, value: nil,
+                                            availability: .temporarilyUnavailable)
+            }
+            return MenuBarMetricReading(text: format(sample.watts, for: metric),
+                                        value: sample.watts, availability: .measured)
+        case .batteryPower, .chargingPower, .dischargingPower:
+            guard status.battery.isPresent else {
+                return MenuBarMetricReading(text: Self.dash, value: nil, availability: .unsupported)
+            }
+            guard let sample = batteryPower(), sample.isFresh(at: Date()), sample.watts.isFinite else {
+                return MenuBarMetricReading(text: Self.dash, value: nil,
+                                            availability: .temporarilyUnavailable)
+            }
+            let value = metric == .batteryPower ? sample.watts
+                : metric == .chargingPower ? max(0, sample.watts) : max(0, -sample.watts)
+            return MenuBarMetricReading(text: format(value, for: metric), value: value,
                                         availability: .measured)
         case .diskExternalTotal, .diskExternalFree:
             let selected = externalVolumePaths()

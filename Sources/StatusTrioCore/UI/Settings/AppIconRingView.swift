@@ -632,7 +632,7 @@ struct AppIconRingView: View {
     private var hardwareAdvancedGroup: some View {
         SettingsGroup(localization.string(.settingsHardwareRingGroupAdvanced)) {
             ForEach(Array(editor.hardwareRingConfiguration.referencedMetrics.filter {
-                !$0.usesStatusSnapshot && $0 != .memoryPressure
+                HardwareMetricAdvancedPresentation.showsAdvancedRow(for: $0)
             }.enumerated()), id: \.element) { index, metric in
                 if index > 0 { SettingsDivider() }
                 hardwareAdvancedRow(for: metric)
@@ -681,32 +681,38 @@ struct AppIconRingView: View {
             leading: { SettingsIcon(symbol: metric.systemImage, tint: .orange) },
             trailing: {
                 VStack(alignment: .trailing, spacing: 6) {
-                    hardwareStepper(
-                        label: localization.string(.settingsHardwareRingWarning),
-                        value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.warningThreshold),
-                        range: hardwareStepperRange(metric),
-                        step: metric == .fan ? 100 : 1
-                    )
-                    .disabled(!thresholdsEnabled)
-                    hardwareStepper(
-                        label: localization.string(.settingsHardwareRingCritical),
-                        value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.criticalThreshold),
-                        range: hardwareStepperRange(metric),
-                        step: metric == .fan ? 100 : 1
-                    )
-                    .disabled(!thresholdsEnabled)
-                    if !metric.isPercentageMetric && metric != .fan {
+                    if HardwareMetricAdvancedPresentation.showsThresholds(for: metric) {
+                        hardwareStepper(
+                            label: localization.string(.settingsHardwareRingWarning),
+                            metric: metric,
+                            value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.warningThreshold),
+                            range: hardwareStepperRange(metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric)
+                        )
+                        .disabled(!thresholdsEnabled)
+                        hardwareStepper(
+                            label: localization.string(.settingsHardwareRingCritical),
+                            metric: metric,
+                            value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.criticalThreshold),
+                            range: hardwareStepperRange(metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric)
+                        )
+                        .disabled(!thresholdsEnabled)
+                    }
+                    if HardwareMetricAdvancedPresentation.showsDisplayRange(for: metric) {
                         hardwareStepper(
                             label: "\(localization.string(.settingsHardwareRingRange)) ↓",
+                            metric: metric,
                             value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.displayMinimum),
-                            range: -50...150,
-                            step: 1
+                            range: HardwareMetricAdvancedPresentation.displayInputRange(for: metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric)
                         )
                         hardwareStepper(
                             label: "\(localization.string(.settingsHardwareRingRange)) ↑",
+                            metric: metric,
                             value: hardwareOptionBinding(metric, \HardwareMetricRingOptions.displayMaximum),
-                            range: -50...150,
-                            step: 1
+                            range: HardwareMetricAdvancedPresentation.displayInputRange(for: metric),
+                            step: HardwareMetricAdvancedPresentation.step(for: metric)
                         )
                     }
                 }
@@ -725,6 +731,7 @@ struct AppIconRingView: View {
 
     private func hardwareStepper(
         label: String,
+        metric: HardwareMonitorMetric,
         value: Binding<Double>,
         range: ClosedRange<Double>,
         step: Double
@@ -734,9 +741,9 @@ struct AppIconRingView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Stepper(value: value, in: range, step: step) {
-                Text("\(Int(value.wrappedValue.rounded()))")
+                Text(HardwareMetricAdvancedPresentation.valueText(value.wrappedValue, for: metric))
                     .font(.system(size: 12, design: .monospaced))
-                    .frame(width: 44, alignment: .trailing)
+                    .frame(minWidth: 44, maxWidth: 110, alignment: .trailing)
             }
             .controlSize(.small)
         }
@@ -906,20 +913,15 @@ struct AppIconRingView: View {
     }
 
     private func hardwareStepperRange(_ metric: HardwareMonitorMetric) -> ClosedRange<Double> {
-        switch metric {
-        case .cpuUsage, .gpuUsage, .memoryUsage: return 0...100
-        case .cpuTemperature, .gpuTemperature: return 30...120
-        case .batteryTemperature: return 20...80
-        case .fan: return 0...10_000
-        case .downloadSpeed, .uploadSpeed: return SettingsStore.hardwareSpeedCapRange
-        case .volume, .wifiSignal, .batteryLevel, .memoryPressure: return 0...100
-        case .cpuFrequency: return 0...10
-        }
+        HardwareMetricAdvancedPresentation.stepperRange(for: metric)
     }
 
     private func hardwareRangeSubtitle(metric: HardwareMonitorMetric, options: HardwareMetricRingOptions) -> String? {
-        guard !metric.isPercentageMetric, !metric.isSpeedMetric, metric != .fan else { return nil }
-        return "\(localization.string(.settingsHardwareRingRange)): \(Int(options.displayMinimum))–\(Int(options.displayMaximum))°C"
+        HardwareMetricAdvancedPresentation.rangeSubtitle(
+            metric: metric,
+            options: options,
+            localization: localization
+        )
     }
 
     private func layoutLabel(_ layout: HardwareRingLayout) -> String {
@@ -933,16 +935,13 @@ struct AppIconRingView: View {
     /// Volume and Wi-Fi signal strength are included so they can fill either an
     /// arc or the top reading.
     private var hardwareRingMetricGroups: [(title: String, options: [HardwareMonitorMetric])] {
-        let cpuOptions: [HardwareMonitorMetric] = store.hardwareTemperatureMonitoringEnabled
-            ? [.cpuUsage, .cpuTemperature] : [.cpuUsage]
-        let gpuOptions: [HardwareMonitorMetric] = store.hardwareTemperatureMonitoringEnabled
-            ? [.gpuUsage, .gpuTemperature] : [.gpuUsage]
-        return [
-            ("CPU", cpuOptions),
-            ("GPU", gpuOptions),
-            (localization.string(.settingsHardwareRingGroupOther),
-             HardwareMonitorMetric.otherArcMetrics)
-        ]
+        MenuBarMetricCategory.allCases.compactMap { category in
+            let options = HardwareMonitorMetric.options(
+                for: category,
+                temperatureMonitoringEnabled: store.hardwareTemperatureMonitoringEnabled
+            )
+            return options.isEmpty ? nil : (localization.string(category.titleKey), options)
+        }
     }
 
     /// Grouped choices for the top-marker "metric value" menu: the same metrics
@@ -956,9 +955,10 @@ struct AppIconRingView: View {
                 .map { HardwareTopReading.metric($0) }
             // Put battery level at the top of the Other group.
             if group.options.contains(.memoryUsage) {
-                // Battery level and memory pressure are top-marker-only readings,
-                // so they sit with the memory metrics in the Other group.
-                return (group.title, [.batteryLevel, .memoryPressure] + options)
+                return (group.title, [.memoryPressure] + options)
+            }
+            if group.options.contains(.systemPower) {
+                return (group.title, [.batteryLevel] + options)
             }
             return (group.title, options)
         }

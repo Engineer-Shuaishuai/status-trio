@@ -86,6 +86,7 @@ enum IconPresentationResourceResolver {
         /// The shared whole-machine power sample; without it a `.power` centre
         /// draws the battery percentage instead of watts.
         systemPower: SystemPowerSample? = nil,
+        powerSampling: PowerSamplingReading = .empty,
         /// Drives the battery ring colour (#235) on both surfaces.
         isHighPowerMode: Bool = false,
         runtimeOptions: IconPresentationRuntimeOptions?,
@@ -109,6 +110,8 @@ enum IconPresentationResourceResolver {
             now: now
         )
         inputs.sources.hardwareMetrics = hardwareSnapshot
+        inputs.sources.powerSampling = powerSampling
+        inputs.sources.externalVolumePaths = settings.hardwareSSDExternalVolumePaths
         inputs.sources.hardwareMetricColors = settings.hardwareMonitorMetricColors
         inputs.sources.hardwareSpeedCapsMbps = [
             .downloadSpeed: settings.hardwareDownloadCapMbps,
@@ -152,6 +155,7 @@ enum IconPresentationResourceResolver {
                 caseDisplay: settings.inputSourceCaseDisplay
             ),
             systemPower: liveInputs.systemPower,
+            powerSampling: liveInputs.powerSampling,
             isHighPowerMode: liveInputs.isHighPowerMode,
             runtimeOptions: settings.iconRuntimePresentationOptions,
             now: now

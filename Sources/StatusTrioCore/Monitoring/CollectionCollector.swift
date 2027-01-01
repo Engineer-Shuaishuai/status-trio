@@ -190,6 +190,8 @@ enum CollectionCollector: String, CaseIterable, Identifiable, Sendable {
         case .cpuTemperature, .gpuTemperature, .batteryTemperature: return .temperature
         case .fanRPM: return .fan
         case .volume, .wifiSignal, .batteryLevel: return nil
+        case .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower, .screenBrightness: return nil
         }
     }
 

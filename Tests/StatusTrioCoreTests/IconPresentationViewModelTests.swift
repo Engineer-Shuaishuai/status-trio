@@ -565,14 +565,14 @@ final class IconPresentationViewModelTests: XCTestCase {
             testsChargingEffect: false
         )
         let preferences = CurrentValueSubject<IconPresentationSettings, Never>(settings)
-        let systemPowers = CurrentValueSubject<SystemPowerSample?, Never>(nil)
+        let powerReadings = CurrentValueSubject<PowerSamplingReading, Never>(.empty)
         let scheduler = ManualIconPresentationScheduler()
         let model = IconPresentationViewModel(
             snapshot: snapshot,
             settings: settings,
             snapshots: snapshots.eraseToAnyPublisher(),
             preferences: preferences.eraseToAnyPublisher(),
-            systemPowers: systemPowers.eraseToAnyPublisher(),
+            powerReadings: powerReadings.eraseToAnyPublisher(),
             resolveInputs: { IconPresentationInputs(snapshot: $0, audioIcon: nil) },
             snapshotScheduler: scheduler
         )
@@ -583,7 +583,9 @@ final class IconPresentationViewModelTests: XCTestCase {
         model.start()
         snapshots.send(snapshot)
         preferences.send(settings)
-        systemPowers.send(SystemPowerSample(watts: 23.6, readAt: Date()))
+        powerReadings.send(PowerSamplingReading(
+            system: SystemPowerSample(watts: 23.6, readAt: Date())
+        ))
 
         XCTAssertEqual(model.output.scene.center,
                        .text(IconTextState(text: "24", color: .primary, scale: 1)))

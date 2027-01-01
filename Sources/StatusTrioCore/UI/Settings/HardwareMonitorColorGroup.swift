@@ -87,10 +87,12 @@ struct HardwareMonitorColorGroup: View {
 
     private var colorGroups: [(title: String, options: [ColorRow])] {
         [
-            ("CPU", [.metric(.cpuUsage), .metric(.cpuTemperature)]),
+            ("CPU", [.metric(.cpuUsage), .metric(.cpuTemperature), .metric(.cpuFrequency)]),
             ("GPU", [.metric(.gpuUsage), .metric(.gpuTemperature)]),
             (localization.string(.settingsHardwareRingGroupOther),
-             HardwareMonitorMetric.colorEditableArcMetrics.map { ColorRow.metric($0) } + [.disk])
+             HardwareMonitorMetric.colorEditableArcMetrics
+                .filter { $0 != .cpuFrequency }
+                .map { ColorRow.metric($0) } + [.disk])
         ]
     }
 

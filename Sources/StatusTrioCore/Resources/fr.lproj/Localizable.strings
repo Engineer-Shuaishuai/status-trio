@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "Puissance système";
 "menubar.metric.inputPower" = "Puissance d’entrée";
 "menubar.metric.batteryPower" = "Puissance de batterie";
+"menubar.metric.displayPower" = "Puissance d’écran";
+"menubar.metric.usbOutputPower" = "Puissance de sortie USB";
+"menubar.metric.chargingPower" = "Puissance de charge";
+"menubar.metric.dischargingPower" = "Puissance de décharge";
 "menubar.metric.diskRead" = "Lecture disque";
 "menubar.metric.diskWrite" = "Écriture disque";
 "menubar.metric.diskTotal" = "Débit total disque";

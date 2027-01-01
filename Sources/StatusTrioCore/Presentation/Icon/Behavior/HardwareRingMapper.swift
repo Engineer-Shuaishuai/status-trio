@@ -21,6 +21,8 @@ enum HardwareRingMapper {
         case .celsius: return 1.4
         case .rpm: return 1.2
         case .bytesPerSecond: return 1.2
+        case .bytes, .watts: return 1.2
+        case .gigahertz: return 1.4
         case .none: return 1.4
         }
     }
@@ -168,9 +170,12 @@ enum HardwareRingMapper {
         }
         // Status-snapshot readings (volume, Wi-Fi signal) have no warning/critical
         // meaning, so they keep their base colour instead of threshold colours.
-        let level: HardwareLoadLevel = metric.usesStatusSnapshot
-            ? .normal
-            : (levels[metric] ?? HardwareRingThresholdEngine.immediateLevel(value: sample.value ?? 0, options: options))
+        let level = thresholdLevel(
+            for: metric,
+            sample: sample,
+            options: options,
+            levels: levels
+        )
         let baseColor: IconRGBA
         switch arcOverride {
         case .automatic:
@@ -202,6 +207,7 @@ enum HardwareRingMapper {
         levels: [HardwareMonitorMetric: HardwareLoadLevel],
         metricColors: [HardwareMonitorMetric: IconRGBA],
         speedCapsMbps: [HardwareMonitorMetric: Double],
+        auxiliarySamples: [HardwareMonitorMetric: HardwareMetricSample] = [:],
         now: Date,
         style: VolumeDisplayStyle,
         strokeScale: Double
@@ -212,7 +218,7 @@ enum HardwareRingMapper {
                                                     colors: configuration.color)
         }
         let options = configuration.options(for: metric)
-        let sample = sample(for: metric, in: snapshot, auxiliary: [:])
+        let sample = sample(for: metric, in: snapshot, auxiliary: auxiliarySamples)
         let capMbps = speedCapsMbps[metric]
         guard let progress = progress(metric: metric, sample: sample, options: options,
                                       capMbps: capMbps, now: now) else {
@@ -221,9 +227,12 @@ enum HardwareRingMapper {
         if metric == .batteryLevel {
             return footerBar(progress: progress, color: .primary, style: style, strokeScale: strokeScale)
         }
-        let level: HardwareLoadLevel = metric.usesStatusSnapshot
-            ? .normal
-            : (levels[metric] ?? HardwareRingThresholdEngine.immediateLevel(value: sample.value ?? 0, options: options))
+        let level = thresholdLevel(
+            for: metric,
+            sample: sample,
+            options: options,
+            levels: levels
+        )
         let baseColor = metricColors[metric]
             ?? HardwareRingColorConfiguration.recommendedBaseColor(for: metric)
         let color = segmentColor(level: level,
@@ -269,6 +278,22 @@ enum HardwareRingMapper {
         }
     }
 
+    private static func thresholdLevel(
+        for metric: HardwareMonitorMetric,
+        sample: HardwareMetricSample,
+        options: HardwareMetricRingOptions,
+        levels: [HardwareMonitorMetric: HardwareLoadLevel]
+    ) -> HardwareLoadLevel {
+        if metric.usesStatusSnapshot
+            || (options.warningThreshold == 0 && options.criticalThreshold == 0) {
+            return .normal
+        }
+        return levels[metric] ?? HardwareRingThresholdEngine.immediateLevel(
+            value: sample.value ?? 0,
+            options: options
+        )
+    }
+
     // MARK: - Progress
 
     static func progress(
@@ -280,9 +305,6 @@ enum HardwareRingMapper {
     ) -> Double? {
         guard sample.availability == .measured, sample.isFresh(at: now) else { return nil }
         guard let value = sample.value, value.isFinite else { return nil }
-        // CPU frequency is a centre-only reading: it has no arc share.
-        if metric == .cpuFrequency { return nil }
-
         // Share the base progress math with the panel card; the ring only adds
         // its configured display range / RPM cap on top.
         if metric.isPercentageMetric {
@@ -298,9 +320,15 @@ enum HardwareRingMapper {
                 : sample.metadata.maximum
             return MetricProgressMapper.rpm(sample, maximum: maximum)
         }
+        if [.memoryUsed, .memoryFree, .diskUsed, .diskFree,
+            .diskExternalTotal, .diskExternalFree, .diskCombinedFree].contains(metric),
+           let total = sample.metadata.maximum, total > 0 {
+            return clamp(value / total)
+        }
+        let rangeValue = metric.usesPowerSampling ? abs(value) : value
         let range = options.displayMinimum...options.displayMaximum
         guard options.displayMaximum > options.displayMinimum else { return nil }
-        return MetricProgressMapper.temperature(sample, range: range)
+        return clamp((rangeValue - range.lowerBound) / (range.upperBound - range.lowerBound))
     }
 
     private static func clamp(_ value: Double) -> Double {
@@ -355,7 +383,7 @@ enum HardwareRingMapper {
             let color = topMarkerColor(for: metric, configuration: configuration,
                                        metricColors: metricColors)
             if let value = displayValue(for: metric, sample: sample, at: now) {
-                return .text(IconTextState(text: formattedValue(value, unit: sample.unit,
+                return .text(IconTextState(text: formattedValue(value, for: metric, unit: sample.unit,
                                                                 temperatureUnitStyle: configuration.temperatureUnitStyle),
                                            color: color, scale: scale))
             }
@@ -397,9 +425,9 @@ enum HardwareRingMapper {
             .ringAccessory(battery: battery, scale: scale)
     }
 
-    /// Colour of the top marker reading. Top-marker-only metrics (volume, Wi-Fi
-    /// signal) honour their shared per-metric colour so the two new readings can
-    /// be tinted; every other metric keeps the menu bar's own foreground colour.
+    /// Colour of the top marker reading. Metrics sourced outside the hardware
+    /// sampler honour their shared per-metric colour; every other metric keeps
+    /// the menu bar's own foreground colour.
     private static func topMarkerColor(
         for metric: HardwareMonitorMetric,
         configuration: HardwareRingConfiguration,
@@ -475,6 +503,7 @@ enum HardwareRingMapper {
         case .wifiSignal: "wifi"
         case .batteryLevel: SymbolFallback.name("battery.100percent", "battery.100")
         case .cpuFrequency: "speedometer"
+        default: metric.systemImage
         }
     }
 
@@ -545,7 +574,7 @@ enum HardwareRingMapper {
                 text = "--"
             }
         } else if let value = displayValue(for: metric, sample: sample, at: now) {
-            text = formattedValue(value, unit: sample.unit,
+            text = formattedValue(value, for: metric, unit: sample.unit,
                                   temperatureUnitStyle: configuration.temperatureUnitStyle)
         } else {
             text = "--"
@@ -612,8 +641,32 @@ enum HardwareRingMapper {
             return "\(Int(value.rounded()))"
         case .bytesPerSecond:
             return NetworkSpeedFormatter.compact(bytesPerSecond: value)
+        case .bytes:
+            return HardwareDetailFormat.compactDisk(value)
+        case .watts:
+            return String(format: "%.1f", value)
+        case .gigahertz:
+            return String(format: "%.1fG", value)
         case .none:
             return "\(Int(value.rounded()))"
         }
+    }
+
+    static func formattedValue(
+        _ value: Double,
+        for metric: HardwareMonitorMetric,
+        unit: HardwareMetricUnit,
+        temperatureUnitStyle: TemperatureUnitStyle = .compact
+    ) -> String {
+        if unit == .bytes {
+            return metric == .memoryUsed || metric == .memoryFree
+                ? HardwareDetailFormat.compactMemory(value)
+                : HardwareDetailFormat.compactDisk(value)
+        }
+        if unit == .watts, metric == .batteryPower {
+            if abs(value) < 0.05 { return "0.0" }
+            return String(format: "%+.1f", value)
+        }
+        return formattedValue(value, unit: unit, temperatureUnitStyle: temperatureUnitStyle)
     }
 }

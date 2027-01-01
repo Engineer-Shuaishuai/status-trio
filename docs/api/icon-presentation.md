@@ -286,12 +286,17 @@ size 为逻辑点数，scale 为 backing scale，固定位图边长是 `ceil(siz
 | 场景 → 位图 | `RingIconInstanceRenderer.render(scene:size:scale:appearance:phase:)` | 复用 `StatusIconRenderer.menuBarImage`，返回 `RingIconInstanceRender(image:width:)`；非法尺寸/缩放返回 nil |
 
 实例与主图标消费同一份 `IconInstanceLiveInputs`：`inputSourceState`、
-`systemPower`、`isHighPowerMode` 与状态快照一起由
+`systemPower`、`powerSampling`、`isHighPowerMode` 与状态快照一起由
 `AppEnvironment.installIconInstanceEnvironment()` 安装，并原样经
 `IconPresentationResourceResolver.menuBarInputs` 交给
 `IconCompositionResolver`。因此实例的 `.power` 中槽画瓦数而不是电池百分比，
 `.inputSource` 中槽画输入法标记而不是回退到网络图标，电池弧颜色也随 High Power
 Mode 变化；实例页不配置插件绑定，绑定按全局值解析。
+
+`IconSourceSnapshot.powerSampling` 携带共享功耗快照，
+`HardwareMonitorAuxiliarySamples` 再从状态、硬件容量和这份功耗快照生成各槽共用的辅助样本。
+菜单栏文字、主图标、菜单栏实例和 Dock 不复读 SMC；功耗需求只在实际引用功耗指标的可见表面存在时注册，
+表面取消选择或隐藏后释放。原始字节/瓦特用于顶部、中间和 Tooltip 文本，容量比例与功率绝对值只用于圆弧和底部指示条。
 
 预览可调用单帧的 `previewScene(fields:store:now:)`（内部新建 tracker）；生产运行时
 必须用带 tracker 的 `scene(...)`，每个实例持有一个 tracker，并在实例移除时释放。

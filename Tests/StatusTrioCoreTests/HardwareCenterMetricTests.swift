@@ -100,6 +100,38 @@ final class HardwareCenterMetricTests: XCTestCase {
         XCTAssertEqual(output.demand.dependencies.hardwareMetricIDs, [.cpuFrequency])
     }
 
+    func testExtendedPowerCentreUsesSharedPowerWithoutHardwareDemand() {
+        let configuration = hardwareCenterConfiguration()
+        let output = IconCompositionResolver.resolve(
+            inputs: simulatedInputs(centerMetric: .displayPower, configuration: configuration),
+            configuration: configuration,
+            now: now
+        )
+        guard case let .text(text) = output.scene.center else {
+            return XCTFail("expected a numeric power centre")
+        }
+        XCTAssertEqual(text.text, "4.2")
+        XCTAssertFalse(output.demand.dependencies.requiresHardwareMonitor)
+        XCTAssertTrue(output.demand.dependencies.hardwareMetricIDs.isEmpty)
+    }
+
+    func testDerivedDiskCentreDemandsBothCapacitySamples() {
+        let configuration = hardwareCenterConfiguration()
+        let output = IconCompositionResolver.resolve(
+            inputs: simulatedInputs(centerMetric: .diskUsagePercent, configuration: configuration),
+            configuration: configuration,
+            now: now
+        )
+        guard case let .text(text) = output.scene.center else {
+            return XCTFail("expected a derived disk centre")
+        }
+        XCTAssertEqual(text.text, "33")
+        XCTAssertEqual(
+            output.demand.dependencies.hardwareMetricIDs,
+            [.diskUsedBytes, .diskFreeBytes]
+        )
+    }
+
     func testMissingSampleShowsAPlaceholderInsteadOfZero() {
         let configuration = hardwareCenterConfiguration()
         let output = IconCompositionResolver.resolve(

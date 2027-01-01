@@ -1059,8 +1059,13 @@ extension MenuBarMetricID {
         case .systemPower, .inputPower: return "bolt"
         case .batteryPower: return "battery.75"
         case .wifiConnectionStatus: return "wifi"
+        case .wifiSignal: return "wifi"
         case .outputVolume: return "speaker.wave.2"
         case .screenBrightness: return "sun.max"
+        case .displayPower: return "display"
+        case .usbOutputPower: return "cable.connector"
+        case .chargingPower: return "battery.100.bolt"
+        case .dischargingPower: return "battery.25"
         }
     }
 }

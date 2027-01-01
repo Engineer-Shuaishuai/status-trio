@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "Systemleistung";
 "menubar.metric.inputPower" = "Eingangsleistung";
 "menubar.metric.batteryPower" = "Batterieleistung";
+"menubar.metric.displayPower" = "Bildschirmleistung";
+"menubar.metric.usbOutputPower" = "USB-Ausgangsleistung";
+"menubar.metric.chargingPower" = "Ladeleistung";
+"menubar.metric.dischargingPower" = "Entladeleistung";
 "menubar.metric.diskRead" = "Datenträger lesen";
 "menubar.metric.diskWrite" = "Datenträger schreiben";
 "menubar.metric.diskTotal" = "Datenträger gesamt";

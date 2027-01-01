@@ -473,6 +473,13 @@ enum IconPresentationMapper {
                 levels: inputs.sources.hardwareRingLevels,
                 metricColors: inputs.sources.hardwareMetricColors,
                 speedCapsMbps: inputs.sources.hardwareSpeedCapsMbps,
+                auxiliarySamples: HardwareMonitorAuxiliarySamples.make(
+                    status: inputs.snapshot,
+                    hardware: inputs.sources.hardwareMetrics,
+                    power: inputs.sources.powerSampling,
+                    externalVolumePaths: inputs.sources.externalVolumePaths,
+                    now: .now
+                ),
                 now: .now,
                 style: options.displayStyle,
                 strokeScale: options.ringStrokeScale

@@ -672,16 +672,35 @@ final class StatusBarController: NSObject {
         // The icon is the surface that keeps wanting watts while the panel is
         // closed. Its demand keeps the shared sampler at the idle cadence; the
         // panel and details page add their own faster demands.
-        powerDemandCancellable = Publishers.CombineLatest(
-            settings.$connectionCenterSource.removeDuplicates(),
-            settings.$connectionCenterFallback.removeDuplicates()
+        powerDemandCancellable = Publishers.CombineLatest3(
+            settings.iconAppearancePublisher,
+            settings.$bottomIndicatorSource,
+            settings.$bottomIndicatorMetric
         )
-            .sink { [weak self] source, fallback in
+            .map { appearance, bottomSource, bottomMetric in
+                IconPowerSamplingDemand.resolve(
+                    outerRingContent: appearance.outerRingContent,
+                    hardwareRingConfiguration: appearance.hardwareRingConfiguration,
+                    bottomIndicatorSource: bottomSource,
+                    bottomIndicatorMetric: bottomMetric,
+                    centerSource: appearance.connectionOptions.centerSource,
+                    centerMetric: appearance.connectionOptions.centerMetric,
+                    centerFallback: appearance.connectionOptions.centerFallback,
+                    centerFallbackMetric: appearance.connectionOptions.centerFallbackMetric
+                )
+            }
+            .removeDuplicates()
+            .sink { [weak self] requirement in
                 guard let self else { return }
-                if source.needsPowerSampling(fallback: fallback) {
+                if requirement.centerPower {
                     self.store.powerSampling.begin(.icon)
                 } else {
                     self.store.powerSampling.end(.icon)
+                }
+                if requirement.hardwarePower {
+                    self.store.powerSampling.begin(.iconAuxiliary)
+                } else {
+                    self.store.powerSampling.end(.iconAuxiliary)
                 }
             }
 

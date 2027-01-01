@@ -1678,6 +1678,10 @@
 "menubar.metric.systemPower" = "Мощность системы";
 "menubar.metric.inputPower" = "Входная мощность";
 "menubar.metric.batteryPower" = "Мощность батареи";
+"menubar.metric.displayPower" = "Мощность дисплея";
+"menubar.metric.usbOutputPower" = "Выходная мощность USB";
+"menubar.metric.chargingPower" = "Мощность зарядки";
+"menubar.metric.dischargingPower" = "Мощность разрядки";
 "menubar.metric.diskRead" = "Чтение диска";
 "menubar.metric.diskWrite" = "Запись на диск";
 "menubar.metric.diskTotal" = "Общая скорость диска";

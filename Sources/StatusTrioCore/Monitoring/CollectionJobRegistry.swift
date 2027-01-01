@@ -66,6 +66,14 @@ struct CollectionMetricID: RawRepresentable, Hashable, Sendable, Identifiable {
         case .volume: self.rawValue = "builtin.metric.volume"
         case .wifiSignal: self.rawValue = "builtin.metric.wifi.signal"
         case .batteryLevel: self.rawValue = "builtin.metric.battery.level"
+        case .systemPower: self.rawValue = "builtin.metric.power.system"
+        case .inputPower: self.rawValue = "builtin.metric.power.input"
+        case .batteryPower: self.rawValue = "builtin.metric.power.battery"
+        case .displayPower: self.rawValue = "builtin.metric.power.display"
+        case .usbOutputPower: self.rawValue = "builtin.metric.power.usbOutput"
+        case .chargingPower: self.rawValue = "builtin.metric.power.charging"
+        case .dischargingPower: self.rawValue = "builtin.metric.power.discharging"
+        case .screenBrightness: self.rawValue = "builtin.metric.screen.brightness"
         }
     }
 }

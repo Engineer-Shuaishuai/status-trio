@@ -1677,6 +1677,10 @@
 "menubar.metric.systemPower" = "System Power";
 "menubar.metric.inputPower" = "Input Power";
 "menubar.metric.batteryPower" = "Battery Power";
+"menubar.metric.displayPower" = "Display Power";
+"menubar.metric.usbOutputPower" = "USB Output Power";
+"menubar.metric.chargingPower" = "Charging Power";
+"menubar.metric.dischargingPower" = "Discharging Power";
 "menubar.metric.diskRead" = "Disk Read";
 "menubar.metric.diskWrite" = "Disk Write";
 "menubar.metric.diskTotal" = "Disk Total";

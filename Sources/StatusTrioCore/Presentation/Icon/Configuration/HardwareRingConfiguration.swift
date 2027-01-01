@@ -149,12 +149,29 @@ struct HardwareMetricRingOptions: Codable, Equatable, Hashable, Sendable {
             return .init(displayMinimum: 0, displayMaximum: 1000, warningThreshold: 0, criticalThreshold: 0)
         case .uploadSpeed:
             return .init(displayMinimum: 0, displayMaximum: 100, warningThreshold: 0, criticalThreshold: 0)
-        case .volume, .wifiSignal, .batteryLevel, .memoryPressure, .cpuFrequency:
+        case .volume, .wifiSignal, .batteryLevel, .memoryPressure:
             // Status-snapshot / status readings are plain percentages. There is
             // no higher-is-worse threshold for them, so the arc keeps its colour.
-            // CPU frequency is never drawn as an arc; it only carries the middle
-            // icon's numeric reading, so its range is inert.
             return .init(displayMinimum: 0, displayMaximum: 100, warningThreshold: 0, criticalThreshold: 0)
+        case .cpuFrequency:
+            return .init(displayMinimum: 0, displayMaximum: 5, warningThreshold: 0, criticalThreshold: 0)
+        case .memoryUsed, .memoryFree,
+             .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+             .diskCombinedFree:
+            return .init(displayMinimum: 0, displayMaximum: 100, warningThreshold: 0, criticalThreshold: 0)
+        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed:
+            return .init(displayMinimum: 0, displayMaximum: 1_000_000_000, warningThreshold: 0, criticalThreshold: 0)
+        case .diskUsagePercent, .diskExternalUsagePercent, .diskCombinedUsagePercent,
+             .screenBrightness:
+            return .init(displayMinimum: 0, displayMaximum: 100, warningThreshold: 0, criticalThreshold: 0)
+        case .systemPower:
+            return .init(displayMinimum: 0, displayMaximum: 30, warningThreshold: 20, criticalThreshold: 30)
+        case .inputPower:
+            return .init(displayMinimum: 0, displayMaximum: 100, warningThreshold: 60, criticalThreshold: 90)
+        case .batteryPower, .chargingPower, .dischargingPower:
+            return .init(displayMinimum: 0, displayMaximum: 60, warningThreshold: 30, criticalThreshold: 50)
+        case .displayPower, .usbOutputPower:
+            return .init(displayMinimum: 0, displayMaximum: 15, warningThreshold: 0, criticalThreshold: 0)
         }
     }
 
@@ -186,10 +203,17 @@ struct HardwareMetricRingOptions: Codable, Equatable, Hashable, Sendable {
                 min = fallback.displayMinimum
                 max = fallback.displayMaximum
             }
-        } else {
+        } else if metric.isTemperatureMetric {
             // Temperature: keep range sane and ordered.
             min = Swift.min(150, Swift.max(-50, min))
             max = Swift.min(150, Swift.max(-50, max))
+            if max <= min {
+                min = fallback.displayMinimum
+                max = fallback.displayMaximum
+            }
+        } else {
+            min = Swift.max(0, min)
+            max = Swift.max(0, max)
             if max <= min {
                 min = fallback.displayMinimum
                 max = fallback.displayMaximum
@@ -375,6 +399,14 @@ struct HardwareRingColorConfiguration: Codable, Equatable, Hashable, Sendable {
         case .wifiSignal: signalStrengthColor
         case .batteryLevel: batteryLevelColor
         case .cpuFrequency: cpuColor
+        case .memoryUsed, .memoryFree: memoryColor
+        case .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+             .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+             .diskUsagePercent, .diskExternalUsagePercent,
+             .diskCombinedUsagePercent, .diskCombinedFree: solidStateDriveColor
+        case .systemPower, .inputPower, .batteryPower,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower: batteryTemperatureColor
+        case .screenBrightness: uploadColor
         }
     }
 
@@ -565,7 +597,18 @@ extension HardwareMonitorMetric {
         case .cpuTemperature, .gpuTemperature, .batteryTemperature, .fan: return false
         case .downloadSpeed, .uploadSpeed: return false
         case .volume, .wifiSignal, .batteryLevel: return true
-        case .cpuFrequency: return false
+        case .cpuFrequency, .memoryUsed, .memoryFree,
+             .diskReadSpeed, .diskWriteSpeed, .diskTotalSpeed,
+             .diskUsed, .diskFree, .diskExternalTotal, .diskExternalFree,
+             .diskCombinedFree: return false
+        case .diskUsagePercent, .diskExternalUsagePercent, .diskCombinedUsagePercent,
+             .screenBrightness: return true
+        case .systemPower, .inputPower, .batteryPower,
+             .displayPower, .usbOutputPower, .chargingPower, .dischargingPower: return false
         }
+    }
+
+    var isTemperatureMetric: Bool {
+        self == .cpuTemperature || self == .gpuTemperature || self == .batteryTemperature
     }
 }

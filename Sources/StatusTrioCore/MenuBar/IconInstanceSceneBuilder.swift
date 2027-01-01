@@ -25,6 +25,7 @@ struct IconInstanceLiveInputs: Equatable, Sendable {
     /// Without it a centre set to `.power` falls back to the battery
     /// percentage, which is the one value that slot must never fake.
     var systemPower: SystemPowerSample?
+    var powerSampling: PowerSamplingReading
     /// The system Power Mode switch (#235), which drives the battery ring
     /// colour on both the menu bar and the Dock.
     var isHighPowerMode: Bool
@@ -45,6 +46,7 @@ struct IconInstanceLiveInputs: Equatable, Sendable {
         hardwareSnapshot: HardwareMetricsSnapshot,
         inputSourceState: InputSourceState? = nil,
         systemPower: SystemPowerSample? = nil,
+        powerSampling: PowerSamplingReading = .empty,
         isHighPowerMode: Bool = false
     ) {
         self.snapshot = snapshot
@@ -54,6 +56,7 @@ struct IconInstanceLiveInputs: Equatable, Sendable {
         self.hardwareSnapshot = hardwareSnapshot
         self.inputSourceState = inputSourceState
         self.systemPower = systemPower
+        self.powerSampling = powerSampling
         self.isHighPowerMode = isHighPowerMode
     }
 
@@ -68,6 +71,7 @@ struct IconInstanceLiveInputs: Equatable, Sendable {
         systemStore: SystemStatusStore,
         inputSourceState: InputSourceState? = nil,
         systemPower: SystemPowerSample? = nil,
+        powerSampling: PowerSamplingReading = .empty,
         isHighPowerMode: Bool = false
     ) {
         self.init(
@@ -78,6 +82,7 @@ struct IconInstanceLiveInputs: Equatable, Sendable {
             hardwareSnapshot: systemStore.hardwareMetrics.observable.snapshot,
             inputSourceState: inputSourceState,
             systemPower: systemPower,
+            powerSampling: powerSampling,
             isHighPowerMode: isHighPowerMode
         )
     }
@@ -360,6 +365,7 @@ enum IconInstanceSceneBuilder {
                 caseDisplay: resolvedInputSourceCaseDisplay(fields: fields, store: store)
             ),
             systemPower: live.systemPower,
+            powerSampling: live.powerSampling,
             isHighPowerMode: live.isHighPowerMode,
             runtimeOptions: runtimeOptions,
             now: now

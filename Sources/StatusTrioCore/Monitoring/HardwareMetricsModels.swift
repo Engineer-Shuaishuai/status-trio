@@ -38,6 +38,14 @@ enum HardwareMetricID: Hashable, Sendable {
     /// Mac battery level percentage. Read from the battery snapshot, never
     /// sampled by the hardware service.
     case batteryLevel
+    case systemPower
+    case inputPower
+    case batteryPower
+    case displayPower
+    case usbOutputPower
+    case chargingPower
+    case dischargingPower
+    case screenBrightness
 }
 
 /// How a metric sample may be presented. Distinct from a mere missing value so
@@ -62,6 +70,9 @@ enum HardwareMetricUnit: Equatable, Sendable {
     case rpm
     /// Bytes per second (network throughput); formatters pick KB/s or MB/s.
     case bytesPerSecond
+    case bytes
+    case watts
+    case gigahertz
     case none
 }
 
@@ -370,14 +381,18 @@ struct HardwareMetricsSnapshot: Equatable, Sendable {
     static func unit(for id: HardwareMetricID) -> HardwareMetricUnit {
         switch id {
         case .cpuUsage, .gpuUsage, .memoryUsage: .percent
-        case .cpuFrequency, .memoryUsedBytes, .memoryFreeBytes,
+        case .cpuFrequency: .gigahertz
+        case .memoryUsedBytes, .memoryFreeBytes,
              .diskUsedBytes, .diskFreeBytes,
-             .diskExternalTotalBytes, .diskExternalFreeBytes,
-             .memoryPressure: .none
+             .diskExternalTotalBytes, .diskExternalFreeBytes: .bytes
+        case .memoryPressure: .percent
         case .cpuTemperature, .gpuTemperature, .batteryTemperature: .celsius
         case .fanRPM: .rpm
         case .networkDownload, .networkUpload, .diskRead, .diskWrite, .diskTotal: .bytesPerSecond
         case .volume, .wifiSignal, .batteryLevel: .percent
+        case .systemPower, .inputPower, .batteryPower, .displayPower,
+             .usbOutputPower, .chargingPower, .dischargingPower: .watts
+        case .screenBrightness: .percent
         }
     }
 }
@@ -403,6 +418,8 @@ enum HardwareMetricFamily: Hashable, Sendable, CaseIterable {
             case .diskRead, .diskWrite, .diskTotal, .diskUsedBytes, .diskFreeBytes,
                  .diskExternalTotalBytes, .diskExternalFreeBytes: result.insert(.disk)
             case .volume, .wifiSignal, .batteryLevel: break
+            case .systemPower, .inputPower, .batteryPower, .displayPower,
+                 .usbOutputPower, .chargingPower, .dischargingPower, .screenBrightness: break
             }
         }
         return result

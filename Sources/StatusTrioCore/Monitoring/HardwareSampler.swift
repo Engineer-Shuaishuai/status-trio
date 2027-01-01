@@ -427,7 +427,7 @@ final class HardwareSampler: @unchecked Sendable {
                             .first
                 }
                 snapshot.samples[id] = HardwareMetricSample(
-                    value: value, unit: .none, sampledAt: cpuFrequency?.sampledAt ?? date,
+                    value: value, unit: .gigahertz, sampledAt: cpuFrequency?.sampledAt ?? date,
                     source: .ioAccelerator,
                     availability: value != nil ? .measured : .temporarilyUnavailable)
             case .gpuUsage:
@@ -439,13 +439,13 @@ final class HardwareSampler: @unchecked Sendable {
             case .memoryUsedBytes:
                 let used = memory.map { Double($0.usedBytes) }
                 snapshot.samples[id] = HardwareMetricSample(
-                    value: used, unit: .none, sampledAt: memory?.sampledAt ?? date,
+                    value: used, unit: .bytes, sampledAt: memory?.sampledAt ?? date,
                     source: .mach,
                     availability: used != nil ? .measured : .temporarilyUnavailable)
             case .memoryFreeBytes:
                 let free = memory.map { Double($0.totalBytes > $0.usedBytes ? $0.totalBytes - $0.usedBytes : 0) }
                 snapshot.samples[id] = HardwareMetricSample(
-                    value: free, unit: .none, sampledAt: memory?.sampledAt ?? date,
+                    value: free, unit: .bytes, sampledAt: memory?.sampledAt ?? date,
                     source: .mach,
                     availability: free != nil ? .measured : .temporarilyUnavailable)
             case .memoryUsage:
@@ -497,13 +497,13 @@ final class HardwareSampler: @unchecked Sendable {
             case .diskUsedBytes:
                 let used = diskCapacity.map { Double($0.usedBytes) }
                 snapshot.samples[id] = HardwareMetricSample(
-                    value: used, unit: .none, sampledAt: diskCapacity?.sampledAt ?? date,
+                    value: used, unit: .bytes, sampledAt: diskCapacity?.sampledAt ?? date,
                     source: .ioStorage,
                     availability: used != nil ? .measured : .temporarilyUnavailable)
             case .diskFreeBytes:
                 let free = diskCapacity.map { Double($0.freeBytes) }
                 snapshot.samples[id] = HardwareMetricSample(
-                    value: free, unit: .none, sampledAt: diskCapacity?.sampledAt ?? date,
+                    value: free, unit: .bytes, sampledAt: diskCapacity?.sampledAt ?? date,
                     source: .ioStorage,
                     availability: free != nil ? .measured : .temporarilyUnavailable)
             case .diskExternalTotalBytes, .diskExternalFreeBytes:
@@ -525,6 +525,9 @@ final class HardwareSampler: @unchecked Sendable {
             case .volume, .wifiSignal, .batteryLevel:
                 // Status-snapshot readings come from the general snapshot, not the
                 // hardware sampler; leave the slot untouched if ever requested.
+                break
+            case .systemPower, .inputPower, .batteryPower, .displayPower,
+                 .usbOutputPower, .chargingPower, .dischargingPower, .screenBrightness:
                 break
             }
         }

@@ -15,6 +15,28 @@ enum BottomIndicatorMetric: String, CaseIterable, Identifiable, Sendable {
     case volume
     case wifiSignal
     case batteryLevel
+    case cpuFrequency
+    case memoryUsed
+    case memoryFree
+    case diskReadSpeed
+    case diskWriteSpeed
+    case diskTotalSpeed
+    case diskUsed
+    case diskFree
+    case diskExternalTotal
+    case diskExternalFree
+    case diskUsagePercent
+    case diskExternalUsagePercent
+    case diskCombinedUsagePercent
+    case diskCombinedFree
+    case systemPower
+    case inputPower
+    case batteryPower
+    case screenBrightness
+    case displayPower
+    case usbOutputPower
+    case chargingPower
+    case dischargingPower
 
     var id: Self { self }
 

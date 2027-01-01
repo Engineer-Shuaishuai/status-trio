@@ -244,6 +244,56 @@ final class MenuBarMetricValueProviderTests: XCTestCase {
         XCTAssertEqual(result[.batteryPower]?.text, "-8.4 W")
     }
 
+    func testExtendedPowerMetricsShareSamplesAndDeriveDirection() {
+        let now = Date()
+        let power = MenuBarMetricValueProvider(
+            localize: { $0.rawValue },
+            batteryPower: { BatteryPowerSample(volts: 12, amps: -0.7, updatedAt: now) },
+            displayPower: { SystemPowerSample(watts: 4.2, readAt: now) },
+            usbOutputPower: { USBOutputSample(watts: 2.5, readAt: now, ports: []) }
+        )
+        let result = power.readings(
+            for: [.displayPower, .usbOutputPower, .chargingPower, .dischargingPower],
+            hardware: HardwareMetricsSnapshot(),
+            status: status()
+        )
+        XCTAssertEqual(result[.displayPower]?.text, "4.2 W")
+        XCTAssertEqual(result[.usbOutputPower]?.text, "2.5 W")
+        XCTAssertEqual(result[.chargingPower]?.text, "0.0 W")
+        XCTAssertEqual(result[.chargingPower]?.value, 0)
+        XCTAssertEqual(result[.dischargingPower]?.text, "8.4 W")
+    }
+
+    func testMissingExtendedPowerSamplesShowDashInsteadOfZero() {
+        let result = provider.readings(
+            for: [.displayPower, .usbOutputPower, .chargingPower, .dischargingPower],
+            hardware: HardwareMetricsSnapshot(),
+            status: status()
+        )
+        for metric in result.keys {
+            XCTAssertEqual(result[metric]?.text, "--", "\(metric)")
+            XCTAssertNil(result[metric]?.value, "\(metric)")
+        }
+    }
+
+    func testWiFiSignalUsesAssociatedRSSISample() {
+        let base = status()
+        let snapshot = StatusSnapshot(
+            battery: base.battery,
+            wifi: WiFiStatus(state: .connected, rssi: -60),
+            connection: base.connection,
+            volume: base.volume,
+            brightness: base.brightness
+        )
+        let result = provider.readings(
+            for: [.wifiSignal],
+            hardware: HardwareMetricsSnapshot(),
+            status: snapshot
+        )
+        XCTAssertEqual(result[.wifiSignal]?.text, "80%")
+        XCTAssertEqual(result[.wifiSignal]?.value, 80)
+    }
+
     func testZeroShowsZeroNotDash() {
         var hardware = HardwareMetricsSnapshot()
         hardware.samples[.cpuUsage] = sample(0, .measured)
