@@ -204,4 +204,40 @@ struct GitHubReleaseUpdateCheckerTests {
             #expect(error is GitHubReleaseUpdateError || error is URLError)
         }
     }
+
+    @Test func dualChannelReportPrefersGiteeWhenBothHaveUpdates() async throws {
+        let giteeRelease = try #require(GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.12"))
+        let githubRelease = try #require(GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.12"))
+        let report = await GitHubReleaseUpdateChecker.checkBothChannels(
+            currentVersion: "1.0.11",
+            fetchGitee: { giteeRelease },
+            fetchGitHub: { githubRelease }
+        )
+        #expect(report.channels.map(\.channel) == [.gitee, .github])
+        #expect(report.giteeStatus?.hasUpdate == true)
+        #expect(report.githubStatus?.hasUpdate == true)
+        #expect(report.preferredUpdatableChannel?.channel == .gitee)
+    }
+
+    @Test func dualChannelReportFallsBackToGitHubAndDisablesGiteeWhenGiteeHasNoUpdate() async throws {
+        let giteeOld = try #require(GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.11"))
+        let githubNew = try #require(GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.12"))
+        let report = await GitHubReleaseUpdateChecker.checkBothChannels(
+            currentVersion: "1.0.11",
+            fetchGitee: { giteeOld },
+            fetchGitHub: { githubNew }
+        )
+        #expect(report.giteeStatus?.hasUpdate == false)
+        #expect(report.githubStatus?.hasUpdate == true)
+        #expect(report.preferredUpdatableChannel?.channel == .github)
+    }
+
+    @Test func selectedChannelCandidatesStayOnChosenPlatform() throws {
+        let release = try #require(GitHubReleaseUpdateChecker.synthesizedRelease(tag: "1.0.12"))
+        let giteeOnly = GitHubReleaseUpdateChecker.downloadCandidatesForSelectedChannel(for: release, channel: .gitee)
+        #expect(giteeOnly.allSatisfy { $0.sourceLabel == "Gitee" })
+        let githubOnly = GitHubReleaseUpdateChecker.downloadCandidatesForSelectedChannel(for: release, channel: .github)
+        #expect(githubOnly.first?.sourceLabel == "GitHub")
+        #expect(!githubOnly.contains(where: { $0.sourceLabel == "Gitee" }))
+    }
 }

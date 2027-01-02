@@ -4,17 +4,12 @@ import SwiftUI
 enum UpdateWindowPhase {
     case checking(preference: UpdatePreference)
     case updateAvailable(
-        release: GitHubReleaseInfo,
-        channel: ReleaseUpdateChannel,
-        currentVersion: String,
-        latestVersion: String,
-        isAutomatic: Bool,
-        candidates: [ReleaseDownloadCandidate]
+        report: DualChannelUpdateCheckReport,
+        selectedChannel: ReleaseUpdateChannel,
+        isAutomatic: Bool
     )
     case upToDate(
-        currentVersion: String,
-        latestVersion: String,
-        channel: ReleaseUpdateChannel
+        report: DualChannelUpdateCheckReport
     )
     case installing(targetVersion: String, stage: InAppUpdateStage)
     case failed(
@@ -86,12 +81,12 @@ private struct UpdateWindowContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             switch state.phase {
-            case let .checking(preference):
+            case .checking:
                 header(
                     title: isChinese ? "正在检查更新…" : "Checking for Updates…",
-                    subtitle: preference == .giteeFirst
-                        ? (isChinese ? "正在连接 Gitee 镜像检查最新版本" : "Checking Gitee mirror for the latest release")
-                        : (isChinese ? "正在连接 GitHub（超时自动切换 Gitee 镜像）" : "Checking GitHub (auto-fallback to Gitee mirror)")
+                    subtitle: isChinese
+                        ? "正在同时检查 Gitee 镜像（优先）与 GitHub 最新版本"
+                        : "Checking Gitee mirror (preferred) and GitHub releases"
                 )
                 ProgressView()
                     .progressViewStyle(.linear)
@@ -100,35 +95,44 @@ private struct UpdateWindowContentView: View {
                     Button(isChinese ? "取消" : "Cancel", action: onCancelChecking)
                 }
 
-            case let .updateAvailable(release, channel, currentVersion, latestVersion, isAutomatic, candidates):
-                let sourceName = channel.displayName(isChinese: isChinese)
+            case let .updateAvailable(report, selectedChannel, isAutomatic):
+                let activeStatus = report.status(for: selectedChannel) ?? report.preferredUpdatableChannel
+                let targetVersion = activeStatus?.latestVersion ?? report.highestKnownVersion ?? report.currentVersion
+                let activeRelease = activeStatus?.release
+                let sourceName = (activeStatus?.channel ?? selectedChannel).displayName(isChinese: isChinese)
+                let candidates = activeStatus?.downloadCandidates ?? []
                 header(
-                    title: isChinese ? "发现新版本 v\(latestVersion)" : "New Version Available (v\(latestVersion))",
+                    title: isChinese ? "发现新版本 v\(targetVersion)" : "New Version Available (v\(targetVersion))",
                     subtitle: isChinese
-                        ? "当前 v\(currentVersion) → 最新 v\(latestVersion) · 来源：\(sourceName)"
-                        : "Current v\(currentVersion) → Latest v\(latestVersion) · Source: \(sourceName)"
+                        ? "当前 v\(report.currentVersion) → 最新 v\(targetVersion) · 当前通道：\(sourceName)"
+                        : "Current v\(report.currentVersion) → Latest v\(targetVersion) · Channel: \(sourceName)"
                 )
-                if let notes = GitHubReleaseUpdateChecker.summarizedNotes(release.body, maxLines: 16) {
+                channelSelector(
+                    report: report,
+                    selectedChannel: activeStatus?.channel ?? selectedChannel,
+                    isAutomatic: isAutomatic
+                )
+                if let notes = GitHubReleaseUpdateChecker.summarizedNotes(activeRelease?.body, maxLines: 16) {
                     ReleaseNotesCard(notes: notes)
                 }
                 HStack(spacing: 8) {
                     if isAutomatic {
                         Button(isChinese ? "跳过此版本" : "Skip This Version") {
-                            onSkipVersion(latestVersion)
+                            onSkipVersion(targetVersion)
                         }
-                    } else {
+                    } else if let release = activeRelease {
                         Button(isChinese ? "查看发布页" : "View Release") {
                             onOpenURL(release.htmlURL)
                         }
                     }
                     Spacer()
                     Button(isChinese ? "稍后" : "Later", action: onClose)
-                    if !candidates.isEmpty {
+                    if let release = activeRelease, !candidates.isEmpty {
                         Button(isChinese ? "立即更新" : "Install Update") {
-                            onInstall(release, latestVersion, candidates)
+                            onInstall(release, targetVersion, candidates)
                         }
                         .buttonStyle(.borderedProminent)
-                    } else {
+                    } else if let release = activeRelease {
                         Button(isChinese ? "打开发布页" : "Open Release Page") {
                             onOpenURL(release.htmlURL)
                             onClose()
@@ -137,14 +141,15 @@ private struct UpdateWindowContentView: View {
                     }
                 }
 
-            case let .upToDate(currentVersion, latestVersion, channel):
-                let sourceName = channel.displayName(isChinese: isChinese)
+            case let .upToDate(report):
+                let latest = report.highestKnownVersion ?? report.currentVersion
                 header(
                     title: isChinese ? "当前已是最新版本" : "You’re Up to Date",
                     subtitle: isChinese
-                        ? "当前版本 v\(currentVersion) 已是最新（\(sourceName) 最新版本：v\(latestVersion)）。"
-                        : "Version v\(currentVersion) is up to date (\(sourceName) latest: v\(latestVersion))."
+                        ? "当前版本 v\(report.currentVersion) 已是最新（最高线上版本：v\(latest)）。"
+                        : "Version v\(report.currentVersion) is up to date (latest online: v\(latest))."
                 )
+                channelStatusSummary(report: report)
                 HStack {
                     Spacer()
                     Button(isChinese ? "确定" : "OK", action: onClose)
@@ -176,7 +181,7 @@ private struct UpdateWindowContentView: View {
                 header(title: title, subtitle: message, showsWarningBadge: true)
                 HStack(spacing: 8) {
                     if canRetryViaGitee {
-                        Button(isChinese ? "通过 Gitee 重试" : "Retry via Gitee", action: onRetryViaGitee)
+                        Button(isChinese ? "重新检查" : "Retry", action: onRetryViaGitee)
                     } else if let downloadURL {
                         Button(isChinese ? "浏览器下载" : "Download in Browser") {
                             onOpenURL(downloadURL)
@@ -195,6 +200,124 @@ private struct UpdateWindowContentView: View {
         }
         .padding(18)
         .frame(width: 460)
+    }
+
+    private func channelSelector(
+        report: DualChannelUpdateCheckReport,
+        selectedChannel: ReleaseUpdateChannel,
+        isAutomatic: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(isChinese ? "选择更新通道（默认优先 Gitee）" : "Select Update Channel (Gitee Preferred)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+            VStack(spacing: 6) {
+                ForEach(report.channels) { status in
+                    let isSelected = status.hasUpdate && status.channel == selectedChannel
+                    Button {
+                        guard status.hasUpdate else { return }
+                        state.phase = .updateAvailable(
+                            report: report,
+                            selectedChannel: status.channel,
+                            isAutomatic: isAutomatic
+                        )
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(
+                                    status.hasUpdate
+                                        ? (isSelected ? Color.accentColor : Color.secondary)
+                                        : Color.secondary.opacity(0.45)
+                                )
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(channelTitle(for: status.channel))
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(status.hasUpdate ? .primary : .secondary)
+                                    if status.channel == .gitee {
+                                        Text(isChinese ? "优先" : "Preferred")
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(Color.accentColor.opacity(0.14)))
+                                    }
+                                }
+                                Text(channelStatusText(for: status))
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(status.hasUpdate ? Color.accentColor : .secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+                            Spacer()
+                            Text(status.hasUpdate ? (isChinese ? "可更新" : "Available") : (isChinese ? "不可选" : "Unavailable"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(status.hasUpdate ? Color.accentColor : Color.secondary.opacity(0.7))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(isSelected ? Color.accentColor.opacity(0.11) : Color.primary.opacity(0.035))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(
+                                    isSelected ? Color.accentColor.opacity(0.65) : Color.primary.opacity(0.08),
+                                    lineWidth: isSelected ? 1 : 0.5
+                                )
+                        )
+                        .opacity(status.hasUpdate ? 1.0 : 0.62)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!status.hasUpdate)
+                }
+            }
+        }
+    }
+
+    private func channelStatusSummary(report: DualChannelUpdateCheckReport) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(report.channels) { status in
+                HStack(spacing: 8) {
+                    Text(channelTitle(for: status.channel))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Text(channelStatusText(for: status))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(0.04))
+        )
+    }
+
+    private func channelTitle(for channel: ReleaseUpdateChannel) -> String {
+        switch channel {
+        case .gitee: return isChinese ? "Gitee 国内镜像" : "Gitee Mirror"
+        case .github: return "GitHub"
+        }
+    }
+
+    private func channelStatusText(for status: ReleaseChannelCheckStatus) -> String {
+        if status.hasUpdate, let version = status.latestVersion {
+            return isChinese ? "发现新版本 v\(version)" : "New version v\(version)"
+        }
+        if let version = status.latestVersion, status.errorMessage == nil {
+            return isChinese ? "已是最新（v\(version)）" : "Up to date (v\(version))"
+        }
+        if let error = status.errorMessage, !error.isEmpty {
+            return isChinese ? "暂无可更新版本（\(error)）" : "No update (\(error))"
+        }
+        return isChinese ? "暂无可更新版本" : "No update available"
     }
 
     private func header(title: String, subtitle: String, showsWarningBadge: Bool = false) -> some View {

@@ -82,7 +82,7 @@ struct PopoverFooterView: View {
 
                 Button(localization.string(.menuCheckForUpdates)) {
                     dismissPanel()
-                    updaterManager.checkForUpdates(preference: .githubFirst)
+                    updaterManager.checkForUpdates(preference: .giteeFirst)
                 }
                 // Sparkle reports `canCheckForUpdates == false` while a check is
                 // in flight, which is exactly the disabled window the footer

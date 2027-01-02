@@ -67,7 +67,7 @@ struct AboutSectionView: View {
                         showsUpdateButton: updaterManager.supportsManualUpdates,
                         canCheckForUpdates: updaterManager.canCheckForUpdates,
                         supportsGiteeUpdates: updaterManager.supportsGiteeUpdates,
-                        onCheckForUpdates: { updaterManager.checkForUpdates(preference: .githubFirst) },
+                        onCheckForUpdates: { updaterManager.checkForUpdates(preference: .giteeFirst) },
                         onCheckViaGitee: { updaterManager.checkForUpdates(preference: .giteeFirst) }
                     )
                 }

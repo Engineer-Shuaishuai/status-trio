@@ -105,7 +105,7 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         #endif
     }
 
-    func checkForUpdates(preference: UpdatePreference = .githubFirst) {
+    func checkForUpdates(preference: UpdatePreference = .giteeFirst) {
         if usesGitHubReleaseUpdater {
             checkForReleaseUpdate(preference: preference, isAutomatic: false)
             return
@@ -161,7 +161,7 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         didPostponeScheduledCheckForFullScreen = false
         guard automaticallyChecksForUpdates, canCheckForUpdates else { return }
         if usesGitHubReleaseUpdater {
-            checkForReleaseUpdate(preference: .githubFirst, isAutomatic: true)
+            checkForReleaseUpdate(preference: .giteeFirst, isAutomatic: true)
         } else {
             updater.checkForUpdatesInBackground()
         }
@@ -317,7 +317,7 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
             didPostponeScheduledCheckForFullScreen = true
             return
         }
-        checkForReleaseUpdate(preference: .githubFirst, isAutomatic: true)
+        checkForReleaseUpdate(preference: .giteeFirst, isAutomatic: true)
     }
 
     private func checkForReleaseUpdate(preference: UpdatePreference, isAutomatic: Bool) {
@@ -335,39 +335,31 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
                 }
                 self.gitHubCheckTask = nil
             }
-            do {
-                let resolved = try await GitHubReleaseUpdateChecker.checkForUpdates(
-                    preference: preference,
-                    currentVersion: AppMetadata.versionShortString,
-                    githubRepository: AppMetadata.forkRepositorySlug,
-                    giteeRepository: AppMetadata.giteeRepositorySlug
-                )
-                guard !Task.isCancelled else { return }
-                if isAutomatic {
+            let report = await GitHubReleaseUpdateChecker.checkBothChannels(
+                currentVersion: AppMetadata.versionShortString,
+                githubRepository: AppMetadata.forkRepositorySlug,
+                giteeRepository: AppMetadata.giteeRepositorySlug
+            )
+            guard !Task.isCancelled else { return }
+            if isAutomatic {
+                if report.anySucceeded {
                     UserDefaults.standard.set(Date(), forKey: Self.lastAutomaticCheckDefaultsKey)
-                    if case let .updateAvailable(_, _, latestVersion) = resolved.result {
-                        let skipped = UserDefaults.standard.string(forKey: Self.skippedReleaseVersionDefaultsKey)
-                        if skipped == latestVersion {
-                            return
-                        }
-                        if self.isFullScreenActive() {
-                            self.didPostponeScheduledCheckForFullScreen = true
-                            return
-                        }
-                        self.presentReleaseUpdateResult(resolved, preference: preference, isAutomatic: true)
+                }
+                if let preferred = report.preferredUpdatableChannel,
+                   let latestVersion = preferred.latestVersion {
+                    let skipped = UserDefaults.standard.string(forKey: Self.skippedReleaseVersionDefaultsKey)
+                    if skipped == latestVersion {
+                        return
                     }
-                    return
+                    if self.isFullScreenActive() {
+                        self.didPostponeScheduledCheckForFullScreen = true
+                        return
+                    }
+                    self.presentDualChannelUpdateReport(report, isAutomatic: true)
                 }
-                self.presentReleaseUpdateResult(resolved, preference: preference, isAutomatic: false)
-            } catch is CancellationError {
-                if !isAutomatic {
-                    self.closeUpdateWindow()
-                }
-            } catch {
-                if !isAutomatic {
-                    self.presentGitHubReleaseError(error, preference: preference)
-                }
+                return
             }
+            self.presentDualChannelUpdateReport(report, isAutomatic: false)
         }
     }
 
@@ -440,36 +432,44 @@ final class UpdaterManager: NSObject, ObservableObject, SPUUpdaterDelegate {
         manualUpdatePresentation?.end()
     }
 
-    private func presentReleaseUpdateResult(
-        _ resolved: ResolvedReleaseUpdate,
-        preference: UpdatePreference,
+    private func presentDualChannelUpdateReport(
+        _ report: DualChannelUpdateCheckReport,
         isAutomatic: Bool
     ) {
-        switch resolved.result {
-        case let .updateAvailable(release, currentVersion, latestVersion):
-            let candidates = GitHubReleaseUpdateChecker.downloadCandidates(
-                for: release,
-                channel: resolved.channel
-            )
+        if let preferred = report.preferredUpdatableChannel {
             showUpdateWindow(
                 phase: .updateAvailable(
-                    release: release,
-                    channel: resolved.channel,
-                    currentVersion: currentVersion,
-                    latestVersion: latestVersion,
-                    isAutomatic: isAutomatic,
-                    candidates: candidates
+                    report: report,
+                    selectedChannel: preferred.channel,
+                    isAutomatic: isAutomatic
                 )
             )
-        case let .upToDate(currentVersion, latestVersion):
-            showUpdateWindow(
-                phase: .upToDate(
-                    currentVersion: currentVersion,
-                    latestVersion: latestVersion,
-                    channel: resolved.channel
-                )
-            )
+            return
         }
+        if report.anySucceeded {
+            showUpdateWindow(phase: .upToDate(report: report))
+            return
+        }
+        let isChinese = Localization().resolvedLanguage.isChinese
+        let details = report.channels
+            .compactMap { status -> String? in
+                guard let err = status.errorMessage else { return nil }
+                return "\(status.channel.displayName(isChinese: isChinese))：\(err)"
+            }
+            .joined(separator: "\n")
+        let fallbackURL = URL(string: "https://gitee.com/\(AppMetadata.giteeRepositorySlug)/releases")
+            ?? URL(string: "https://github.com/\(AppMetadata.forkRepositorySlug)/releases")!
+        showUpdateWindow(
+            phase: .failed(
+                title: isChinese ? "检查更新失败" : "Update Check Failed",
+                message: details.isEmpty
+                    ? (isChinese ? "Gitee 与 GitHub 均暂时无法连接，请检查网络后重试。" : "Unable to reach Gitee or GitHub.")
+                    : details,
+                releaseURL: fallbackURL,
+                downloadURL: nil,
+                canRetryViaGitee: true
+            )
+        )
     }
 
     private func startInAppUpdate(

@@ -24,6 +24,70 @@ struct ResolvedReleaseUpdate: Equatable, Sendable {
     let result: GitHubReleaseUpdateResult
 }
 
+struct ReleaseChannelCheckStatus: Equatable, Sendable, Identifiable {
+    let channel: ReleaseUpdateChannel
+    let release: GitHubReleaseInfo?
+    let latestVersion: String?
+    let hasUpdate: Bool
+    let errorMessage: String?
+
+    var id: ReleaseUpdateChannel { channel }
+
+    var downloadCandidates: [ReleaseDownloadCandidate] {
+        guard let release, hasUpdate else { return [] }
+        return GitHubReleaseUpdateChecker.downloadCandidatesForSelectedChannel(
+            for: release,
+            channel: channel
+        )
+    }
+}
+
+struct DualChannelUpdateCheckReport: Equatable, Sendable {
+    let currentVersion: String
+    let channels: [ReleaseChannelCheckStatus]
+
+    var giteeStatus: ReleaseChannelCheckStatus? {
+        channels.first(where: { $0.channel == .gitee })
+    }
+
+    var githubStatus: ReleaseChannelCheckStatus? {
+        channels.first(where: { $0.channel == .github })
+    }
+
+    /// Prefers Gitee whenever Gitee has an updatable release; falls back to GitHub otherwise.
+    var preferredUpdatableChannel: ReleaseChannelCheckStatus? {
+        if let gitee = giteeStatus, gitee.hasUpdate {
+            return gitee
+        }
+        if let github = githubStatus, github.hasUpdate {
+            return github
+        }
+        return nil
+    }
+
+    var hasAnyUpdate: Bool {
+        preferredUpdatableChannel != nil
+    }
+
+    var anySucceeded: Bool {
+        channels.contains(where: { $0.release != nil })
+    }
+
+    var highestKnownVersion: String? {
+        let versions = channels.compactMap(\.latestVersion)
+        return versions.reduce(nil) { current, candidate in
+            guard let current else { return candidate }
+            return GitHubReleaseUpdateChecker.isRemoteVersionNewer(candidate, than: current)
+                ? candidate
+                : current
+        }
+    }
+
+    func status(for channel: ReleaseUpdateChannel) -> ReleaseChannelCheckStatus? {
+        channels.first(where: { $0.channel == channel })
+    }
+}
+
 struct GitHubReleaseInfo: Decodable, Equatable, Sendable {
     struct Asset: Decodable, Equatable, Sendable {
         let name: String
@@ -279,6 +343,128 @@ enum GitHubReleaseUpdateChecker {
             append("GitHub Mirror", UpdateSource.ghFast.url(for: githubURL))
         }
         return candidates
+    }
+
+    static func downloadCandidatesForSelectedChannel(
+        for release: GitHubReleaseInfo,
+        channel: ReleaseUpdateChannel,
+        githubRepository: String = AppMetadata.forkRepositorySlug,
+        giteeRepository: String = AppMetadata.giteeRepositorySlug
+    ) -> [ReleaseDownloadCandidate] {
+        let encodedTag = release.tagName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+            ?? release.tagName
+        let preferredAsset = release.assets.first(where: { $0.browserDownloadURL == preferredDownloadURL(for: release) })
+        let assetFileName = preferredAsset?.name.isEmpty == false
+            ? preferredAsset!.name
+            : defaultAppZipAssetName
+        let encodedAsset = assetFileName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+            ?? assetFileName
+
+        var candidates: [ReleaseDownloadCandidate] = []
+        var seen = Set<String>()
+        func append(_ label: String, _ url: URL?) {
+            guard let url else { return }
+            let key = url.absoluteString
+            guard seen.insert(key).inserted else { return }
+            candidates.append(ReleaseDownloadCandidate(sourceLabel: label, url: url))
+        }
+
+        switch channel {
+        case .gitee:
+            if let direct = preferredDownloadURL(for: release) {
+                append("Gitee", direct)
+            }
+            let giteeURL = URL(string: "https://gitee.com/\(giteeRepository)/releases/download/\(encodedTag)/\(encodedAsset)")
+            append("Gitee", giteeURL)
+        case .github:
+            if let direct = preferredDownloadURL(for: release) {
+                append("GitHub", direct)
+            }
+            let githubURL = URL(string: "https://github.com/\(githubRepository)/releases/download/\(encodedTag)/\(encodedAsset)")
+            append("GitHub", githubURL)
+            if let githubURL {
+                append("GitHub Mirror", UpdateSource.ghProxy.url(for: githubURL))
+                append("GitHub Mirror", UpdateSource.ghFast.url(for: githubURL))
+            }
+        }
+        return candidates
+    }
+
+    static func checkBothChannels(
+        currentVersion: String = AppMetadata.versionShortString,
+        githubRepository: String = AppMetadata.forkRepositorySlug,
+        giteeRepository: String = AppMetadata.giteeRepositorySlug,
+        session: URLSession = .shared
+    ) async -> DualChannelUpdateCheckReport {
+        await checkBothChannels(
+            currentVersion: currentVersion,
+            fetchGitee: {
+                try await fetchLatestGiteeRelease(repository: giteeRepository, session: session)
+            },
+            fetchGitHub: {
+                try await fetchLatestRelease(repository: githubRepository, session: session)
+            }
+        )
+    }
+
+    static func checkBothChannels(
+        currentVersion: String,
+        fetchGitee: @escaping @Sendable () async throws -> GitHubReleaseInfo,
+        fetchGitHub: @escaping @Sendable () async throws -> GitHubReleaseInfo
+    ) async -> DualChannelUpdateCheckReport {
+        let normalizedCurrent = normalizeVersion(currentVersion)
+        async let giteeOutcome = probeChannel(
+            .gitee,
+            currentVersion: normalizedCurrent,
+            fetch: fetchGitee
+        )
+        async let githubOutcome = probeChannel(
+            .github,
+            currentVersion: normalizedCurrent,
+            fetch: fetchGitHub
+        )
+        let (giteeStatus, githubStatus) = await (giteeOutcome, githubOutcome)
+        return DualChannelUpdateCheckReport(
+            currentVersion: normalizedCurrent,
+            channels: [giteeStatus, githubStatus]
+        )
+    }
+
+    private static func probeChannel(
+        _ channel: ReleaseUpdateChannel,
+        currentVersion: String,
+        fetch: @escaping @Sendable () async throws -> GitHubReleaseInfo
+    ) async -> ReleaseChannelCheckStatus {
+        do {
+            let release = try await fetch()
+            let latest = normalizeVersion(release.tagName)
+            let isNewer = isRemoteVersionNewer(latest, than: currentVersion)
+            let hasDownloadableAsset = preferredDownloadURL(for: release) != nil
+            if isNewer && !hasDownloadableAsset {
+                return ReleaseChannelCheckStatus(
+                    channel: channel,
+                    release: release,
+                    latestVersion: latest,
+                    hasUpdate: false,
+                    errorMessage: "该版本缺少可安装附件"
+                )
+            }
+            return ReleaseChannelCheckStatus(
+                channel: channel,
+                release: release,
+                latestVersion: latest,
+                hasUpdate: isNewer && hasDownloadableAsset,
+                errorMessage: nil
+            )
+        } catch {
+            return ReleaseChannelCheckStatus(
+                channel: channel,
+                release: nil,
+                latestVersion: nil,
+                hasUpdate: false,
+                errorMessage: error.localizedDescription
+            )
+        }
     }
 
     static func evaluate(
