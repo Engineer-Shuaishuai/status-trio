@@ -35,17 +35,17 @@ struct SettingsTransferView: View {
 
             HStack(spacing: 8) {
                 Button {
-                    beginExport()
-                } label: {
-                    Label(localization.string(.settingsTransferExport), systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.bordered)
-
-                Button {
                     profileName = localization.string(.settingsTransferProfileDefaultName)
                     profileDialog = .save
                 } label: {
                     Label(localization.string(.settingsTransferSaveCurrent), systemImage: "plus.square.on.square")
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    beginExport()
+                } label: {
+                    Label(localization.string(.settingsTransferExport), systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.bordered)
 
